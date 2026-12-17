@@ -9,7 +9,7 @@ const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)
 const sign=n=>n>0?'+'+num(n,2):num(n,2)
 const tint=n=>n>0?'gain':n<0?'minus':''
 const limit=15
-export function mount(shard,setDate,setSide){
+export function mount(shard,setDate,setSide,setPage){
   let data,period=1,category='all',page=0,selection='',current=[],sort='at',desc=true,today=''
   const day={}
   let direction='',ranking='profit'
@@ -48,8 +48,19 @@ export function mount(shard,setDate,setSide){
     const chart=$('chart'),n=period===30?30:7
     const last=period!==1?day.value:[shift(day.min,6),day.value,day.value>=shift(today,-6)?today:day.value].sort().at(-1)
     // Reuse columns so day changes keep keyboard focus and interpolate bar heights.
-    if(chart.childElementCount!==n)chart.replaceChildren()
+    if(chart.childElementCount!==n){
+      delete chart.dataset.hover
+      chart.replaceChildren()
+    }
     chart.classList.toggle('dense',n===30)
+    chart.onpointerleave=chart.onpointercancel=()=>delete chart.dataset.hover
+    chart.onpointerover=e=>{
+      const button=e.target.closest('button')
+      if(!button||e.pointerType==='touch')return
+      chart.style.setProperty('--band',button.offsetWidth+'px')
+      chart.style.setProperty('--left',button.offsetLeft+'px')
+      chart.dataset.hover=''
+    }
     const points=Array.from({length:n},(_,i)=>{
       const date=shift(last,i+1-n),items=data.rows.filter(r=>r.day===date)
       return {date,buy:-sum(items.filter(x=>x.side==='buy'),'change')||0,sell:sum(items.filter(x=>x.side==='sell'),'change')}
@@ -145,8 +156,7 @@ export function mount(shard,setDate,setSide){
       }
     }
     if(!rows.length)put($('trades'),'p',t('empty'),'empty')
-    $('page').textContent=(page+1)+' / '+total
-    $('older').disabled=!page;$('newer').disabled=page>=total-1
+    setPage({index:page,count:rows.length,size:limit})
   }
   function changeDate(value){
     if(!data)return
@@ -163,9 +173,8 @@ export function mount(shard,setDate,setSide){
   $('prev').onclick=()=>move(shift(day.value,-1))
   $('next').onclick=()=>move(shift(day.value,1))
   $('today').onclick=()=>{period=1;move(today)}
-  $('older').onclick=()=>{page--;trades()};$('newer').onclick=()=>{page++;trades()}
   return {
-    move,
+    move,go(n){page=n;trades()},
     setRanking(v){ranking=v;leaders()},
     setPeriod(n){period=Number(n);move(day.value)},
     setCategory(v){category=v;products()},

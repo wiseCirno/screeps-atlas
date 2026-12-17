@@ -108,7 +108,7 @@ ledgerRetention|Ledger retention|账单保留时间|Срок хранения о
 quoteRetention|Market retention|市场行情保留时间|Срок хранения котировок|相場の保存期間|市場行情保留時間|Conservation des cours|시세 보관|Conservar cotizaciones
 ledgerHint|Transactions and prices used for cost estimates.|保留交易流水及核算成本所需的价格。|Операции и цены для расчёта затрат.|取引明細と原価計算に必要な価格を保存します。|保留交易流水及核算成本所需的價格。|Transactions et prix utilisés pour estimer les coûts.|비용 계산에 사용하는 거래 내역과 가격입니다.|Transacciones y precios para estimar costes.
 quoteHint|Daily averages, sampled prices and the latest order book.|保留日均价、盘口中点采样和最新买卖盘。|Средние цены, замеры и последний стакан.|日次平均、仲値のサンプル、直近の注文板を保存します。|保留日均價、盤口中點取樣和最新買賣盤。|Moyennes quotidiennes, prix relevés et dernier carnet.|일평균 가격, 가격 표본 및 최신 호가창입니다.|Medias diarias, muestras de precios y último libro.
-historyHint|Archives stay on this device after sign-out. Saving a shorter period trims older records. Snapshot only clears that archive.|历史记录仅保存在本机，退出登录后仍保留。缩短期限并保存会清理较早记录，选「仅快照」并保存会清除对应归档。|Архивы остаются на устройстве после выхода. Сокращение срока удалит старые записи. «Только снимок» очищает архив при сохранении.|履歴はログアウト後も端末に残ります。保存期間を短くすると古い記録が削除され、「スナップショットのみ」で該当の履歴を消去します。|歷史記錄僅儲存在本機，退出登入後仍保留。縮短期限並儲存會清理較早記錄，選「僅快照」並儲存會清除對應歸檔。|Les archives restent sur cet appareil après déconnexion. Réduire la durée efface les anciennes données. Le mode instantané seul efface l’archive.|로그아웃 후에도 이 기기에 남습니다. 보관 기간을 줄이면 오래된 기록이 삭제됩니다. 스냅샷만 선택하면 해당 기록이 삭제됩니다.|Los archivos permanecen tras desconectar. Reducir el periodo borra datos antiguos. El modo de solo captura elimina el archivo.
+historyHint|Archives stay on this device after sign-out. Changes apply immediately. Shorter periods trim older records. Snapshot only clears that archive.|历史记录仅保存在本机，退出登录后仍保留。更改立即生效。缩短期限会清理较早记录，选「仅快照」会清除对应归档。|Архивы остаются на устройстве после выхода. Сокращение срока удалит старые записи. «Только снимок» сразу очищает архив.|履歴はログアウト後も端末に残ります。保存期間を短くすると古い記録が削除され、「スナップショットのみ」で該当の履歴を消去します。|歷史記錄僅儲存在本機，退出登入後仍保留。變更立即生效。縮短期限會清理較早記錄，選「僅快照」會清除對應歸檔。|Les archives restent sur cet appareil après déconnexion. Réduire la durée efface les anciennes données. Le mode instantané seul efface l’archive.|로그아웃 후에도 이 기기에 남습니다. 보관 기간을 줄이면 오래된 기록이 삭제됩니다. 스냅샷만 선택하면 해당 기록이 삭제됩니다.|Los archivos permanecen tras desconectar. Reducir el periodo borra datos antiguos. El modo de solo captura elimina el archivo.
 snapshotOnly|Snapshot only|仅快照|Только снимок|スナップショットのみ|僅快照|Instantané seul|스냅샷만|Solo captura
 forever|Forever|永久保留|Бессрочно|無期限|永久保留|Indéfiniment|영구 보관|Siempre
 all|All|全部|Все|すべて|全部|Tout|전체|Todo
@@ -163,6 +163,8 @@ power|Power processed|已处理 Power|Обработано Power|処理 Power|�
 territories|Room rankings|房间数量榜|Владения|所有部屋ランキング|房間數量榜|Classement des salles|방 수 순위|Ranking de salas
 ownership|Rooms by player|玩家房间排名|Комнаты игроков|プレイヤー別の部屋数|玩家房間排名|Salles par joueur|플레이어별 방|Salas por jugador
 distribution|Room distribution|房间分布|Карта владений|部屋の分布|房間分佈|Répartition des salles|방 분포|Distribución de salas
+controlPoints|Control points|控制点|Очки контроля|制御ポイント|控制點|Points de contrôle|제어 점수|Puntos de control
+activityHint|Select a metric to compare players across this shard, including remote rooms.|点击指标可按该项排序，包含玩家在本分片外矿的贡献。|Выберите показатель для сравнения по шарду, включая удалённые комнаты.|指標を選ぶとリモート採掘を含むシャード全体で比較できます。|點擊指標可依該項排序，包含玩家在本分片外礦的貢獻。|Choisissez un indicateur pour comparer les joueurs du shard, salles distantes incluses.|지표를 선택해 외부 채굴을 포함한 샤드 전체 순위를 비교하세요.|Elige una métrica para comparar a los jugadores del shard, incluidas las salas remotas.
 territoryNote|Only owned rooms count toward rank. Equal totals share a rank. Select a player or a map cell to see their rooms.|按主房数量排名，同数并列，外矿单列。点击玩家或地图格子查看房间分布。|Учитываются только владения. При равенстве место общее. Выберите игрока или клетку карты.|所有部屋数が同じ場合は同順位。プレイヤーかマップを選択すると分布を表示します。|按主房數量排名，同數並列，外礦單列。點選玩家或地圖格子檢視房間分佈。|Seules les salles contrôlées comptent. Les ex æquo partagent le même rang. Choisissez un joueur ou une case pour voir ses salles.|소유한 방만 집계하며 동점자는 같은 순위입니다. 플레이어나 지도 칸을 선택해 방을 확인하세요.|Solo cuentan las salas propias. En caso de empate se comparte puesto. Selecciona un jugador o una casilla para ver sus salas.
 player|Player|玩家|Игрок|プレイヤー|玩家|Joueur|플레이어|Jugador
 you|You|我|Вы|自分|我|Vous|나|Tú
@@ -253,6 +255,7 @@ currentVersion|You're up to date.|已是最新版本。|Установлена �
 newVersion|Download|下载新版本|Скачать|ダウンロード|下載新版本|Télécharger|다운로드|Descargar
 checkHint|Check GitHub Releases for a newer version.|从 GitHub Releases 检查新版本。|Проверить новую версию на GitHub Releases.|GitHub Releases で新しいバージョンを確認します。|從 GitHub Releases 檢查新版本。|Rechercher une version plus récente sur GitHub Releases.|GitHub Releases에서 최신 버전을 확인합니다.|Busca versiones nuevas en GitHub Releases.
 updateFailed|Unable to check GitHub. Try again later.|暂时无法连接 GitHub，请稍后重试。|Не удалось проверить GitHub. Повторите позже.|GitHub に接続できません。後でもう一度お試しください。|暫時無法連線 GitHub，請稍後重試。|GitHub inaccessible. Réessayez plus tard.|GitHub에 연결할 수 없습니다. 나중에 다시 시도하세요.|No se pudo consultar GitHub. Inténtalo más tarde.
+page|Page|页码|Страница|ページ|頁碼|Page|페이지|Página
 before|Previous|上一页|Назад|前へ|上一頁|Précédent|이전|Anterior
 after|Next|下一页|Далее|次へ|下一頁|Suivant|다음|Siguiente
 bought|Units bought|买入量|Куплено|購入数|買入量|Unités achetées|구매 수량|Unidades compradas
@@ -296,7 +299,6 @@ localOnly|Session only|仅本次会话|До выхода|セッションのみ|�
 allRooms|All rooms|全部房间|Все комнаты|全部屋|全部房間|Toutes les salles|모든 방|Todas las salas
 lastDay|24h view|过去 24 小时|За 24 ч|過去 24 時間|過去 24 小時|Dernières 24 h|최근 24시간|Últimas 24 h
 details|Details|明细|Подробности|詳細|明細|Détails|상세|Detalles
-save|Save|保存|Сохранить|保存|儲存|Enregistrer|저장|Guardar
 retry|Retry|重试|Повторить|再試行|重試|Réessayer|다시 시도|Reintentar
 cache|Snapshot|快照|Снимок|スナップショット|快照|Instantané|스냅샷|Captura
 docs|API reference|API 文档|Справочник API|API ドキュメント|API 文件|Référence API|API 문서|Documentación API

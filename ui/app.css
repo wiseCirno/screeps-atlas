@@ -49,6 +49,8 @@
   --link:color-mix(in srgb,var(--accent) 78%,var(--fg));
 }
 html,body,#root{height:100%;margin:0;overflow:hidden}
+/* Stop sideways edge bounce without disabling vertical feedback or wide-table scrolling. */
+*{overscroll-behavior-x:none}
 body{font:14px/1.5 var(--typeface);font-variant-numeric:tabular-nums;text-rendering:geometricPrecision;color:var(--fg);background:var(--chrome);user-select:none}
 input,textarea,[contenteditable=true],pre,code,.error{user-select:text}
 img{-webkit-user-drag:none}
@@ -88,7 +90,15 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .frame,.brand,.windowTools,.shell,.navItem,.userInfo,.survey,.remember,.tokenLine,.password,.notice,.retry,.textLink,.linkError,.prefsActions,.optionRow,.colorEntry{
   display:flex;align-items:center
 }
-.frame{flex-shrink:0;height:46px;gap:7px;padding:0 12px 0 18px;user-select:none}
+/* WebView2 sends non-client hit tests to Windows for mouse, pen and touch. */
+[data-tauri-drag-region]{-webkit-app-region:drag;app-region:drag;touch-action:none}
+.frame :is(button,a,.windowTools,[role=combobox]){-webkit-app-region:no-drag;app-region:no-drag;touch-action:manipulation}
+.resizeTop{display:none}
+@media(any-pointer:coarse){
+  .resizeTop{display:block;position:absolute;inset:0 140px auto 0;height:12px;z-index:1;
+    -webkit-app-region:no-drag;app-region:no-drag;touch-action:none}
+}
+.frame{position:relative;flex-shrink:0;height:46px;gap:7px;padding:0 12px 0 18px;user-select:none}
 .brand{padding-right:3px}
 .brand>*{pointer-events:none}
 .wordmark{transform:translateY(2px);width:221px;height:20px;fill:var(--fg);flex-shrink:0}
@@ -262,7 +272,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .fontMenu{width:min(344px,90vw);font:14px system-ui;overflow:hidden}
 .fontMenu [data-slot=command-input]{outline:none}
 .fontMenu [data-slot=command-input-wrapper]{height:42px}
-.fontMenu [data-slot=command-list]{padding:5px;max-height:clamp(100px,calc(var(--radix-popover-content-available-height) - 54px),320px);overscroll-behavior:contain}
+.fontMenu [data-slot=command-list]{padding:5px;max-height:clamp(100px,calc(var(--radix-popover-content-available-height) - 54px),320px);overscroll-behavior-y:contain}
 .fontMenu [data-slot=command-item]{min-height:34px;padding:6px 9px;gap:8px;border-radius:7px;cursor:pointer}
 .fontMenu [data-slot=command-item] small{display:block;color:var(--muted);font-size:11px}
 .fontFailure{padding:6px 10px;font-size:12px;color:var(--muted)}
@@ -297,8 +307,8 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .mini i:last-child{background:var(--accent);width:27%}
 .tick{position:absolute;right:-5px;bottom:-5px;border-radius:50%;width:18px;height:18px;background:var(--accent);color:var(--on-accent);animation:bar .15s ease}
 .tick svg.lucide{width:12px;stroke-width:2.6}
-:root[data-motion=off] *{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root[data-motion=off] *, :root[data-motion=off] *::before, :root[data-motion=off] *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .notices{margin-top:35px;color:var(--muted);font-size:12px}
 .notices summary{cursor:pointer;width:fit-content}
 .notices pre{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;padding:12px;background:var(--hover);border-radius:10px;max-height:18rem;overflow:auto}

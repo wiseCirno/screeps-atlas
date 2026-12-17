@@ -3,7 +3,7 @@ import {point,world,nearest,unit} from './world.js'
 import {involvedRooms} from './data.js'
 import {$,put,num,stamp,links} from './common.js'
 import {t} from './i18n.js'
-export function mount(shard){
+export function mount(shard,_date,_side,setPage){
 const {link,room}=links(shard)
 const colors=['#653327','#89402e','#bd5130','#ec7138','#ffb45d']
 const size=12
@@ -93,10 +93,7 @@ function rows(){
  }
  if(!chunk.length)put(put(list,'tr'),'td',data.rows.length?t('empty'):t('empty'),'nothing').colSpan=5
  $('matches').textContent=num(results.length)
- $('range').textContent=(chunk.length?first+1:0)+'–'+(first+chunk.length)+' / '+num(results.length)
- $('page').textContent=(page+1)+' / '+Math.max(1,Math.ceil(results.length/size))
- $('prev').disabled=!page
- $('next').disabled=first+size>=results.length
+ setPage({index:page,count:results.length,size})
  show(chunk.find(r=>r.room===focus?.room)||chunk[0])
 }
 function filter(){
@@ -124,7 +121,5 @@ $('heat').onclick=e=>{
  if(!r)return
  focus=r;page=Math.floor(results.indexOf(r)/size);rows()
 }
-$('prev').onclick=()=>{page--;rows()}
-$('next').onclick=()=>{page++;rows()}
-return {render,search(){page=0;filter()},setSource(s){mode=s;page=0;filter()}}
+return {render,go(n){page=n;rows()},search(){page=0;filter()},setSource(s){mode=s;page=0;filter()}}
 }

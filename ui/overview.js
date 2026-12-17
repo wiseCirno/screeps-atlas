@@ -131,8 +131,7 @@ function trend(){
 function preview(name){
  const r=data.rooms.find(o=>o.name===name)||data.rooms[0]
  selected=r.name
- $('roomLink').textContent=selected
- link($('roomLink'),selected)
+ $('previewName').textContent=selected
  setMapRoom(r)
  const stats=$('roomStats')
  stats.replaceChildren()
@@ -175,9 +174,8 @@ function table(){
    for(const [k] of fields){
      const td=put(row,'td')
      if(k==='name'){
-       const b=put(td,'button',r.name,'viewRoom')
-       b.setAttribute('aria-label',t('room')+' '+r.name)
-       link(put(td,'a','↗','go'),r.name).setAttribute('aria-label',t('live')+' '+r.name)
+       const a=link(put(td,'a',r.name,'viewRoom'),r.name)
+       put(a,'span','↗','go').setAttribute('aria-hidden','true')
      }else if(k==='level'){
        put(td,'span',r.home?'RCL '+r.level:t('mines'),'role')
        if(r.goal)td.setAttribute('aria-description',num(r.progress)+' / '+num(r.goal)+' · '+num(r.progress/r.goal*100,1)+'%')

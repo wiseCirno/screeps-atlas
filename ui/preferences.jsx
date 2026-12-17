@@ -155,15 +155,24 @@ export function Settings({updates,initial,onBack,theme,values,change,badge,optio
   const durations=Object.fromEntries(retentionDays.map(days=>[days,days===0?t('snapshotOnly'):days===-1?t('forever'):
     new Intl.NumberFormat(lang,{style:'unit',unit:'day',unitDisplay:'long'}).format(days)]))
   const [busy,setBusy]=useState(false),[msg,message]=useState('')
-  async function run(fn){
+  async function run(fn,quiet=false){
     if(busy)return
     message('');setBusy(true)
-    try{await fn();message('saved')}catch(err){message(String(err))}finally{setBusy(false)}
+    try{
+      await fn()
+      if(!quiet)message('saved')
+    }catch(err){message(quiet?'cacheError':String(err))}finally{setBusy(false)}
   }
-  const store=()=>run(async()=>{
-    await saveOptions(account,shard,history)
-    await configureCache(account,minutes)
-  })
+  const setLifetime=value=>run(async()=>{
+    const next=Number(value)
+    await configureCache(account,next)
+    setMinutes(next)
+  },true)
+  const setRetention=(key,value)=>run(async()=>{
+    const next={...history,[key]:Number(value)}
+    await saveOptions(account,shard,next)
+    changeHistory(next)
+  },true)
   const sidebar=<PreferencesNav active={active} select={key=>{select(key);message('')}} account={account} badge={badge}/>
   return <Secondary kind="preferences" onBack={onBack} sidebar={sidebar}>
     <div className="preferencesScroll" key={active}>
@@ -211,16 +220,15 @@ export function Settings({updates,initial,onBack,theme,values,change,badge,optio
         </>}
         {active==='localHistory'&&<>
           <h1>{t('localHistory')}</h1>
-          <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
+          <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker disabled={busy} name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={setLifetime}/></Row>
           {['ledger','quotes'].map(key=>{
             const name=t(key==='ledger'?'ledgerRetention':'quoteRetention')
             return <Row key={key} name={name} hint={t(key==='ledger'?'ledgerHint':'quoteHint')}>
               <Picker disabled={busy||account.demo} name={name} value={history[key]} items={durations}
-                onChange={value=>{changeHistory({...history,[key]:Number(value)});message('')}}/>
+                onChange={value=>setRetention(key,value)}/>
             </Row>
           })}
           <p className="historyHint">{shard} · {t('historyHint')}</p>
-          <div className="prefsActions"><Button onClick={store} disabled={busy}>{t('save')}</Button></div>
         </>}
         {active==='about'&&<>
           <About updates={updates} lang={lang}/>

@@ -1,4 +1,5 @@
 import {t} from './i18n.js'
+import {scanActivity} from './activity.js'
 import {standings} from './account.js'
 import {num} from './common.js'
 import {Snapshots,lifetime} from './snapshots.js'
@@ -164,6 +165,17 @@ function viewOptions(user,shard,section,force,loaded){
     }
   }
   return config
+}
+
+// Shares the gateway rate limit with every view. Finish at most the current
+// column after navigating away, so returning to rankings reuses the result.
+export async function readActivity(user,shard,snapshot,metric,retry){
+  const key=user.profile.id+'.'+shard+'.activity.'+metric
+  const valid=column=>column.source===snapshot.at
+  const result=await cache.read(key,{...policy(user,retry),valid},
+    ()=>scanActivity(gateway(user,shard),snapshot,metric))
+  if(!valid(result))throw cache.slot(key).error||'incomplete'
+  return result.values
 }
 
 export function mountBoard(user,shard,page,notify){

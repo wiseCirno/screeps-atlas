@@ -130,7 +130,7 @@ export default function Reference({paused,onBack}){
       <IconButton label={t('refresh')} icon={RefreshCw} disabled={busy} cls={busy?'syncDocs':''} onClick={()=>load(true)}/>
     </div>
     {error&&<p role="alert">{t('docsUnavailable')} <a target="_blank" href={source} rel="noreferrer">{t('officialDocs')} ↗</a></p>}
-    {!data&&busy&&<div className="docSkeleton animate-pulse"/>}
+    {!data&&busy&&<div className="docSkeleton"/>}
     {data&&<Article entry={entry} items={data.items} jump={jump}/>}
   </Secondary>
 }

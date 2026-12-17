@@ -1,3 +1,4 @@
+import {installTouchResize} from './touch-resize.js'
 import {useUpdates} from './use-updates.js'
 import {Logotype} from './components/logotype.jsx'
 import appIcon from '../src-tauri/icons/128x128.png'
@@ -42,9 +43,13 @@ const preset=()=>{
     scale:Number(stored('scale')||100),custom:stored('font')?{dark:{font:stored('font')},light:{font:stored('font')}}:{}}
 }
 function Frame({lang,setLang,theme,setTheme,account,collapse,toggle,disabled,release}){
+  useEffect(()=>{
+    if(desktop)return installTouchResize(request,desktop)
+  },[])
   const Icon=modeIcon[theme.mode]
   function cycle(){setTheme({...theme,mode:modes[(modes.indexOf(theme.mode)+1)%3]})}
   return <div className="frame" data-tauri-drag-region>
+    {desktop&&<div className="resizeTop" aria-hidden="true"/>}
     <div className="brand" data-tauri-drag-region><Logotype/></div>
     {release&&<a className="updatePill" href={release.url} target="_blank" rel="noreferrer" aria-label={t('newVersion')+' v'+release.version}>
       <Download size={13}/>v{release.version}

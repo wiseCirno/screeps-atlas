@@ -1,9 +1,9 @@
-import {useMemo,useLayoutEffect,useRef,useState,lazy,Suspense} from 'react'
+import {useEffect,useMemo,useLayoutEffect,useRef,useState,lazy,Suspense} from 'react'
 import {Wallet,Ticket,Grid2X2,KeyRound,Trophy,Zap,Clock3,ChevronLeft,ChevronRight,CalendarDays,RefreshCw} from 'lucide-react'
 import {Card} from './ui/card'
 import {Skeleton} from './ui/skeleton'
 import {Table,TableHeader,TableBody,TableHead,TableRow} from './ui/table'
-import {Tabs,TabsList,TabsTrigger} from './ui/tabs'
+import {Segment,PageBar} from './navigation-controls.jsx'
 import {Popover,PopoverContent,PopoverTrigger} from './ui/popover'
 import {Button} from './ui/button'
 import {Input} from './ui/input'
@@ -24,13 +24,6 @@ import {mount as market} from '../market.js'
 const CalendarPanel=lazy(()=>import('./calendar-panel.jsx'))
 const indicators={energyHarvested:'harvest',energyConstruction:'repair',energyCreeps:'spawn',energyControl:'upgrade'}
 const income={sell:'sell',buy:'buy',net:'net',margin:'margin'}
-function Segment({title,options,change,value,cls='choice'}){
-  const first=Object.keys(options)[0]
-  return <Tabs value={value} defaultValue={first} onValueChange={change} className={cls}>
-    <TabsList aria-label={t(title)}>{Object.entries(options).map(([id,label])=>
-      <TabsTrigger key={id} value={id}>{t(label)}</TabsTrigger>)}</TabsList>
-  </Tabs>
-}
 function Search({name,api}){
   return <Input type="search" id="search" placeholder={t(name)} aria-label={t(name)} onInput={()=>api.current.search()}/>
 }
@@ -56,12 +49,19 @@ function Bars(){
     <Skeleton key={i} style={{height:h+'%'}}/>)}</div>
 }
 function Pending({page}){
+  // Cached views are usually restored before a placeholder is needed.
+  const [visible,show]=useState(false)
+  useEffect(()=>{
+    const timer=setTimeout(()=>show(true),120)
+    return ()=>clearTimeout(timer)
+  },[])
+  if(!visible)return null
   if(page==='quotes')return <div className="placeholders">
     <Card><Titles title="quotes"/><Rows n={1}/><Bars/></Card>
     <Card><Titles title="recommend"/><Rows n={2}/></Card>
     <Card><Titles title="marketWatch"/><Rows n={10}/></Card></div>
   if(page==='conflicts'||page==='territories')return <div className="battleLayout placeholders" aria-hidden="true">
-    <Card><Titles title={page==='territories'?'ownership':'ranking'}><Skeleton className="skControl"/></Titles><Rows n={12}/></Card>
+    <Card><Titles title={page==='territories'?'ownership':'playerDamage'}><Skeleton className="skControl"/></Titles><Rows n={12}/></Card>
     <div className="atlas"><Card><Titles title={page==='territories'?'distribution':'heat'}/><Skeleton className="skMap"/><Rows n={2}/></Card>
       <Card><Rows n={3}/></Card></div>
   </div>
@@ -83,13 +83,13 @@ function Pending({page}){
 }
 
 // React owns the cards and controls. Chart/table renderers only fill their dedicated empty hosts.
-function useView(mount,{shard,snapshot,room},setDate,setSide){
+function useView(mount,{shard,snapshot,room},setDate,setSide,setPage){
   const api=useRef(null)
   useLayoutEffect(()=>{
-    const view=mount(shard,setDate,setSide)
+    const view=mount(shard,setDate,setSide,setPage)
     api.current=view
     return ()=>{view.destroy?.();api.current=null}
-  },[mount,shard,setDate,setSide])
+  },[mount,shard,setDate,setSide,setPage])
   useLayoutEffect(()=>{api.current.render(snapshot,room)},[shard,snapshot,room])
   return api
 }
@@ -113,7 +113,7 @@ function Overview(props){
       <Card className="preview">
         <Titles title="room"><div className="cycle">
           <Button variant="ghost" aria-label={t('before')} onClick={()=>api.current.cycle(-1)}><ChevronLeft/></Button>
-          <a id="roomLink" rel="noopener noreferrer" target="_blank"/>
+          <span id="previewName"/>
           <Button variant="ghost" aria-label={t('after')} onClick={()=>api.current.cycle(1)}><ChevronRight/></Button>
         </div></Titles>
         <div id="mapwrap">{mapRoom&&<RoomMap room={mapRoom} shard={props.shard} cycle={n=>api.current.cycle(n)}/>} <dl id="roomStats"/></div>
@@ -129,7 +129,7 @@ function Overview(props){
   </>
 }
 function Conflicts(props){
-  const [view,setView]=useState('room')
+  const [view,setView]=useState('player')
   const personal=useMemo(()=>myActivity(props.snapshot.rows),[props.snapshot])
   return <>
     <Personal badge={props.snapshot.badges?.[props.account.profile.name]||props.account.profile.badge} name={props.account.profile.name} stats={[
@@ -143,7 +143,8 @@ function Conflicts(props){
 }
 
 function RoomDamage(props){
-  const api=useView(conflicts,props)
+  const [pagination,setPage]=useState({})
+  const api=useView(conflicts,props,null,null,setPage)
   return <>
     <div className="battleLayout">
       <Card className="record board">
@@ -154,7 +155,7 @@ function RoomDamage(props){
         <Table><TableHeader><TableRow>
           {['#','room','players','damage','recent'].map(k=><TableHead key={k}>{t(k)}{k==='damage'?' ↓':''}</TableHead>)}
         </TableRow></TableHeader><TableBody id="ranking"/></Table>
-        <div className="pageBar"><span id="range"/><Button variant="outline" id="prev">{t('before')}</Button><span id="page"/><Button variant="outline" id="next">{t('after')}</Button></div>
+        <PageBar {...pagination} change={n=>api.current.go(n)}/>
       </Card>
       <div className="atlas">
         <Card><Titles title="heat"><small id="dimensions"/></Titles>
@@ -187,7 +188,8 @@ function DayPicker({date,move}){
 function Market(props){
   const [date,setDate]=useState({period:'1'})
   const [side,setSide]=useState('all'),[rank,setRank]=useState('profit')
-  const api=useView(market,props,setDate,setSide)
+  const [pagination,setPage]=useState({})
+  const api=useView(market,props,setDate,setSide,setPage)
   return <>
     <div className="controls">
       <Segment cls="switch" title="date" options={{1:'1d',7:'7d',30:'30d'}} value={date.period} change={n=>api.current.setPeriod(n)}/>
@@ -211,7 +213,7 @@ function Market(props){
         <Search name="filter" api={api}/>
       </div></Titles>
       <div id="trades" className="scroll"/>
-      <div id="pages"><Button variant="outline" id="older">{t('before')}</Button><span id="page"/><Button variant="outline" id="newer">{t('after')}</Button></div>
+      <PageBar {...pagination} change={n=>api.current.go(n)}/>
     </Card>
   </>
 }

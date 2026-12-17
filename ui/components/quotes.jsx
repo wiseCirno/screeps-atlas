@@ -1,3 +1,4 @@
+import {PageBar} from './navigation-controls.jsx'
 import {Resource} from './resource.jsx'
 import {resourceName} from '../resources.js'
 import {PricePanel} from './price-panel.jsx'
@@ -214,11 +215,7 @@ export function Quotes({account,shard,snapshot,homes,busy,paused}){
         </TableRow>)}
         {!shown.length&&<TableRow><TableCell colSpan={11} className="nothing">{t('empty')}</TableCell></TableRow>}
         </TableBody></Table>
-      <div className="pageBar"><span>{shown.length?first+1:0}–{first+shown.length} / {list.length}</span>
-        <Button variant="outline" disabled={!index} onClick={()=>{toggle(false);go(index-1);select(null)}}>{t('before')}</Button>
-        <span>{index+1} / {pages}</span>
-        <Button variant="outline" disabled={index+1>=pages} onClick={()=>{toggle(false);go(index+1);select(null)}}>{t('after')}</Button>
-      </div>
+      <PageBar index={index} count={list.length} size={size} change={n=>{toggle(false);go(n);select(null)}}/>
     </Card>
     <p className="fine">{t('quoteGuide')}</p>
   </div>

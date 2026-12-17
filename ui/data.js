@@ -70,7 +70,7 @@ export async function scanMap(call,user,progress=()=>{}){
         mine.add(name)
         if(!own.level)reservations.push(name)
       }
-      if(!players.has(own.user))players.set(own.user,{name:username||'—',self,rooms:[],reserved:[]})
+      if(!players.has(own.user))players.set(own.user,{id:own.user,name:username||'—',self,rooms:[],reserved:[]})
       const player=players.get(own.user)
       if(own.level)player.rooms.push([name,own.level])
       else player.reserved.push(name)

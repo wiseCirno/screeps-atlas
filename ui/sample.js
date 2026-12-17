@@ -1,4 +1,5 @@
 import {marketHistory,orderBook} from './quotes.js'
+import {metrics} from './activity.js'
 import {rankOwners} from './data.js'
 // Synthetic data only. No requests or account identifiers are needed for the tour.
 import {combine,rank,statement} from './logic.js'
@@ -29,7 +30,9 @@ export function demo(page,shard){
       reserved:['W0N'+(k*4+2)]})),{name:'Sandbox',self:true,rooms:names.slice(0,3).map((n,i)=>[n,i===2?6:8]),reserved:names.slice(3)}])
     const badges=Object.fromEntries(owners.map((p,i)=>[p.name,p.self?{type:5,param:12,color1:'#303b46',color2:'#a3ecd9',color3:'#ca7554'}:
       {type:1+i*2,color1:2+i,color2:30+i,color3:68-i,param:i*10-30,flip:i%2===0}]))
-    return {at,tick,owners,badges,width:100,height:100,scanned:10000,rows:rank(rows),total:rows.reduce((s,r)=>s+r.damage,0)}
+    const activity=Object.fromEntries(metrics.map((metric,j)=>[metric,Object.fromEntries(owners.map((p,i)=>
+      [p.name,(1+(i*7+j*5)%11)*p.rooms.length*[3201,185400,76300,61200,958,17,74][j]]))]))
+    return {at,tick,owners,badges,activity,width:100,height:100,scanned:10000,rows:rank(rows),total:rows.reduce((s,r)=>s+r.damage,0)}
   }
   if(page==='quotes'){
     const values={energy:64,oxidant:800,battery:910,O:65,H:97,X:800,L:370,U:71,Z:112,K:180,power:3400,GH2O:1080,OH:192,metal:291,biomass:745,wire:2100}

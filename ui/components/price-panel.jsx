@@ -1,5 +1,6 @@
 import {useState,useMemo,useLayoutEffect,useRef} from 'react'
 import {ChevronLeft,ChevronRight} from 'lucide-react'
+import {Segment} from './navigation-controls.jsx'
 import {Card} from './ui/card'
 import {Button} from './ui/button'
 import {Skeleton} from './ui/skeleton'
@@ -148,7 +149,7 @@ export function PricePanel({data,hold}){
       <Picker name={t('overlay')} value={overlay} items={entries(overlays)} onChange={setOverlay}/>
       <Picker name={t('study')} value={selected} items={entries(available)} onChange={setStudy}/>
     </div>
-    <div className="timeframes">{frames.map(f=><Button size="xs" key={f} variant="ghost" aria-pressed={f===frame} onClick={()=>setFrame(f)}>{t(f)}</Button>)}</div>
+    <Segment title="date" cls="timeframes" value={frame} options={Object.fromEntries(frames.map(f=>[f,f]))} change={setFrame}/>
     {bars.length?<Plot key={data.type+frame} series={bars} frame={frame} overlay={overlay} indicator={selected}/>:
       data.historyAt||data.loadError||sampling?<p className="plotWait">{t(sampling?'awaitSamples':'statsUnavailable')}</p>:<Skeleton className="plotWait"/>}
     <p className="dataSource">{t(note)}{bars.length<26?' '+t('warmup'):''}</p>

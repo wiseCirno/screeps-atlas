@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod desktop;
+mod resize;
 mod docs;
 mod fonts;
 mod updates;
@@ -254,8 +255,26 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
         }
         "terrain" if room(text) => format!("game/room-terrain?shard={shard}&room={text}&encoded=1"),
         "recent" => format!("experimental/pvp?interval=45000&shard={shard}"),
-        "map" => {
-            let rooms = arg.as_array().ok_or("invalid")?;
+        "map" | "activity" => {
+            let (names, metric) = if kind == "map" {
+                (arg, "pvpDamage")
+            } else {
+                let metric = arg["metric"].as_str().ok_or("invalid")?;
+                if !matches!(
+                    metric,
+                    "energyControl"
+                        | "energyHarvested"
+                        | "energyConstruction"
+                        | "energyCreeps"
+                        | "creepsProduced"
+                        | "creepsLost"
+                        | "powerProcessed"
+                ) {
+                    return Err("invalid".into());
+                }
+                (&arg["rooms"], metric)
+            };
+            let rooms = names.as_array().ok_or("invalid")?;
             if rooms.is_empty()
                 || rooms.len() > 2500
                 || !rooms.iter().all(|x| x.as_str().is_some_and(room))
@@ -265,7 +284,7 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
             return Ok((
                 "game/map-stats".into(),
                 Some(json!({
-                    "rooms": rooms, "shard": shard, "statName": "pvpDamage180"
+                    "rooms": rooms, "shard": shard, "statName": format!("{metric}180")
                 })),
             ));
         }
@@ -376,6 +395,43 @@ async fn disconnect(api: &Gateway) -> Result<(), String> {
     Ok(())
 }
 
+// Reduce each map batch before crossing the WebView bridge. A room may have
+// multiple contributors, and its controller may belong to none of them.
+fn activity_totals(data: &Value, arg: &Value) -> Reply {
+    let key = format!("{}180", arg["metric"].as_str().ok_or("invalid")?);
+    let mut totals = std::collections::BTreeMap::<&str, f64>::new();
+    for name in arg["rooms"].as_array().ok_or("invalid")? {
+        let room = &data["stats"][name.as_str().ok_or("invalid")?];
+        let stats = room.as_object().ok_or("incomplete")?;
+        let Some(entries) = stats.get(&key) else {
+            continue;
+        };
+        if entries.is_null() {
+            continue;
+        }
+        for row in entries.as_array().ok_or("incomplete")? {
+            if matches!(row["user"].as_u64(), Some(2 | 3)) {
+                continue;
+            }
+            let id = row["user"].as_str().ok_or("incomplete")?;
+            if matches!(id, "2" | "3") {
+                continue;
+            }
+            let value = row["value"]
+                .as_f64()
+                .filter(|v| *v >= 0.)
+                .ok_or("incomplete")?;
+            *totals.entry(id).or_default() += value;
+        }
+    }
+    Ok(Value::Array(
+        totals
+            .into_iter()
+            .map(|(id, total)| json!([id, data["users"][id]["username"], total]))
+            .collect(),
+    ))
+}
+
 #[tauri::command]
 async fn read(
     session: u64,
@@ -385,7 +441,12 @@ async fn read(
     api: State<'_, Gateway>,
 ) -> Reply {
     let (path, body) = route(&kind, &shard, &arg)?;
-    session_request(&api, session, &path, body, false).await
+    let response = session_request(&api, session, &path, body, false).await?;
+    if kind == "activity" {
+        activity_totals(&response, &arg)
+    } else {
+        Ok(response)
+    }
 }
 
 #[tauri::command]
@@ -486,6 +547,7 @@ fn main() {
         )
         .plugin(tauri_plugin_notification::init())
         .manage(desktop::Desktop::default())
+        .manage(resize::Gesture::default())
         .on_window_event(desktop::close)
         .manage(Gateway::new())
         .invoke_handler(tauri::generate_handler![
@@ -500,6 +562,7 @@ fn main() {
             docs::api_reference,
             desktop::desktop_options,
             desktop::test_notification,
+            resize::touch_resize,
             visit
         ])
         .run(tauri::generate_context!())
@@ -627,6 +690,30 @@ mod tests {
         ] {
             assert!(!permitted_link(url));
         }
+    }
+
+    #[test]
+    fn activity_by_contributor() {
+        let arg = json!({"rooms":["W1N1","W2N1","W3N1"],"metric":"energyHarvested"});
+        let (_, body) = route("activity", "shard2", &arg).unwrap();
+        assert_eq!(body.unwrap()["statName"], "energyHarvested180");
+        for invalid in [
+            json!({"rooms":["W1N1"],"metric":"other"}),
+            json!({"rooms":["bad"],"metric":"energyHarvested"}),
+        ] {
+            assert!(route("activity", "shard2", &invalid).is_err());
+        }
+        let mut data = json!({"stats":{
+            "W1N1":{"own":{"user":"alice"},"energyHarvested180":[{"user":"alice","value":10},{"user":"bob","value":5}]},
+            "W2N1":{"energyHarvested180":[{"user":"bob","value":7},{"user":"2","value":42}]},
+            "W3N1":{}
+        },"users":{"alice":{"username":"Alice"}}});
+        assert_eq!(
+            activity_totals(&data, &arg).unwrap(),
+            json!([["alice", "Alice", 10.0], ["bob", null, 12.0]])
+        );
+        data["stats"]["W2N1"] = Value::Null;
+        assert!(activity_totals(&data, &arg).is_err());
     }
 
     #[test]

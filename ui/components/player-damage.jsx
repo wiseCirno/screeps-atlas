@@ -1,8 +1,8 @@
+import {PageBar} from './navigation-controls.jsx'
 import {useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {Play} from 'lucide-react'
 import {Card} from './ui/card'
 import {Input} from './ui/input'
-import {Button} from './ui/button'
 import {Table,TableHeader,TableBody,TableRow,TableCell,TableHead} from './ui/table'
 import {Emblem} from './territories.jsx'
 import {world,mark} from '../world.js'
@@ -28,7 +28,7 @@ function Breakdown({player,snapshot,shard}){
         <a target="_blank" rel="noreferrer" href={roomURL(shard,room)} className="roomRef">{room}</a>
         <b>{num(damage)}</b>
         {Number.isSafeInteger(last)&&last>0&&<a target="_blank" rel="noreferrer" href={roomURL(shard,room,last)}
-          aria-label={t('replay')+' · '+room+' · T '+last}><Play size={12} fill="currentColor"/></a>}
+          className="playRoom" aria-label={t('replay')+' · '+room+' · T '+last}><Play size={14} fill="currentColor"/>{t('replay')}</a>}
       </div>)}
     </div>
     <p className="fine">{t('playerDamageHint')}</p>
@@ -72,11 +72,7 @@ export function PlayerDamage({players,snapshot,shard}){
           {!shown.length&&<TableRow><TableCell className="nothing" colSpan={6}>{t('empty')}</TableCell></TableRow>}
         </TableBody>
       </Table>
-      <div className="pageBar"><span>{shown.length?start+1:0}–{start+shown.length} / {num(list.length)}</span>
-        <Button variant="outline" disabled={!index} onClick={()=>move(index-1)}>{t('before')}</Button>
-        <span>{index+1} / {pages}</span>
-        <Button variant="outline" disabled={index+1>=pages} onClick={()=>move(index+1)}>{t('after')}</Button>
-      </div>
+      <PageBar index={index} count={list.length} size={size} change={move}/>
     </Card>
     <div className="atlas">{active&&<Breakdown player={active} snapshot={snapshot} shard={shard}/>}</div>
   </div>
