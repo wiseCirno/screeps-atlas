@@ -1,22 +1,38 @@
 import {t} from './i18n.js'
-import {$,put,num,stamp} from './common.js'
-import {overview,battles,market,production} from './data.js'
-import {mount as overviewPage} from './overview.js'
-import {mount as battlePage} from './conflicts.js'
-import {mount as marketPage} from './market.js'
-import {archive,compact} from './archive.js'
+import {num} from './common.js'
+import {Snapshots,lifetime} from './snapshots.js'
+import {overview,market,production,sharedMap} from './data.js'
+import {quoteIndex,quoteDetail} from './quotes.js'
+import {archive,compact,snapshotStore} from './archive.js'
 import {demo} from './sample.js'
 
 const invoke=window.__TAURI__?.core?.invoke
 export const stored=key=>localStorage.getItem('atlas.'+key)
 export const save=(key,value)=>localStorage.setItem('atlas.'+key,value)
-let auth,shard,tab,view
-const cache=new Map(),db=new Map(),terrain=new Map(),active=new Map()
-const pages={overview:overviewPage,conflicts:battlePage,market:marketPage}
-const ttl={overview:300000,conflicts:900000,market:300000}
-const profileKey=()=>auth.profile.id+'.'+shard
-const scope=()=>profileKey()+'.'+tab
-const options=()=>JSON.parse(stored(profileKey())||'{}')
+let auth
+const cache=new Snapshots(),db=new Map(),terrain=new Map()
+export function retention(user){return lifetime(stored('minutes.'+user.profile.id))}
+function policy(user,force=false){
+  const minutes=retention(user)
+  return {minutes,force,persist:!!minutes&&!user.demo&&stored('remember')==='on'}
+}
+export async function configureCache(user,minutes){
+  if(!minutes)await cache.forget(user.profile.id+'.')
+  save('minutes.'+user.profile.id,String(minutes))
+}
+export async function forgetViews(user){
+  if(user&&!user.demo)await cache.forget(user.profile.id+'.')
+}
+export async function shardNames(account){
+  const key=account.profile.id+'.shards'
+  const data=await cache.read(key,policy(account),async()=>{
+    const result=await request('read',{session:account.session,kind:'shards',shard:'shard0',arg:null})
+    const names=(result?.shards||[]).map(s=>s.name).filter(n=>/^shard\d+$/.test(n)).sort()
+    if(!names.length)throw 'incomplete'
+    return {at:Date.now(),names}
+  }).catch(()=>cache.slot(key).data)
+  return data?.names||[]
+}
 export const request=(cmd,args)=>invoke?invoke(cmd,args):Promise.reject('unavailable')
 export const desc=err=>t(['invalid','denied','network','limited','incomplete','unavailable','cacheError','vault','browser'].includes(String(err))?String(err):'unavailable')
 function gateway(account,s){
@@ -31,7 +47,8 @@ function gateway(account,s){
 }
 export function clearAccount(){
   auth=null
-  cache.clear();db.clear();terrain.clear();active.clear()
+  fetching.clear()
+  cache.slots.clear();db.clear();terrain.clear()
 }
 export async function saveOptions(user,s,opt){
   const key=user.profile.id+'.'+s
@@ -45,88 +62,91 @@ export async function saveOptions(user,s,opt){
   }catch(e){
     save(key,JSON.stringify(prev));throw e
   }
-  const invalidate=key=>{cache.delete(key);active.delete(key)}
-  if(String(opt.extras)!==String(prev.extras||[]))invalidate(key+'.overview')
-  if(opt.jobs!==!!prev.jobs)invalidate(key+'.market')
+  if(String(opt.extras)!==String(prev.extras||[]))await cache.drop(key+'.overview')
+  if(opt.jobs!==!!prev.jobs||(!opt.keep&&prev.keep))await cache.drop(key+'.market')
 }
 
-export function mountBoard(user,s,page){
-  auth=user;shard=s;tab=page
-  const refresh=$('refresh')
-  refresh.onclick=()=>update(true)
-  const onVisible=()=>{if(!document.hidden)update()}
+export function mountBoard(user,shard,page,notify){
+  auth=user
+  const key=user.profile.id+'.'+shard
+  const opt=JSON.parse(stored(key)||'{}')
+  const section=page==='territories'?'conflicts':page
+  const view=key+'.'+section
+  let alive=true,last
+  const display=()=>{
+    if(!alive||auth!==user)return
+    const slot=cache.slot(view)
+    const next={homes:page==='quotes'?cache.slot(key+'.overview').data?.rooms:null,plans:user.demo||opt.jobs,snapshot:slot.data,busy:!!slot.pending,progress:slot.progress,error:slot.error}
+    if(!last||Object.keys(next).some(k=>next[k]!==last[k]))notify(last=next)
+  }
+  const sync=force=>{
+    if(!alive||auth!==user)return
+    const slot=cache.slot(view)
+    if(!slot.pending){
+      const config={...policy(user,force),loaded:display}
+      if(section==='overview')config.valid=data=>String(data.extras||[])===String(opt.extras||[])
+      if(section==='market')config.valid=data=>!!data.jobs===!!opt.jobs
+      cache.read(view,config,record=>load(record,user,shard,section,opt,force)).then(display,display)
+    }
+    display()
+  }
+  const onVisible=()=>{if(!document.hidden)sync(false)}
   const timer=setInterval(onVisible,1500)
   document.addEventListener('visibilitychange',onVisible)
-  update()
-  return ()=>{
-    clearInterval(timer);document.removeEventListener('visibilitychange',onVisible)
-    view?.destroy?.();view=null;tab=''
-    refresh.onclick=null
-    $('content')?.replaceChildren()
+  sync(false)
+  return {
+    refresh:()=>sync(true),
+    destroy(){
+      alive=false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange',onVisible)
+    }
   }
 }
-async function load(record,account,s,page,opt){
+async function load(record,account,s,page,opt,force){
   const call=gateway(account,s)
   const progress=(n,total)=>{record.progress=num(n)+(total?' / '+num(total):'')}
   const key=account.profile.id+'.'+s
   if(account.demo)return demo(page,s)
+  const scan=target=>sharedMap()(call,account.profile.id,(done,total)=>{
+    progress(done,total)
+    target.progress=record.progress
+  })
+  if(page==='conflicts')return scan(record)
+  if(page==='quotes')return quoteIndex(call)
   if(page==='overview'){
     if(!terrain.has(key))terrain.set(key,{})
-    return overview(call,opt.extras,terrain.get(key))
+    const map=()=>cache.read(key+'.conflicts',policy(account,force),scan)
+    const result=await overview(call,opt.extras,terrain.get(key),map,progress)
+    return {...result,extras:opt.extras||[]}
   }
-  if(page==='conflicts')return battles(call,progress)
   if(!db.has(key)){
     const prior=opt.keep?await archive(key,'get'):null
     if(auth!==account)throw 'cancelled'
     db.set(key,prior||{rows:{},prices:{}})
   }
-  const result=await market(call,db.get(key),progress)
+  const result=await market(call,db.get(key),progress,force?0:(retention(account)||60)*60000)
   if(auth===account&&JSON.parse(stored(key)||'{}').keep){
     await archive(key,'put',compact(db.get(key),s)).catch(()=>{record.error='cacheError'})
   }
   if(opt.jobs)result.plans=await production(call).catch(()=>null)
-  return result
+  return {...result,jobs:!!opt.jobs}
 }
-function update(force=false){
-  if(!auth||!pages[tab])return
-  const key=scope(),page=tab,s=shard,account=auth
-  const saved=cache.get(key)||{at:0}
-  cache.set(key,saved)
-  const now=Date.now()
-  const limit=auth.demo?0:page==='conflicts'?600000:page==='market'?240000:60000
-  const allowed=now>=(saved.attempt||0)+limit
-  if(!active.has(key)&&allowed&&(force||now-(saved.attempt||0)>=ttl[page])){
-    saved.attempt=now;saved.error='';saved.progress=''
-    const work=load(saved,account,s,page,options())
-    active.set(key,work)
-    work.then(result=>{
-      saved.data=result;saved.at=result.at
-    }).catch(err=>{saved.error=err?.message||String(err)}).finally(()=>{
-      if(active.get(key)!==work)return
-      active.delete(key)
-      if(auth===account&&key===scope())update()
-    })
-  }
-  const busy=active.has(key)
-  $('refresh').classList.toggle('spinning',busy)
-  $('refresh').disabled=busy||!allowed
-  $('refresh').title=t('refresh')+(!allowed&&!busy?' · '+Math.ceil((saved.attempt+limit-now)/1000)+'s':'')
-  $('message').className=busy?'busy':'error'
-  $('message').textContent=busy?t('loading')+'… '+(saved.progress||''):saved.error?desc(saved.error):''
-  if(!saved.data)return
-  $('status').textContent=(saved.data.tick?'T '+num(saved.data.tick)+'  ·  ':'')+stamp(saved.at,true)
-  if(saved.at===view?.seen)return
-  const content=$('content')
-  content.hidden=false
-  const empty=page==='overview'&&!saved.data.rooms.length
-  if(empty){
-    view?.destroy?.()
-    content.innerHTML='<section class="loading">'+t('emptyShard')+'</section>'
-    view={seen:saved.at}
-    $('scope').hidden=true
-  }else{
-    if(!view?.render)view=pages[page](s)
-    if(page==='overview')$('scope').hidden=false
-    view.render(saved.data);view.seen=saved.at
-  }
+
+// Request only visible books. The API has separate hourly quotas for orders and history.
+const fetching=new Map()
+export function detailFor(user,shard,at,type){
+  const key=user.profile.id+'.'+shard+'.quotes',slot=cache.slot(key)
+  const index=slot.data
+  if(user.demo||auth!==user||slot.pending||index?.at!==at||!index.rows.some(r=>r.type===type&&r.buyCount==null))return
+  const id=key+'.'+at+'.'+type
+  if(fetching.has(id))return fetching.get(id)
+  const job=quoteDetail(gateway(user,shard),type).then(async detail=>{
+    if(auth!==user||slot!==cache.slot(key)||slot.data?.at!==at)return
+    slot.data={...slot.data,rows:slot.data.rows.map(r=>r.type===type?{...r,...detail}:r)}
+    if(policy(user).persist)await snapshotStore(key,'put',slot.data).catch(()=>{slot.error='cacheError'})
+    if(detail.historyError==='limited')throw 'limited'
+  }).finally(()=>fetching.delete(id))
+  fetching.set(id,job)
+  return job
 }

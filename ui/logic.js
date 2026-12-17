@@ -1,3 +1,4 @@
+import {mapObjects} from './room-grid.js'
 const bucket=10800000
 const fields=['energyHarvested','energyConstruction','energyCreeps','energyControl','creepsProduced','creepsLost','powerProcessed','pvpDamage']
 const roomName=/^[WE]\d{1,3}[NS]\d{1,3}$/
@@ -42,7 +43,7 @@ function coordinates(width,height){
     rooms.push((x<0?'W'+(-1-x):'E'+x)+(y<0?'N'+(-1-y):'S'+y))
   return rooms
 }
-function battleRows(data,names){
+function battleRows(data,names,user){
   required(data?.stats&&data.users&&Number.isInteger(data.gameTime),'incomplete')
   const rows=[]
   for(const room of names){
@@ -56,7 +57,7 @@ function battleRows(data,names){
       const name=data.users[item.user]?.username
       if(name==='Invader'||name==='Source Keeper'||['2','3'].includes(String(item.user)))continue
       const prev=players.get(item.user)
-      players.set(item.user,{name:name||'—',damage:(prev?.damage||0)+item.value})
+      players.set(item.user,{name:name||'—',self:!!user&&item.user===user,damage:(prev?.damage||0)+item.value})
     }
     const parts=[...players.values()].sort((a,b)=>b.damage-a.damage)
     if(parts.length)rows.push({room,damage:parts.reduce((s,d)=>s+d.damage,0),parts})
@@ -68,17 +69,18 @@ function rank(rows){
   return rows.map((r,i)=>({...r,rank:i+1}))
 }
 
-const types=['road','rampart','constructedWall','extension','spawn','tower','lab','link','storage','terminal',
-  'factory','powerSpawn','nuker','observer','extractor','container','source','mineral','controller']
 function roomSnapshot(objects,user,home){
   const ctrl=objects.find(o=>o.type==='controller')
   required(ctrl&&(home?ctrl.user===user:ctrl.reservation?.user===user),'incomplete')
   const mine=objects.filter(o=>o.user===user)
-  const structures=objects.filter(o=>types.includes(o.type))
   const depots=mine.filter(o=>['storage','terminal'].includes(o.type))
   const barriers=mine.filter(o=>o.type==='rampart')
   return {
     level:ctrl.level||0,progress:num(ctrl.progress),goal:levels[ctrl.level]||0,
+    stock:mine.some(o=>o.type==='terminal'&&!o.off)?depots.reduce((out,o)=>{
+      for(const [type,n] of Object.entries(o.store||{}))if(num(n)>0)out[type]=(out[type]||0)+n
+      return out
+    },{}):null,
     energy:depots.length?depots.reduce((s,o)=>s+num(o.store?.energy),0):null,
     creeps:mine.filter(o=>o.type==='creep').length,sites:mine.filter(o=>o.type==='constructionSite').length,
     shield:barriers.length?Math.min(...barriers.map(o=>o.hits)):null,
@@ -86,7 +88,7 @@ function roomSnapshot(objects,user,home){
     labs:mine.filter(o=>o.type==='lab').length,
     factories:mine.filter(o=>o.type==='factory').length,
     mineral:objects.find(o=>o.type==='mineral')?.mineralType||'—',
-    buildings:structures.map(o=>[o.type,o.x,o.y])
+    ...mapObjects(objects)
   }
 }
 const recipes={
@@ -263,4 +265,4 @@ function sortTrades(rows,key,desc){
     return (desc?-order:order)||b.at-a.at
   })
 }
-export {series,combine,roomSnapshot,coordinates,battleRows,rank,normalize,localDay,statement,expand,recipes,sortTrades,topResources}
+export {freight,series,combine,roomSnapshot,coordinates,battleRows,rank,normalize,localDay,statement,expand,recipes,sortTrades,topResources}

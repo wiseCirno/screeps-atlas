@@ -1,3 +1,5 @@
+import {marketHistory,orderBook} from './quotes.js'
+import {rankOwners} from './data.js'
 // Synthetic data only. No requests or account identifiers are needed for the tour.
 import {combine,rank,statement} from './logic.js'
 export function demo(page,shard){
@@ -8,18 +10,36 @@ export function demo(page,shard){
     seed=(1664525*seed+1013904223)>>>0
     return Math.floor(seed*n/4294967296)
   }
-  if(page==='conflicts'){
+  const names=['E11N22','E12N23','E14N21','E11N23']
+  if(page==='conflicts'||page==='territories'){
     const actors=['Aurora','Cinder','Lumen','Scout','Lattice','Ember','Zephyr','Iris']
     const rows=[]
     for(let i=0;i<80;i++){
       const room=(i%2?'W':'E')+Math.floor(i/2)+(rand(2)?'N':'S')+rand(48)
       const parts=[{name:actors[i%8],damage:rand(1000000)+100}]
       if(i%3)parts.push({name:actors[(i+3)%8],damage:rand(120000)+30})
+      if(i===3||i===20)parts.push({name:'Sandbox',self:true,damage:26000})
       rows.push({room,parts,damage:parts.reduce((n,r)=>n+r.damage,0),last:i===2?null:tick-rand(9500)})
     }
-    return {at,tick,width:100,height:100,scanned:10000,rows:rank(rows),total:rows.reduce((s,r)=>s+r.damage,0)}
+    const owners=rankOwners([...actors.map((name,k)=>({name,
+      rooms:Array.from({length:k+1},(_,i)=>['W'+(i+1)+'N'+(k*4+2),Math.max(2,8-i)]),
+      reserved:['W0N'+(k*4+2)]})),{name:'Sandbox',self:true,rooms:names.slice(0,3).map((n,i)=>[n,i===2?6:8]),reserved:names.slice(3)}])
+    return {at,tick,owners,width:100,height:100,scanned:10000,rows:rank(rows),total:rows.reduce((s,r)=>s+r.damage,0)}
   }
-  const names=['E11N22','E12N23','E14N21','E11N23']
+  if(page==='quotes'){
+    const values={energy:64,oxidant:800,battery:910,O:65,H:97,X:800,L:370,U:71,Z:112,K:180,power:3400,GH2O:1080,OH:192,metal:291,biomass:745,wire:2100}
+    const rows=Object.entries(values).map(([type,reference],j)=>{
+      const history=marketHistory(Array.from({length:15},(_,i)=>({
+        date:new Date(at-(14-i)*86400000).toISOString().slice(0,10),volume:rand(200000)+1500,
+        avgPrice:reference*(.9+.013*i+Math.sin(i*.85+j)*.06+rand(60)*.001)
+      })))
+      const book=orderBook(Array.from({length:20+j},(_,i)=>({
+        type:i%2?'buy':'sell',amount:rand(3500)+180,price:reference*(i%2?1.03-i*.011:1.05+i*.01),roomName:'E'+(16+i)+'N24'
+      })))
+      return {type,reference,...history,...book}
+    })
+    return {at,rows,width:100}
+  }
   if(page==='market'){
     const db={rows:{},prices:{},w:100}
     const resources=['oxidant','O','battery','energy','U','OH','silicon','X']
@@ -61,7 +81,7 @@ export function demo(page,shard){
       if(Math.abs(x-25)<10&&Math.abs(y-25)<10)return 0
       return Math.sin(x/3+i)+Math.cos(y/2)+Math.sin((x+y)/5)>1.65?1:Math.cos(y/4-x/6)>0.82?2:0
     }).join('')
-    return {name,home,level,history,buildings,terrain,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
+    return {name,home,level,history,buildings,terrain,stock:home?{energy:150000,oxidant:1500}:null,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
       shield:home?4000000+rand(3200000):null,creeps:rand(14)+3,sites:rand(7),mineral:['K','U','L','X'][i]}
   })
   return {at,tick,rooms,history:combine(rooms),skipped:[],account:{name:'Sandbox',cpu:80,gcl:36814200,power:12500,credits:24356123}}

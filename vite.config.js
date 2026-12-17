@@ -7,5 +7,8 @@ export default defineConfig({
   define:{__VERSION__:JSON.stringify(pkg.version)},
   plugins:[react(),tailwind()],
   server:{host:'127.0.0.1',port:31743,strictPort:true},
-  build:{outDir:'../web-dist',emptyOutDir:true,target:'es2022'}
+  build:{
+    outDir:'../web-dist',emptyOutDir:true,target:'es2022',
+    rollupOptions:{output:{manualChunks:{react:['react','react-dom','react-dom/client']}}}
+  }
 })

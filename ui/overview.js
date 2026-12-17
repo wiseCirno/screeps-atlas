@@ -1,34 +1,7 @@
-import {$,put,num,stamp,choice,links} from './common.js'
-import {fill,t} from './i18n.js'
-export function mount(shard){
+import {$,put,num,stamp,links} from './common.js'
+import {t} from './i18n.js'
+export function mount(shard,setMapRoom){
 const {link,room}=links(shard)
-$('content').innerHTML=fill(`<div class="tiles" id="totals"></div>
-    <div class="splitPanels">
-      <section class="trends">
-        <div class="title"><h2 id="chartTitle">~balance~</h2>
-          <div class="choice" id="mode">
-            <button data-kind="energy" aria-pressed="true">~energy~</button><button data-kind="creeps">~parts~</button><button data-kind="control">~growth~</button>
-          </div>
-        </div>
-        <div id="legend"></div>
-        <div id="plot" tabindex="0" role="group" aria-label="~details~"><div id="tooltip" hidden></div></div>
-        <p class="fine" id="chartNote"></p>
-      </section>
-      <section class="preview">
-        <div class="title"><h2>~live~</h2>
-          <div class="cycle"><button id="previous" aria-label="~before~">‹</button><a id="roomLink" rel="noopener noreferrer" target="_blank"></a><button id="nextRoom" aria-label="~after~">›</button></div>
-        </div>
-        <div id="mapwrap"><a target="_blank" id="roomMapLink" rel="noopener noreferrer"><canvas id="roomMap" width="500" height="500"></canvas></a>
-         <dl id="roomStats"></dl></div>
-        <div id="roomFoot"></div>
-      </section>
-    </div>
-    <section class="record">
-      <div class="title"><h2>~rooms~</h2><div class="choice" id="roomFilter"><button data-type="all" aria-pressed="true">~all~</button><button data-type="home">~homes~</button><button data-type="mine">~mines~</button></div></div>
-      <div class="tableWrap"><table><thead id="columns"></thead><tbody id="rooms"></tbody></table></div>
-      <p class="fine" id="roomNote"></p>
-    </section>
-    <div id="account" class="readings"></div>`)
 const hours=3600000
 let data,scope='',kind='energy',filter='all',sort='energyHarvested',desc=true,selected=''
 const muted='#888',aqua='#4bcbb2',orange='#ff8045',blue='#609fff',violet='#b497ff'
@@ -54,10 +27,10 @@ function drawCurve(root,points,key,base,fill,stroke){
  svg(root,'path',{d:'M'+points.at(-2).join(' ')+' L'+points.at(-1).join(' '),fill:'none',stroke:color,'stroke-width':stroke,'stroke-dasharray':base<50?'2 2':'5 5',opacity:.8})
 }
 function cards(){
- const root=$('totals'),list=history()
- root.replaceChildren()
+ const list=history()
  for(const key of ['energyHarvested','energyConstruction','energyCreeps','energyControl']){
-   const tile=put(root,'section',null,'tile')
+   const tile=$('tile-'+key)
+   tile.replaceChildren()
    const caption=put(tile,'div',labels[key],'tileTitle')
    const icon=svg(caption,'svg',{viewBox:'0 0 20 20',fill:'none',stroke:'currentColor','stroke-width':1.45,'stroke-linejoin':'round','stroke-linecap':'round','aria-hidden':true})
    svg(icon,'path',{d:({energyHarvested:'M11 2 3 11h6l-1 7 9-10h-7z',energyConstruction:'M12 2a5 5 0 0 0-5 6L2 14l4 4 6-6a5 5 0 0 0 6-6l-4 3-3-3 3-4z',energyCreeps:'M10 2 18 6v8l-8 4-8-4V6zM2 6l8 4 8-4m-8 4v8',energyControl:'M3 16V9m7 7V5m7 11V2'})[key]})
@@ -67,7 +40,7 @@ function cards(){
    put(cur,'b',num(list.at(-1)[key]))
    const points=list.map(r=>r[key]),min=Math.min(...points),range=Math.max(1,Math.max(...points)-min)
    const graph=svg(row,'svg',{viewBox:'0 0 112 32','aria-hidden':true})
-   drawCurve(graph,points.map((v,i)=>[i*110/7+1,27-(v-min)/range*23]),key,32,'tile-'+key,1.6)
+   drawCurve(graph,points.map((v,i)=>[i*110/7+1,27-(v-min)/range*23]),key,32,'gradient-'+key,1.6)
  }
 }
 
@@ -81,7 +54,13 @@ function trend(){
     control:[t('upgrade'),['energyControl']]
  }[kind]
  $('chartTitle').textContent=title
- $('chartNote').textContent=t('chartNote')
+ const note=$('chartNote')
+ note.replaceChildren()
+ if(kind==='energy'&&!scope&&data.rooms.some(r=>!r.home)){
+   const subtotal=home=>data.rooms.reduce((n,r)=>n+(r.home===home?sum(r.history,'energyHarvested'):0),0)
+   put(note,'span',t('harvest')+' · '+t('homes')+' '+num(subtotal(true))+'  /  '+t('mines')+' '+num(subtotal(false)),'harvestBreakdown')
+ }
+ note.append(t('chartNote'))
  legend.replaceChildren()
  for(const key of keys){
    const item=put(legend,'span',labels[key]);item.style.setProperty('--curve',colors[key])
@@ -125,57 +104,20 @@ function trend(){
    tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(idx)+(idx>3?-tip.offsetWidth-10:10)))+'px'
  }
  function hide(){tip.hidden=true;rule.setAttribute('opacity',0)}
- area.onpointermove=area.onpointerdown=e=>highlight(Math.round((e.clientX-area.getBoundingClientRect().left-left)*7/(right-left)))
- area.onpointerleave=area.onblur=hide
- area.onfocus=()=>highlight(idx)
+ area.onpointerdown=e=>highlight(Math.round((e.clientX-area.getBoundingClientRect().left-left)*7/(right-left)))
+ area.onblur=hide
+ area.onfocus=()=>{if(area.matches(':focus-visible'))highlight(idx)}
  area.onkeydown=e=>{
    if(e.key==='Escape')hide()
    if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();highlight(idx+(e.key==='ArrowRight'?1:-1))}
- }
-}
-function drawRoom(r){
- const canvas=$('roomMap'),p=canvas.getContext('2d')
- canvas.setAttribute('aria-label',r.name+' · '+t('live'))
- p.fillStyle='#111';p.fillRect(0,0,500,500)
- for(let j=0;j<2500;j++){
-   const v=Number(r.terrain?.[j]||0)
-   p.fillStyle=v&1?'#383838':v&2?'#1d302b':'#141414'
-   p.fillRect(j%50*10,Math.floor(j/50)*10,10,10)
- }
- for(let i=0;i<500;i+=50){
-   p.fillStyle='#ffffff0a';p.fillRect(i,0,1,500);p.fillRect(0,i,500,1)
- }
- const roads=new Set(r.buildings.filter(([k])=>k==='road').map(([,x,y])=>x*50+y))
- for(const [k,x,y] of r.buildings){
-   if(k==='road'){
-     p.strokeStyle='#868686';p.lineWidth=3;p.lineCap='round'
-     for(const [dx,dy] of [[0,1],[1,0],[1,1],[1,-1]]){
-       if(!roads.has((x+dx)*50+y+dy))continue
-       p.beginPath();p.moveTo(10*x+5,10*y+5);p.lineTo(10*(x+dx)+5,10*(y+dy)+5);p.stroke()
-     }
-   }
-   if(k==='rampart'||k==='constructedWall'){p.fillStyle=k==='rampart'?'#358969':'#62707a';p.fillRect(10*x,10*y,10,10)}
- }
- for(const [k,x,y] of r.buildings){
-   const color={tower:'#ffeac1',mineral:'#90afff',source:'#ffe27b',spawn:'#fff',extension:'#efb968',storage:'#fff',
-    terminal:'#ddd',controller:'#5be1af',lab:'#ad9efe',factory:'#fe9061',link:'#85b3f4',observer:'#ccc',powerSpawn:'#ee716d',container:'#b0b1ad',nuker:'#f09777',extractor:'#8cb3ff'}[k]
-   if(!color)continue
-   const size=['source','controller','storage','spawn','terminal','mineral'].includes(k)?13:8
-   const cx=x*10+5,cy=y*10+5
-   p.fillStyle=color;p.strokeStyle='#111';p.lineWidth=2
-   p.beginPath()
-   if(['extension','spawn','controller','lab','tower'].includes(k))p.arc(cx,cy,size/2,0,Math.PI*2)
-   else p.rect(cx-size/2,cy-size/2,size,size)
-   p.stroke();p.fill()
-   if(k==='spawn'||k==='controller'){p.fillStyle='#141414';p.fillRect(cx-3,cy-3,6,6)}
  }
 }
 function preview(name){
  const r=data.rooms.find(o=>o.name===name)||data.rooms[0]
  selected=r.name
  $('roomLink').textContent=selected
- link($('roomLink'),selected);link($('roomMapLink'),selected)
- drawRoom(r)
+ link($('roomLink'),selected)
+ setMapRoom(r)
  const stats=$('roomStats')
  stats.replaceChildren()
  for(const [title,v] of [[t('controller'),r.home?'RCL '+r.level:t('mines')],...(r.goal?[[t('progress'),num(r.progress/r.goal*100,1)+'%']]:[]),[t('creeps'),num(r.creeps)],[t('mineral'),r.mineral],
@@ -184,7 +126,7 @@ function preview(name){
  }
  const foot=$('roomFoot')
  foot.replaceChildren()
- for(const [label,tint] of [[t('source'),'#ffe27b'],[t('extension'),'#efb968'],[t('lab'),violet],[t('wall'),'#358969']])
+ for(const [label,tint] of [[t('source'),'#ffe27b'],[t('road'),'#999'],[t('swamp'),'#737c3c'],[t('wall'),'#58bd74']])
    put(foot,'span',label).style.setProperty('--curve',tint)
  for(const row of $('rooms').children)row.classList.toggle('selected',row.dataset.name===selected)
 }
@@ -218,11 +160,11 @@ function table(){
      const td=put(row,'td')
      if(k==='name'){
        const b=put(td,'button',r.name,'viewRoom')
-       b.title=t('live')+' '+r.name
+       b.setAttribute('aria-label',t('live')+' '+r.name)
        link(put(td,'a','↗','go'),r.name).setAttribute('aria-label',t('live')+' '+r.name)
      }else if(k==='level'){
        put(td,'span',r.home?'RCL '+r.level:t('mines'),r.home?'role':'role remote')
-       if(r.goal)td.title=num(r.progress)+' / '+num(r.goal)+' · '+num(r.progress/r.goal*100,1)+'%'
+       if(r.goal)td.setAttribute('aria-description',num(r.progress)+' / '+num(r.goal)+' · '+num(r.progress/r.goal*100,1)+'%')
      }else td.textContent=num(r[k])
    }
  }
@@ -245,22 +187,14 @@ function account(){
    put(block,'span',title);put(block,'strong',val);put(block,'span',note)
  }
 }
-function render(s){
+function render(s,name){
  data=s
- const sel=$('scope')
- sel.replaceChildren(new Option(t('allRooms')+' · '+data.rooms.length,''))
- for(const r of data.rooms)sel.add(new Option(r.name+(r.home?'':' · '+t('mines')),r.name))
- if(!data.rooms.some(r=>r.name===scope))scope=''
- sel.value=scope
- cards();trend();table();preview(selected);account()
+ const changed=scope!==name
+ scope=name
+ cards();trend();table();preview(changed&&scope?scope:selected);account()
  $('plot').setAttribute('aria-label',t('details'))
 }
-$('scope').onchange=e=>{scope=e.target.value;cards();trend();if(scope)preview(scope)}
-$('previous').onclick=()=>cycle(-1)
-$('nextRoom').onclick=()=>cycle(1)
-choice('mode','kind',k=>{kind=k;trend()})
-choice('roomFilter','type',k=>{filter=k;table()})
 const observer=new ResizeObserver(trend)
 observer.observe($('plot'))
-return {render,destroy(){observer.disconnect()}}
+return {render,cycle,setKind(k){kind=k;trend()},setFilter(k){filter=k;table()},destroy(){observer.disconnect()}}
 }

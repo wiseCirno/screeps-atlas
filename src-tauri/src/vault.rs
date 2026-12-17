@@ -16,9 +16,9 @@ mod platform {
         s.encode_utf16().chain([0]).collect()
     }
 
-    pub fn save(target: &str, token: &str) -> Result<(), String> {
+    pub fn save(target: &str, token: &str, identity: &str) -> Result<(), String> {
         let mut target = wide(target);
-        let mut name = wide("Screeps Atlas");
+        let mut name = wide(identity);
         let mut bytes = Zeroizing::new(token.as_bytes().to_vec());
         if bytes.is_empty() || bytes.len() > 2048 {
             return Err("vault".into());
@@ -40,7 +40,7 @@ mod platform {
         }
     }
 
-    pub fn load(target: &str) -> Result<Option<Secret>, String> {
+    pub fn load(target: &str) -> Result<Option<(Secret, String)>, String> {
         let mut ptr = std::ptr::null_mut();
         // The result belongs to CredReadW. Copy the counted blob before freeing.
         unsafe {
@@ -60,8 +60,19 @@ mod platform {
             } else {
                 None
             };
+            // UserName is an optional NUL-terminated UTF-16 field owned by this credential.
+            let mut identity = String::new();
+            if !cred.UserName.is_null() {
+                let mut len = 0;
+                while len < 513 && *cred.UserName.add(len) != 0 {
+                    len += 1;
+                }
+                identity = String::from_utf16_lossy(std::slice::from_raw_parts(cred.UserName, len));
+            }
             CredFree(ptr.cast());
-            value.map(Some).ok_or_else(|| "vault".into())
+            value
+                .map(|token| Some((token, identity)))
+                .ok_or_else(|| "vault".into())
         }
     }
 
@@ -80,10 +91,10 @@ mod platform {
 #[cfg(not(windows))]
 mod platform {
     use super::*;
-    pub fn save(_: &str, _: &str) -> Result<(), String> {
+    pub fn save(_: &str, _: &str, _: &str) -> Result<(), String> {
         Err("vault".into())
     }
-    pub fn load(_: &str) -> Result<Option<Secret>, String> {
+    pub fn load(_: &str) -> Result<Option<(Secret, String)>, String> {
         Ok(None)
     }
     pub fn erase(_: &str) -> Result<(), String> {
@@ -105,13 +116,13 @@ fn isolated_windows_round_trip() {
             .as_nanos()
     );
     assert!(load(&key).unwrap().is_none());
-    save(&key, "test-only").unwrap();
+    save(&key, "test-only", "Screeps Atlas").unwrap();
     let first = load(&key);
-    save(&key, "test-replaced").unwrap();
+    save(&key, "test-replaced", "player").unwrap();
     let second = load(&key);
     erase(&key).unwrap();
-    assert_eq!(first.unwrap().unwrap().as_str(), "test-only");
-    assert_eq!(second.unwrap().unwrap().as_str(), "test-replaced");
+    assert_eq!(first.unwrap().unwrap().0.as_str(), "test-only");
+    assert_eq!(second.unwrap().unwrap().0.as_str(), "test-replaced");
     assert!(load(&key).unwrap().is_none());
     erase(&key).unwrap();
 }

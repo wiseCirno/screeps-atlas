@@ -10,15 +10,6 @@ export function put(parent,tag,value,cls){
   parent.append(n)
   return n
 }
-export function choice(id,key,run){
-  const root=$(id)
-  root.onclick=e=>{
-    const b=e.target.closest('button')
-    if(!b)return
-    for(const btn of root.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn===b))
-    run(b.dataset[key])
-  }
-}
 export function roomURL(shard,name,tick){
   const replay=Number.isSafeInteger(tick)&&tick>0
   return 'https://screeps.com/a/#!/'+(replay?'history':'room')+'/'+encodeURIComponent(shard)+'/'+encodeURIComponent(name)+(replay?'?t='+tick:'')
@@ -28,7 +19,7 @@ export function links(shard){
     a.href=roomURL(shard,name,tick)
     a.target='_blank'
     a.rel='noopener noreferrer'
-    a.title=(tick?t('replay'):t('live'))+' '+name+(tick?' · Tick #'+tick:'')
+    a.setAttribute('aria-label',(tick?t('replay'):t('live'))+' '+name+(tick?' · Tick #'+tick:''))
     return a
   }
   return {link,room:(node,name)=>link(put(node,'a',name,'roomRef'),name)}

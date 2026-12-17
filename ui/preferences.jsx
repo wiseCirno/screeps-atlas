@@ -1,28 +1,31 @@
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
 import {Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
+import {FontPicker} from './components/font-picker.jsx'
 import {Picker,Row} from './components/controls.jsx'
 import {Button} from './components/ui/button'
 import {Input} from './components/ui/input'
+import {Label} from './components/ui/label'
 import {Switch} from './components/ui/switch'
 import {Tabs,TabsList,TabsTrigger} from './components/ui/tabs'
 import {Separator} from './components/ui/separator'
 import {t,languages} from './i18n.js'
 import {defaults,palettes,modes,validColor} from './theme.js'
-import {saveOptions,stored,desc,request} from './app.js'
+import {lifetimes} from './snapshots.js'
+import {retention,configureCache,forgetViews,saveOptions,stored,save,desc,request} from './app.js'
 
 export const tokenURL='https://screeps.com/a/#!/account/auth-tokens'
 function Color({name,value,onChange}){
   const [text,setText]=useState(value)
   useEffect(()=>setText(value),[value])
   return <div className="colorEntry">
-    <label className="swatch" style={{backgroundColor:value}}><input type="color" aria-label={name} value={value} onChange={e=>onChange(e.target.value)}/></label>
-    <input spellCheck={false} aria-label={name+' HEX'} maxLength={7} value={text} onFocus={e=>e.target.select()}
+    <Label className="swatch" style={{backgroundColor:value}}><Input type="color" aria-label={name} value={value} onChange={e=>onChange(e.target.value)}/></Label>
+    <Input spellCheck={false} aria-label={name+' HEX'} maxLength={7} value={text} onFocus={e=>e.target.select()}
       onChange={e=>{const hex=e.target.value;setText(hex);if(validColor(hex))onChange(hex)}}
       onBlur={()=>setText(value)} onKeyDown={e=>{if(e.key==='Enter')e.target.blur()}}/>
   </div>
 }
-export function Appearance({theme,values,change}){
+export function Appearance({theme,values,change,lang}){
   const {mode}=values
   const patch=changes=>change({...theme,...changes})
   const tweak=(key,value)=>patch({custom:{...theme.custom,[mode]:{...theme.custom[mode],[key]:value}}})
@@ -32,7 +35,7 @@ export function Appearance({theme,values,change}){
     <Row name={t('mode')} hint={t('modeHint')}>
       <Tabs value={theme.mode} onValueChange={mode=>patch({mode})}>
         <TabsList className="modes" aria-label={t('mode')}>
-          {modes.map(m=><TabsTrigger key={m} value={m} className="mode" title={t(m)} aria-label={t(m)}>
+          {modes.map(m=><TabsTrigger key={m} value={m} className="mode" aria-label={t(m)}>
             <span className={'mini '+m}><i/><i/><i/><i/></span>
             {theme.mode===m&&<span className="tick"><Check size={12}/></span>}
           </TabsTrigger>)}
@@ -47,9 +50,7 @@ export function Appearance({theme,values,change}){
       <Color name={t(k)} value={values[k]} onChange={v=>tweak(k,v)}/>
     </Row>)}
     <Row name={t('font')} hint={t('custom')}>
-      <Input key={mode+theme.palette+values.font} aria-label={t('font')} className="fontName" defaultValue={values.font} list="fonts" maxLength={70}
-        onKeyDown={e=>{if(e.key==='Enter')e.target.blur()}} onBlur={e=>{const v=e.target.value.trim();tweak('font',v);e.target.value=v||palettes[theme.palette][mode].font}}/>
-      <datalist id="fonts">{['DM Sans','Sarasa UI SC','Segoe UI','Microsoft YaHei','JetBrains Mono','Consolas','Arial'].map(v=><option key={v} value={v}/>)}</datalist>
+      <FontPicker lang={lang} value={values.font} onChange={font=>tweak('font',font)}/>
     </Row>
     <Row name={t('size')}><Picker name={t('size')} items={Object.fromEntries([85,90,100,110,115,125].map(n=>[n,n+'%']))} value={theme.scale} onChange={n=>patch({scale:Number(n)})}/></Row>
     <Row name={t('motion')} hint={t('motionHint')}><Switch aria-label={t('motion')} checked={theme.motion} onCheckedChange={motion=>patch({motion})}/></Row>
@@ -58,6 +59,8 @@ export function Appearance({theme,values,change}){
 }
 export function Settings({account,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
   const current=JSON.parse(stored(account.profile.id+'.'+shard)||'{}')
+  const [rising,setRising]=useState(stored('rising')||'green')
+  const [minutes,setMinutes]=useState(()=>retention(account))
   const [extra,setExtra]=useState(current.extras?.join(', ')||'')
   const [keep,setKeep]=useState(!!current.keep),[jobs,setJobs]=useState(!!current.jobs)
   const [busy,setBusy]=useState(false),[msg,message]=useState('')
@@ -69,6 +72,7 @@ export function Settings({account,shard,lang,setLang,onLogout,remembered,setReme
   const store=()=>run(async()=>{
     const extras=[...new Set(extra.toUpperCase().split(/[,，\s]+/).filter(Boolean))]
     if(extras.length>64||extras.some(x=>!/^[EW]\d{1,3}[NS]\d{1,3}$/.test(x)))throw 'invalid'
+    await configureCache(account,minutes)
     await saveOptions(account,shard,{extras,keep,jobs})
   })
   return <div className="prefs">
@@ -80,9 +84,12 @@ export function Settings({account,shard,lang,setLang,onLogout,remembered,setReme
     {!account.demo&&<Row name={t('remember')} hint={t('rememberHint')}>
       <Switch checked={remembered} disabled={busy} aria-label={t('remember')} onCheckedChange={enabled=>run(async()=>{
         await request('remember_login',{session:account.session,enabled});setRemembered(enabled)
+        if(!enabled)await forgetViews(account)
       })}/>
     </Row>}
     <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
+    <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:t('upGreen'),red:t('upRed')}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
+    <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
     <h2>{t('workspace')} · {shard}</h2>
     <div onChange={()=>message('')}>
       <Row name={t('outposts')} hint={t('extra')}><Input aria-label={t('outposts')} value={extra} className="roomNames" onChange={e=>setExtra(e.target.value)} placeholder="E1S1, E2S1"/></Row>

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod fonts;
 mod vault;
 use reqwest::{redirect::Policy, Client};
 use serde_json::{json, Value};
@@ -12,12 +13,25 @@ use vault::Secret;
 
 type Reply = Result<Value, String>;
 
+#[derive(Default)]
+struct Session {
+    id: u64,
+    token: Secret,
+    profile: Value,
+    verified: bool,
+}
+
+fn save_account(target: &str, token: &str, profile: &Value) -> Result<(), String> {
+    let identity = json!({"id":profile["id"],"name":profile["name"]});
+    vault::save(target, token, &identity.to_string())
+}
+
 struct Gateway {
     client: Client,
     credential: String,
     #[cfg(test)]
     profile_stub: Option<fn(&str) -> Reply>,
-    session: Mutex<(u64, Secret)>,
+    session: Mutex<Session>,
     next: Mutex<Instant>,
     cooldowns: Mutex<HashMap<String, Instant>>,
 }
@@ -33,7 +47,7 @@ impl Gateway {
                 .timeout(Duration::from_secs(25))
                 .build()
                 .expect("HTTP client"),
-            session: Mutex::new((0, Secret::default())),
+            session: Mutex::new(Session::default()),
             next: Mutex::new(Instant::now()),
             cooldowns: Mutex::new(HashMap::new()),
         }
@@ -159,11 +173,13 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
             let page = arg.as_u64().filter(|p| *p <= 5000).ok_or("invalid")?;
             format!("user/money-history?page={page}")
         }
-        "price"
+        "catalog" => format!("game/market/orders-index?shard={shard}"),
+        "orderbook" | "price"
             if (1..=48).contains(&text.len())
                 && text.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') =>
         {
-            format!("game/market/stats?shard={shard}&resourceType={text}")
+            let endpoint = if kind == "price" { "stats" } else { "orders" };
+            format!("game/market/{endpoint}?shard={shard}&resourceType={text}")
         }
         _ => return Err("invalid".into()),
     };
@@ -176,15 +192,18 @@ async fn sign_in(api: &Gateway, token: Secret, remember: bool, restoring: bool) 
     }
     let profile = api.request(&token, "auth/me", None).await?;
     let mut session = api.session.lock().await;
-    if !restoring {
-        if remember {
-            vault::save(&api.credential, &token)?;
-        } else {
-            vault::erase(&api.credential)?;
-        }
+    if remember {
+        save_account(&api.credential, &token, &profile)?;
+    } else if !restoring {
+        vault::erase(&api.credential)?;
     }
-    *session = (session.0 + 1, token);
-    Ok(json!({"session":session.0,"profile":profile,"remember":remember}))
+    *session = Session {
+        id: session.id + 1,
+        token,
+        profile: profile.clone(),
+        verified: true,
+    };
+    Ok(json!({"session":session.id,"profile":profile,"remember":remember}))
 }
 
 #[tauri::command]
@@ -198,10 +217,26 @@ async fn restore(api: State<'_, Gateway>) -> Reply {
 }
 
 async fn resume(api: &Gateway) -> Reply {
-    let Some(token) = vault::load(&api.credential)? else {
+    let Some((token, identity)) = vault::load(&api.credential)? else {
         return Ok(Value::Null);
     };
-    // Only a validated profile can cross IPC. A network outage keeps the saved credential.
+    // A local session can show its own snapshots offline. Authenticate again before
+    // the first network read. Legacy entries are upgraded on successful sign-in.
+    if let Ok(meta) = serde_json::from_str::<Value>(&identity) {
+        if let (Some(id), Some(name)) = (meta["id"].as_str(), meta["name"].as_str()) {
+            if !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()) && !name.is_empty() {
+                let mut session = api.session.lock().await;
+                let profile = json!({"id":id,"name":name});
+                *session = Session {
+                    id: session.id + 1,
+                    token,
+                    profile: profile.clone(),
+                    verified: false,
+                };
+                return Ok(json!({"session":session.id,"profile":profile,"remember":true}));
+            }
+        }
+    }
     sign_in(api, token, true, true).await
 }
 
@@ -216,11 +251,11 @@ async fn remember_login(
 
 async fn set_persistence(api: &Gateway, session: u64, enabled: bool) -> Result<(), String> {
     let session_data = api.session.lock().await;
-    if session_data.0 != session || session_data.1.is_empty() {
+    if session_data.id != session || session_data.token.is_empty() {
         return Err("denied".into());
     }
     if enabled {
-        vault::save(&api.credential, &session_data.1)
+        save_account(&api.credential, &session_data.token, &session_data.profile)
     } else {
         vault::erase(&api.credential)
     }
@@ -234,7 +269,10 @@ async fn logout(api: State<'_, Gateway>) -> Result<(), String> {
 async fn disconnect(api: &Gateway) -> Result<(), String> {
     let mut session = api.session.lock().await;
     vault::erase(&api.credential)?;
-    *session = (session.0 + 1, Secret::default());
+    *session = Session {
+        id: session.id + 1,
+        ..Default::default()
+    };
     Ok(())
 }
 
@@ -246,13 +284,26 @@ async fn read(
     arg: Value,
     api: State<'_, Gateway>,
 ) -> Reply {
-    let (id, token) = api.session.lock().await.clone();
-    if session != id || token.is_empty() {
-        return Err("denied".into());
-    }
     let (path, body) = route(&kind, &shard, &arg)?;
+    let token = {
+        let mut current = api.session.lock().await;
+        if session != current.id || current.token.is_empty() {
+            return Err("denied".into());
+        }
+        if !current.verified {
+            let fresh = api.request(&current.token, "auth/me", None).await?;
+            if fresh["id"] != current.profile["id"] {
+                return Err("denied".into());
+            }
+            current.verified = true;
+            if kind == "me" {
+                return Ok(fresh);
+            }
+        }
+        current.token.clone()
+    };
     let result = api.request(&token, &path, body).await?;
-    if api.session.lock().await.0 != id {
+    if api.session.lock().await.id != session {
         return Err("denied".into());
     }
     Ok(result)
@@ -307,6 +358,7 @@ fn main() {
         )
         .manage(Gateway::new())
         .invoke_handler(tauri::generate_handler![
+            fonts::installed_fonts,
             login,
             restore,
             remember_login,
@@ -353,8 +405,11 @@ mod tests {
 
             let mut two = fresh();
             two.profile_stub = Some(|_| Err("network".into()));
+            let offline = resume(&two).await.unwrap();
+            assert_eq!(offline["profile"]["name"], "Sample");
+            assert!(!two.session.lock().await.verified);
+            vault::save(&target, "synthetic", "Screeps Atlas").unwrap();
             assert_eq!(resume(&two).await.unwrap_err(), "network");
-            assert!(two.session.lock().await.1.is_empty());
             let three = fresh();
             let account = resume(&three).await.unwrap();
             assert_eq!(account["remember"], true);
@@ -398,6 +453,15 @@ mod tests {
 
     #[test]
     fn scoped_routes() {
+        assert!(route("orderbook", "shard2", &json!("X&user=bad")).is_err());
+        assert_eq!(
+            route("orderbook", "shard2", &json!("oxidant")).unwrap().0,
+            "game/market/orders?shard=shard2&resourceType=oxidant"
+        );
+        assert_eq!(
+            route("catalog", "shard2", &Value::Null).unwrap().0,
+            "game/market/orders-index?shard=shard2"
+        );
         assert!(route("map", "shard1", &json!(["W0N1", "E32S30"])).is_ok());
         assert!(route("map", "shard1", &json!(["W0N1", "../"])).is_err());
         assert!(route("price", "shard2", &json!("x&token=1")).is_err());

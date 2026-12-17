@@ -1,12 +1,28 @@
+import {terrainFor} from './room-grid.js'
 import {series,combine,roomSnapshot,coordinates,battleRows,rank,normalize,statement,expand,recipes} from './logic.js'
 const day=86400000,bin=10800000
 
-export async function overview(call,extras=[],terrain={}){
+export async function overview(call,extras=[],terrain={},map=id=>scanMap(call,id),progress=()=>{}){
   const account=await call('me')
   const overview=await call('overview')
   const homes=overview.shards?.[call.shard]?.rooms||[]
   const rooms=[],skipped=[]
-  for(const name of new Set([...homes,...extras])){
+  let remote=[],discoveryFailed=false
+  // user/overview lists owned controllers only. Map ownership is a hint,
+  // and roomSnapshot still verifies the current controller for every candidate.
+  if(homes.length){
+    try{
+      const scan=await map(account.id)
+      remote=scan.reservations
+      discoveryFailed=!scan.ownersAvailable
+    }catch(error){
+      if(error==='cancelled')throw error
+      discoveryFailed=true
+    }
+  }
+  const candidates=new Set([...homes,...remote,...extras])
+  progress(0,candidates.size)
+  for(const name of candidates){
     const home=homes.includes(name)
     try{
       const {objects}=await call('objects',name)
@@ -14,43 +30,107 @@ export async function overview(call,extras=[],terrain={}){
       const history=series((await call('history',name)).stats)
       if(!terrain[name]){
         const result=await call('terrain',name).catch(()=>null)
-        const raw=result?.terrain?.[0]?.terrain
-        if(/^[0-3]{2500}$/.test(raw))terrain[name]=raw
+        const raw=terrainFor(result?.terrain,name)
+        if(raw)terrain[name]=raw
       }
       rooms.push({name,home,history,...live,terrain:terrain[name]})
     }catch(e){
       if(home||e==='limited'||e==='cancelled')throw e
       skipped.push(name)
     }
+    progress(rooms.length+skipped.length,candidates.size)
   }
   const history=rooms.length?combine(rooms):[]
   const {time:tick}=await call('time')
-  return {at:Date.now(),tick,account,rooms,history,skipped}
+  return {at:Date.now(),tick,account,rooms,history,skipped,discoveryFailed}
 }
 
-export async function battles(call,progress){
+// Read ownership and PvP from the same map batches. Keep only compact results.
+export async function scanMap(call,user,progress=()=>{}){
   const {width,height}=await call('world')
   const all=coordinates(width,height)
-  const rows=[]
-  let tick=0
+  const rows=[],reservations=[],players=new Map(),mine=new Set()
+  let tick=0,ownersAvailable=false
   const start=Date.now()
   for(let i=0;i<all.length;i+=2500){
     const rooms=all.slice(i,i+2500)
     const group=await call('map',rooms)
-    rows.push(...battleRows(group,rooms))
+    rows.push(...battleRows(group,rooms,user))
+    for(const name of rooms){
+      const own=group.stats[name].own
+      if(!own?.user||!Number.isInteger(own.level)||own.level<0||own.level>8)continue
+      const username=group.users[own.user]?.username
+      if(['2','3'].includes(String(own.user))||['Invader','Source Keeper'].includes(username))continue
+      const self=!!user&&own.user===user
+      if(self){
+        ownersAvailable=true
+        mine.add(name)
+        if(!own.level)reservations.push(name)
+      }
+      if(!players.has(own.user))players.set(own.user,{name:username||'—',self,rooms:[],reserved:[]})
+      const player=players.get(own.user)
+      if(own.level)player.rooms.push([name,own.level])
+      else player.reserved.push(name)
+    }
     tick=group.gameTime
     progress(Math.min(all.length,i+2500),all.length)
   }
   if(Math.floor(start/bin)!==Math.floor(Date.now()/bin))throw 'incomplete'
+  for(const row of rows)row.territory=mine.has(row.room)
+  const owners=rankOwners([...players.values()])
+  return {width,height,tick,scanned:all.length,at:Date.now(),rows:rank(rows),reservations,ownersAvailable,owners}
+}
+
+export function rankOwners(players){
+  players.sort((a,b)=>b.rooms.length-a.rooms.length||a.name.localeCompare(b.name))
+  let rank=0
+  return players.map((p,i)=>{
+    if(!i||players[i-1].rooms.length!==p.rooms.length)rank=i+1
+    return {...p,rank:p.rooms.length?rank:null}
+  })
+}
+
+export function myActivity(rows){
+  const involved=[],damageByPlayer=new Map()
+  let damage=0
+  for(const row of rows){
+    let hit=false
+    for(const part of row.parts){
+      if(part.name!=='—')damageByPlayer.set(part.name,(damageByPlayer.get(part.name)||0)+part.damage)
+      if(part.self){hit=true;damage+=part.damage}
+    }
+    if(hit||row.territory)involved.push(row)
+  }
+  return {involved,damage,rank:damage?1+[...damageByPlayer.values()].filter(n=>n>damage).length:null}
+}
+
+export function sharedMap(){
+  let current,work
+  const listeners=new Set()
+  return async function get(call,id,progress,force=false,ttl=3600000){
+    if(!work&&!force&&current&&Date.now()-current.at<ttl)return current
+    if(progress)listeners.add(progress)
+    try{
+      work??=battles(call,null,()=>scanMap(call,id,(n,total)=>{for(const fn of listeners)fn(n,total)}))
+        .then(scan=>current=scan).finally(()=>{work=null})
+      return await work
+    }finally{listeners.delete(progress)}
+  }
+}
+
+export async function battles(call,progress,map=()=>scanMap(call,null,progress)){
+  const scan=await map()
+  if(scan.total!=null)return scan
+  const {tick,rows:ranked}=scan
   const log=(await call('recent').catch(()=>null))?.pvp?.[call.shard]
   const latest=new Map((log?.rooms||[]).map(r=>[r._id,r.lastPvpTime]))
-  for(const row of rows)row.last=latest.get(row.room)||null
-  return {width,height,tick:Math.max(tick,log?.time||0),scanned:all.length,at:Date.now(),
-    rows:rank(rows),total:rows.reduce((v,r)=>v+r.damage,0)}
+  const rows=ranked.map(row=>({...row,last:latest.get(row.room)||null}))
+  return {...scan,tick:Math.max(tick,log?.time||0),
+    rows,total:rows.reduce((v,r)=>v+r.damage,0)}
 }
 
 // Pages are account-wide. Price history, freight and the report are shard-specific.
-export async function market(call,db,progress){
+export async function market(call,db,progress,priceTTL=3600000){
   const shard=call.shard
   if(!db.w)db.w=(await call('world')).width
   const known=Object.values(db.rows).reduce((n,row)=>Math.max(row.at,n),0)
@@ -81,7 +161,7 @@ export async function market(call,db,progress){
   }
   let missing=false
   for(const type of needs){
-    if(Date.now()-(db.prices[type]?.at||0)<3600000)continue
+    if(Date.now()-(db.prices[type]?.at||0)<priceTTL)continue
     try{
       const {stats}=await call('price',type)
       const days=db.prices[type]?.days||{}

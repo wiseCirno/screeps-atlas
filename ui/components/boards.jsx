@@ -1,0 +1,242 @@
+import {useMemo,useLayoutEffect,useRef,useState,lazy,Suspense} from 'react'
+import {Clock3,ChevronLeft,ChevronRight,CalendarDays,RefreshCw} from 'lucide-react'
+import {Card} from './ui/card'
+import {Skeleton} from './ui/skeleton'
+import {Table,TableHeader,TableBody,TableHead,TableRow} from './ui/table'
+import {Tabs,TabsList,TabsTrigger} from './ui/tabs'
+import {Popover,PopoverContent,PopoverTrigger} from './ui/popover'
+import {Button} from './ui/button'
+import {Input} from './ui/input'
+import {Quotes} from './quotes.jsx'
+import {Territories,Personal} from './territories.jsx'
+import {myActivity} from '../data.js'
+import {RoomMap} from './room-viewer.jsx'
+import {Picker} from './controls.jsx'
+import {mountBoard,desc} from '../app.js'
+import {t} from '../i18n.js'
+import {num,stamp} from '../common.js'
+import {mount as overview} from '../overview.js'
+import {mount as conflicts} from '../conflicts.js'
+import {mount as market} from '../market.js'
+
+const CalendarPanel=lazy(()=>import('./calendar-panel.jsx'))
+const indicators={energyHarvested:'harvest',energyConstruction:'repair',energyCreeps:'spawn',energyControl:'upgrade'}
+const income={sell:'sell',buy:'buy',net:'net',margin:'margin'}
+function Segment({title,options,change,value,cls='choice'}){
+  const first=Object.keys(options)[0]
+  return <Tabs value={value} defaultValue={first} onValueChange={change} className={cls}>
+    <TabsList aria-label={t(title)}>{Object.entries(options).map(([id,label])=>
+      <TabsTrigger key={id} value={id}>{t(label)}</TabsTrigger>)}</TabsList>
+  </Tabs>
+}
+function Search({name,api}){
+  return <Input type="search" id="search" placeholder={t(name)} aria-label={t(name)} onInput={()=>api.current.search()}/>
+}
+function Titles({title,children}){
+  return <div className="title"><h2>{t(title)}</h2>{children}</div>
+}
+function Metrics({ledger=false,pending=false}){
+  return <div id={ledger?'metrics':'totals'} className={ledger?'':'tiles'}>
+    {Object.entries(ledger?income:indicators).map(([name,key])=>
+      <Card key={name} className={ledger?'':'tile'} id={(ledger?'metric-':'tile-')+name}>
+        {pending&&<><div className="tileTitle">{t(key)}</div>
+          <Skeleton className="skValue"/><div className="skTail"><Skeleton/><Skeleton/></div></>}
+      </Card>)}
+  </div>
+}
+function Rows({n=4}){
+  return <div className="skRows">{Array.from({length:n},(_,i)=><div key={i}>
+    <Skeleton/><Skeleton/><Skeleton/><Skeleton/>
+  </div>)}</div>
+}
+function Bars(){
+  return <div className="skBars">{[48,62,45,76,58,80,65,85,72,89,64,78,61,70,52,67].map((h,i)=>
+    <Skeleton key={i} style={{height:h+'%'}}/>)}</div>
+}
+function Pending({page,plans}){
+  if(page==='quotes')return <div className="placeholders">
+    <Card><Titles title="quotes"/><Rows n={1}/><Bars/></Card>
+    <Card><Titles title="recommend"/><Rows n={2}/></Card>
+    <Card><Titles title="marketWatch"/><Rows n={10}/></Card></div>
+  if(page==='conflicts'||page==='territories')return <div className="battleLayout placeholders" aria-hidden="true">
+    <Card><Titles title={page==='territories'?'ownership':'ranking'}><Skeleton className="skControl"/></Titles><Rows n={12}/></Card>
+    <div className="atlas"><Card><Titles title={page==='territories'?'distribution':'heat'}/><Skeleton className="skMap"/><Rows n={2}/></Card>
+      <Card><Rows n={3}/></Card></div>
+  </div>
+  const ledger=page==='market'
+  return <div className="placeholders" aria-hidden="true">
+    {ledger&&<div className="skFilters"><Skeleton/><Skeleton/><Skeleton/></div>}
+    <Metrics ledger={ledger} pending/>
+    <div className={ledger?'panels':'splitPanels'}>
+      <Card><Titles title={ledger?'daily':'balance'}><Skeleton className="skControl"/></Titles>
+        <div className="skTail"><Skeleton/><Skeleton/></div><Bars/><Skeleton className="skNote"/></Card>
+      <Card><Titles title={ledger?'top':'live'}><Skeleton className="skControl"/></Titles>
+        {ledger?<Rows n={3}/>:<><div className="skPreview"><Skeleton className="skMap"/><Rows n={4}/></div><Skeleton className="skNote"/></>}
+      </Card>
+    </div>
+    {ledger&&plans&&<Card><Titles title="plan"/><Rows n={1}/></Card>}
+    <Card><Titles title={ledger?'performance':'rooms'}><Skeleton className="skControl"/></Titles><Rows n={5}/></Card>
+    {ledger?<Card><Titles title="orders"/><Rows n={6}/></Card>:<Card><Rows n={1}/></Card>}
+  </div>
+}
+
+// React owns the cards and controls. Chart/table renderers only fill their dedicated empty hosts.
+function useView(mount,{shard,snapshot,room},setDate,setSide){
+  const api=useRef(null)
+  useLayoutEffect(()=>{
+    const view=mount(shard,setDate,setSide)
+    api.current=view
+    return ()=>{view.destroy?.();api.current=null}
+  },[mount,shard,setDate,setSide])
+  useLayoutEffect(()=>{api.current.render(snapshot,room)},[shard,snapshot,room])
+  return api
+}
+function Overview(props){
+  const [mapRoom,setMapRoom]=useState(null)
+  const api=useView(overview,props,setMapRoom)
+  const all=props.snapshot.rooms.length,homes=props.snapshot.rooms.filter(r=>r.home).length
+  const filters={all:t('all')+' · '+all,home:t('homes')+' · '+homes,mine:t('mines')+' · '+(all-homes)}
+  return <>
+    <Metrics/>
+    <div className="splitPanels">
+      <Card className="trends">
+        <div className="title"><h2 id="chartTitle"/>
+          <Segment title="balance" options={{energy:'energy',creeps:'parts',control:'growth'}} change={k=>api.current.setKind(k)}/>
+        </div>
+        <div id="legend"/>
+        <div id="plot" tabIndex={0} role="group" aria-label={t('details')}><div id="tooltip" hidden/></div>
+        <p className="fine" id="chartNote"/>
+      </Card>
+      <Card className="preview">
+        <Titles title="live"><div className="cycle">
+          <Button variant="ghost" aria-label={t('before')} onClick={()=>api.current.cycle(-1)}><ChevronLeft/></Button>
+          <a id="roomLink" rel="noopener noreferrer" target="_blank"/>
+          <Button variant="ghost" aria-label={t('after')} onClick={()=>api.current.cycle(1)}><ChevronRight/></Button>
+        </div></Titles>
+        <div id="mapwrap">{mapRoom&&<RoomMap room={mapRoom} shard={props.shard} cycle={n=>api.current.cycle(n)}/>} <dl id="roomStats"/></div>
+        <div id="roomFoot"/>
+      </Card>
+    </div>
+    <Card className="record">
+      <Titles title="rooms"><Segment title="rooms" options={filters} change={k=>api.current.setFilter(k)}/></Titles>
+      <Table><TableHeader id="columns"/><TableBody id="rooms"/></Table>
+      <p className="fine" id="roomNote"/>
+    </Card>
+    <div id="account" className="readings"/>
+  </>
+}
+function Conflicts(props){
+  const api=useView(conflicts,props)
+  const personal=useMemo(()=>myActivity(props.snapshot.rows),[props.snapshot])
+  return <>
+    <Personal name={props.account.profile.name} stats={[
+      ['damageRank',personal.rank?'#'+num(personal.rank):'—'],['myDamage',num(personal.damage)],['involved',personal.involved.length]
+    ]}/>
+    <div className="battleLayout">
+      <Card className="record board">
+        <Titles title="ranking"><span id="matches"/>
+          <Segment title="players" options={{all:'all',multiple:'multi',mine:'myActivity'}} change={k=>api.current.setSource(k)}/>
+          <Search name="find" api={api}/>
+        </Titles>
+        <Table><TableHeader><TableRow>
+          {['#','room','players','damage','recent'].map(k=><TableHead key={k}>{t(k)}{k==='damage'?' ↓':''}</TableHead>)}
+        </TableRow></TableHeader><TableBody id="ranking"/></Table>
+        <div className="pageBar"><span id="range"/><Button variant="outline" id="prev">{t('before')}</Button><span id="page"/><Button variant="outline" id="next">{t('after')}</Button></div>
+      </Card>
+      <div className="atlas">
+        <Card><Titles title="heat"><small id="dimensions"/></Titles>
+          <div className="matrix"><canvas id="heat" width="732" height="732" aria-label={t('heat')}/></div>
+          <div className="scale"><span>{t('low')}</span><i/><i/><i/><i/><i/><span>{t('high')}</span><span id="scanned"/></div>
+          <div id="focus"/>
+        </Card>
+        <div id="battleTotals"/>
+      </div>
+    </div>
+    <p className="fine">{t('battleNote')} {t('activityNote')}</p>
+  </>
+}
+
+function DayPicker({date,move}){
+  const [open,toggle]=useState(false)
+  return <div className="date">
+    <Button id="prev" size="icon-sm" variant="ghost" aria-label={t('before')}><ChevronLeft/></Button>
+    <Popover open={open} onOpenChange={toggle}>
+      <PopoverTrigger asChild><Button variant="ghost" aria-label={t('date')}><CalendarDays/>{date.value}</Button></PopoverTrigger>
+      <PopoverContent className="calendarMenu" align="start" collisionPadding={12}>
+        <Suspense fallback={<Skeleton className="w-64 h-72"/>}>
+          <CalendarPanel date={date} pick={d=>{move(d);toggle(false)}}/>
+        </Suspense>
+      </PopoverContent>
+    </Popover>
+    <Button id="next" size="icon-sm" variant="ghost" aria-label={t('after')}><ChevronRight/></Button>
+  </div>
+}
+function Market(props){
+  const [date,setDate]=useState({period:'1'})
+  const [side,setSide]=useState('all'),[rank,setRank]=useState('profit')
+  const api=useView(market,props,setDate,setSide)
+  return <>
+    <div className="controls">
+      <Segment cls="switch" title="date" options={{1:'1d',7:'7d',30:'30d'}} value={date.period} change={n=>api.current.setPeriod(n)}/>
+      <DayPicker date={date} move={d=>api.current.move(d)}/>
+      <Button variant="outline" id="today">{t('today')}</Button><span className="key" id="scope"/>
+    </div>
+    <Metrics ledger/>
+    <div className="panels">
+      <Card><Titles title="daily"><div className="key"><span className="gain">● {t('sell')}</span><span className="spend">● {t('buy')}</span></div></Titles><div id="chart"/><div className="hint" id="caption"/></Card>
+      <Card><Titles title="top">
+        <Picker cls="rankingBy" name={t('top')} items={{profit:t('profit'),change:t('sell'),qty:t('qty')}} value={rank} onChange={v=>{setRank(v);api.current.setRanking(v)}}/>
+      </Titles><div id="leaders"/></Card>
+    </div>
+    <Card id="production" hidden><Titles title="plan"/><div id="plans"/><div id="planNote" className="hint"/></Card>
+    <Card id="daily" hidden><h2>{t('history')}</h2><div id="dailyRows" className="scroll"/></Card>
+    <Card><Titles title="performance">
+      <Segment cls="switch" title="performance" options={{all:'all',product:'product',raw:'raw'}} change={k=>api.current.setCategory(k)}/>
+    </Titles><div id="products" className="scroll"/><p className="hint">{t('method')}</p></Card>
+    <Card><Titles title="orders"><span id="count" className="count"/>
+      <div className="tools">
+        <Picker name={t('direction')} items={{all:t('all'),buy:t('buy'),sell:t('sell'),other:t('other')}} value={side} onChange={v=>{setSide(v);api.current.setDirection(v)}}/>
+        <Search name="filter" api={api}/>
+      </div></Titles>
+      <div id="trades" className="scroll"/>
+      <div id="pages"><Button variant="outline" id="older">{t('before')}</Button><span id="page"/><Button variant="outline" id="newer">{t('after')}</Button></div>
+    </Card>
+  </>
+}
+const views={overview:Overview,market:Market,conflicts:Conflicts,quotes:Quotes,territories:Territories}
+
+export function Board({account,page,shard}){
+  const controller=useRef(null)
+  const [{snapshot,homes,busy,progress,error,plans},setStatus]=useState({busy:true})
+  const [scope,select]=useState('all')
+  useLayoutEffect(()=>{
+    const active=mountBoard(account,shard,page,setStatus)
+    controller.current=active
+    return ()=>active.destroy()
+  },[account,shard,page])
+  const Page=views[page]
+  const rooms=page==='overview'?snapshot?.rooms:null
+  const room=rooms?.some(r=>r.name===scope)?scope:''
+  const options=rooms?.length?Object.fromEntries([
+    ['all',t('allRooms')+' · '+rooms.length],
+    ...rooms.map(r=>[r.name,r.name+(r.home?'':' · '+t('mines'))])
+  ]):null
+  return <div className={'workspace '+page} data-refreshing={busy&&!!snapshot}>
+    <div className="intro"><h1>{t(page)}</h1>
+      <div className="toolbar">
+        <span id="status" role="status">{busy?t('loading')+'… '+(progress||''):
+          snapshot?(snapshot.tick?'T '+num(snapshot.tick)+'  ·  ':'')+stamp(snapshot.at,true):''}</span>
+        {options&&<Picker cls="roomsPicker" name={t('room')} value={room||'all'} items={options} onChange={select}/>}
+        {(page==='overview'||page==='conflicts')&&<span className="period"><Clock3 size={15}/>{t('lastDay')}</span>}
+        <Button variant="outline" size="icon-sm" id="refresh" className={busy?'spinning':''} disabled={busy}
+          aria-label={t('refresh')} onClick={()=>controller.current.refresh()}><RefreshCw/></Button>
+      </div>
+    </div>
+    {error&&<div id="message" className="error" role="alert">{desc(error)}</div>}
+    {snapshot?.discoveryFailed&&<p id="roomWarning" role="status">{t('discoveryFailed')}</p>}
+    <div id="content" aria-busy={busy}>
+      {snapshot?(rooms?.length===0?<Card className="loading">{t('emptyShard')}</Card>:
+        <Page homes={homes} busy={busy} account={account} shard={shard} room={room} snapshot={snapshot}/>):busy?<Pending page={page} plans={plans}/>:null}
+    </div>
+  </div>
+}

@@ -1,7 +1,40 @@
 export const languages={'en':'English','zh-CN':'简体中文','ru':'Русский','ja':'日本語'}
-export const messages=Object.fromEntries(`overview|Overview|帝国概览|Обзор|帝国概要
-conflicts|Conflict radar|热门战区|Сражения|戦闘マップ
-market|Market|市场与收支|Рынок|マーケット
+export const messages=Object.fromEntries(`overview|Overview|概览|Обзор|概要
+conflicts|PvP rankings|PvP 排行榜|Рейтинг PvP|PvPランキング
+market|Financial statistics|财务统计|Финансы|財務統計
+quotes|Market|市场|Рынок|マーケット
+marketColor|Market colors|行情涨跌颜色|Цвета рынка|相場の配色
+upGreen|Green up · Red down|红跌绿涨|Рост зелёным · спад красным|上昇は緑・下落は赤
+upRed|Red up · Green down|红涨绿跌|Рост красным · спад зелёным|上昇は赤・下落は緑
+marketWatch|Quotes|物资行情|Котировки|相場一覧
+recommend|Recommended sales|推荐出售的物资|Рекомендации к продаже|売却候補
+avgDay|Daily average|日均成交价|Средняя за день|日次平均
+movePct|Change|涨跌幅|Изменение|騰落率
+refPrice|Index price|参考价|Индекс|参考価格
+buyers|Buy orders|买单数|Покупка|買い注文数
+sellers|Sell orders|卖单数|Продажа|売り注文数
+bid|Best bid|最高买价|Лучшая покупка|最高買値
+ask|Best ask|最低卖价|Лучшая продажа|最低売値
+histHigh|High|区间高点|Максимум|高値
+histLow|Low|区间低点|Минимум|安値
+tradeVol|Volume|成交量|Объём|出来高
+demand|Bid size|求购量|Спрос|買い数量
+supply|Ask size|在售量|Предложение|売り数量
+orderbook|Order book|买卖盘口|Стакан|注文板
+historyWindow|Last 15 days · Daily average and volume|近 15 天 · 日均成交价与成交量|15 дней · Средняя цена и объём|直近15日 · 日次平均と出来高
+loadedBooks|Order books loaded|已读盘口|Стаканы загружены|取得済み注文板
+quoteGuide|The index covers shard resources. Books load by page. Changes compare the two latest trading days. High and low use daily averages, not individual trades.|参考价来自分片行情索引，盘口按页加载。涨跌幅比较最近两个有成交记录的日均价，高低点取区间内日均价的极值。|Стаканы по страницам. Изменение по последним двум торговым дням. Экстремумы по средним ценам.|板はページごとに取得します。騰落率は直近2取引日を比較。高値・安値は期間中の日次平均値から算出。
+noSales|No positive opportunities in loaded bids.|已读取的买单里暂未发现有正收益的机会。|Нет выгодных заявок.|取得済みの買い注文には売却候補がありません。
+needHome|Sync an overview with an active terminal for estimates.|同步带有可用 Terminal 的概览后可估算。|Для расчёта обновите обзор с терминалом.|稼働中のターミナルを含む概要を同期してください。
+sellGuide|Loaded bids only · up to 1,000 units. Deducts freight and indexed inputs or the raw material’s index price. Check reserves before selling.|仅比较已读取的买单，每批最多 1,000 单位。扣除运费和按参考价估算的原料成本，原料直接出售则与参考价比较。出售前请核对储备。|До 1 000 единиц из загруженных заявок. Учтены доставка и стоимость сырья по индексу. Проверьте резервы.|取得済みの注文で最大1,000単位。送料と原料参考額を控除。売却前に在庫を確認してください。
+inStock|In stock|有库存|В наличии|在庫あり
+toProduce|Needs stock|需备货|Нужен запас|在庫不足
+estimatedEdge|Est. spread|预计差额|Разница|推定差額
+materials|Input cost|原料估值|Сырьё|原料費
+quoteQty|Quantity|数量|Количество|数量
+freightCost|Freight|运费|Доставка|送料
+quoteRoute|Route|运输路线|Маршрут|輸送経路
+statsUnavailable|History unavailable|暂无历史数据|История недоступна|履歴なし
 settings|Preferences|偏好设置|Настройки|設定
 system|System|跟随系统|Системная|システム
 dark|Dark|深色|Тёмная|ダーク
@@ -9,7 +42,11 @@ light|Light|浅色|Светлая|ライト
 theme|Appearance|外观|Оформление|外観
 language|Language|语言|Язык|言語
 font|Font family|界面字体|Шрифт|フォント
-custom|Installed font name|本机已安装的字体名称|Название локального шрифта|インストール済みフォント名
+custom|Choose a font installed on this device.|选择这台电脑上已安装的字体。|Выберите установленный шрифт.|このデバイスのフォントを選択します。
+systemFont|System default|系统默认|Системный шрифт|システム標準
+fontSearch|Search fonts|搜索字体名称|Найти шрифт|フォントを検索
+noFonts|No matching fonts|未找到匹配的字体|Шрифты не найдены|該当するフォントがありません
+fontError|Could not load the font list.|无法读取字体列表。|Не удалось загрузить шрифты.|フォント一覧を取得できませんでした。
 size|Text scale|界面缩放|Масштаб|表示倍率
 shard|Shard|分片|Шард|シャード
 account|Account|账号|Аккаунт|アカウント
@@ -20,7 +57,7 @@ guide|Create a dedicated auth token on Screeps to connect your account.|在 Scre
 getToken|Get token|获取令牌|Создать токен в Screeps|公式サイトでトークンを作成
 pasteToken|Paste your token|粘贴授权令牌|Вставьте токен|トークンを貼り付け
 token|Auth token|授权令牌|Токен|認証トークン
-preview|Try a sample empire|体验示例帝国|Демо-империя|サンプルを見る
+preview|Explore sample data|查看示例数据|Пример данных|サンプルを見る
 demo|Demo|演示数据|Демо|デモ
 refresh|Refresh|刷新|Обновить|更新
 local|Local time|本地时间|Местное время|現地時間
@@ -34,10 +71,17 @@ unavailable|Data unavailable. Check your token permissions.|数据不可用，�
 denied|Invalid token or missing permission.|令牌无效或权限不足。|Неверный токен или нет доступа.|トークンまたは権限を確認してください。
 loading|Updating|正在同步|Обновление|同期中
 outposts|Reserved rooms|预订外矿|Резервированные комнаты|予約済みの部屋
-extra|Optional rooms for this shard, separated by commas. Only your reservations count.|选填当前分片的外矿，用逗号分隔。只计入你已预订的房间。|Через запятую, только ваши резервации на этом шарде.|このシャードで予約した部屋をカンマ区切りで指定します。
+extra|Your reservations are detected automatically. Add other rooms here, separated by commas.|自动识别本分片的预订房。可补充其他外矿，用逗号分隔。|Резервации определяются автоматически. Дополнительные комнаты через запятую.|予約した部屋は自動で検出します。追加の部屋はカンマで区切ってください。
+discoveryFailed|Map ownership unavailable. Only verified homes and manually added rooms are included.|暂时无法读取地图归属。当前仅统计已核验的主房和手填外矿。|Данные карты недоступны. Учтены только подтверждённые собственные и добавленные вручную комнаты.|マップ情報を取得できません。確認済みの所有部屋と手動追加の部屋のみ集計しています。
 all|All|全部|Все|すべて
 empty|No records|暂无记录|Нет данных|データなし
 emptyShard|No owned rooms on this shard. Try another shard or explore the conflict radar.|这个分片没有主房，可以切换分片或查看战区。|Нет своих комнат. Смените шард или откройте сражения.|所有する部屋がありません。別のシャードを選択してください。
+expandRoom|Enlarge room map|放大房间地图|Увеличить карту комнаты|ルームの地図を拡大
+mapInspect|Click a tile to inspect it|点击格子查看坐标和对象|Нажмите на клетку для просмотра|マスをクリックして詳細を表示
+rock|Wall|地形墙|Скала|地形の壁
+swamp|Swamp|沼泽|Болото|沼地
+plain|Plain|平地|Равнина|平地
+unknownGround|Terrain unavailable|地形数据不可用|Рельеф недоступен|地形データなし
 live|Live room|房间实况|Комната|ルーム
 rooms|Room comparison|房间表现|Комнаты|部屋の比較
 room|Room|房间|Комната|部屋
@@ -72,6 +116,21 @@ previewRoom|Select a row to inspect a room. ↗ opens the live room. Stored ener
 skipped|Skipped|未计入|Пропущено|除外
 credits|Account credits|账户余额|Кредиты|クレジット
 power|Power processed|已处理 Power|Обработано Power|処理 Power
+territories|Room rankings|房间数量榜|Владения|所有部屋ランキング
+ownership|Rooms by player|玩家房间排名|Комнаты игроков|プレイヤー別の部屋数
+distribution|Room distribution|房间分布|Карта владений|部屋の分布
+territoryNote|Only owned rooms count toward rank. Equal totals share a rank. Select a player or a map cell to see their rooms.|按主房数量排名，同数并列，外矿单列。点击玩家或地图格子查看房间分布。|Учитываются только владения. При равенстве место общее. Выберите игрока или клетку карты.|所有部屋数が同じ場合は同順位。プレイヤーかマップを選択すると分布を表示します。
+player|Player|玩家|Игрок|プレイヤー
+you|You|我|Вы|自分
+myRank|My rank|我的排名|Моё место|自分の順位
+myDamage|My damage|我的伤害|Мой урон|自分のダメージ
+myActivity|My conflicts|我的交战|Мои бои|自分の戦闘
+involved|Related rooms|相关房间|Связанные комнаты|関連する部屋
+damageRank|Damage rank|伤害排名|Место по урону|ダメージ順位
+activityNote|Includes rooms where you dealt damage and clashes in your owned or reserved rooms. Rank uses your damage only.|统计自己造成伤害的房间及主房和预订外矿的交战。排名仅按自己造成的伤害计算。|Ваш урон и бои в ваших и зарезервированных комнатах. Место по личному урону.|自分が攻撃した部屋と所有・予約した部屋の戦闘を含みます。順位は自分のダメージのみで計算します。
+cacheTime|Local data lifetime|本地数据保留时间|Срок действия данных|キャッシュ有効期間
+cacheHint|Remembered accounts reuse local snapshots including financial data. Refresh manually anytime. Keep the last snapshot on network failure.|记住登录后可跨次启动复用本地快照，含账单视图。到期自动更新，可随时手动刷新。断网时保留上次快照。|До истечения срока доступны локальные данные и ручное обновление. При сбое остаётся последний снимок.|有効期間中はローカルデータを使用し、手動更新も可能です。通信失敗時は前回のデータを表示します。
+memoryOnly|Session only|仅本次会话|Только в сеансе|セッションのみ
 ranking|Damage ranking|房间伤害榜|Урон по комнатам|ダメージ順位
 multi|Multiple players|多人造成伤害|Несколько игроков|複数プレイヤー
 find|Room or player|房间或玩家|Комната или игрок|部屋・プレイヤー
@@ -128,7 +187,7 @@ time|Time|成交时间|Время|時刻
 filter|Resource or room|资源或房间|Ресурс или комната|資源・部屋
 keep|Keep ledger on this device|在本机保留账单|Хранить операции на устройстве|取引履歴を端末に保存
 keepHint|Stores 37 days of transactions and prices for this shard. Turn off and save to erase.|保留该分片近 37 天的账单和价格。关闭并保存即可清除。|Операции и цены за 37 дней. Отключите и сохраните для удаления.|このシャードの37日分の取引と価格を保存。解除して保存すると削除。
-cacheError|Local ledger unavailable. Check free space.|本地账本不可用，请检查磁盘空间。|Локальный архив недоступен.|ローカル履歴を利用できません。
+cacheError|Local data unavailable. Check free space.|本地数据不可用，请检查磁盘空间。|Локальный архив недоступен.|ローカル履歴を利用できません。
 remember|Remember me|记住登录状态|Запомнить меня|ログイン状態を保存
 rememberHint|Stored in Windows Credential Manager for this user.|令牌保存在当前用户的 Windows 凭据管理器中。|Токен хранится в диспетчере учётных данных Windows.|現在のユーザーの Windows 資格情報に保存します。
 restoring|Restoring session…|正在恢复登录…|Восстановление сеанса…|ログインを復元中…
@@ -178,4 +237,3 @@ export function setLocale(lang){
   document.documentElement.lang=Object.keys(languages)[index]
 }
 export const t=key=>messages[key]?.[index]||key
-export const fill=html=>html.replace(/~([A-Za-z]+)~/g,(_,k)=>t(k))

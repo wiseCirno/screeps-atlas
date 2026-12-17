@@ -1,6 +1,6 @@
 [package]
 name = "screeps-atlas"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.88"
 
@@ -17,6 +17,7 @@ tokio = { version = "1", features = ["sync", "time"] }
 zeroize = "1"
 
 [target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Graphics_DirectWrite"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials"] }
 
 [profile.release]

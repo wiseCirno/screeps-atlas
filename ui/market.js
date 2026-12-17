@@ -1,5 +1,5 @@
-import {$,put,num,stamp,choice} from './common.js'
-import {fill,t} from './i18n.js'
+import {$,put,num,stamp} from './common.js'
+import {t} from './i18n.js'
 import {localDay,topResources,sortTrades,recipes} from './logic.js'
 
 const sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0)
@@ -8,31 +8,10 @@ const shift=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)
 const sign=n=>n>0?'+'+num(n,2):num(n,2)
 const tint=n=>n>0?'gain':n<0?'minus':''
 const limit=15
-export function mount(){
-  $('content').innerHTML=fill(`
-    <div class="controls">
-      <div class="switch" id="period"><button data-days="1" aria-pressed="true">1d</button><button data-days="7">7d</button><button data-days="30">30d</button></div>
-      <div class="date"><button id="prev" aria-label="~before~">‹</button><input type="date" id="day" aria-label="~date~"><button id="next" aria-label="~after~">›</button></div>
-      <button id="today">~today~</button><span class="key" id="scope"></span>
-    </div>
-    <div id="metrics"></div>
-    <div class="panels">
-    <section><div class="title"><h2>~daily~</h2><div class="key"><span class="gain">● ~sell~</span><span class="spend">● ~buy~</span></div></div><div id="chart"></div><div class="hint" id="caption"></div></section>
-    <section><div class="title"><h2>~top~</h2><select id="rankingBy" aria-label="~top~"><option value="profit">~profit~</option><option value="change">~sell~</option><option value="qty">~qty~</option></select></div><div id="leaders"></div></section>
-    </div>
-    <section id="production" hidden><div class="title"><h2>~plan~</h2></div><div id="plans"></div><div id="planNote" class="hint"></div></section>
-    <section id="daily" hidden><h2>~history~</h2><div id="dailyRows" class="scroll"></div></section>
-    <section><div class="title"><h2>~performance~</h2>
-      <div class="switch" id="category"><button data-filter="all" aria-pressed="true">~all~</button><button data-filter="product">~product~</button><button data-filter="raw">~raw~</button></div>
-    </div><div id="products" class="scroll"></div><p class="hint">~method~</p></section>
-    <section><div class="title"><h2>~orders~</h2><span id="count" class="count"></span>
-      <div class="tools"><select id="side" aria-label="~direction~"><option value="">~all~</option><option value="buy">~buy~</option><option value="sell">~sell~</option><option value="other">~other~</option></select>
-      <input id="search" type="search" placeholder="~filter~" aria-label="~filter~"></div></div>
-      <div id="trades" class="scroll"></div>
-      <div id="pages"><button id="older">~before~</button><span id="page"></span><button id="newer">~after~</button></div>
-    </section>`)
+export function mount(shard,setDate,setSide){
   let data,period=1,category='all',page=0,selection='',current=[],sort='at',desc=true,today=''
-  const day=$('day')
+  const day={}
+  let direction='',ranking='profit'
   function table(id,columns,keys=[]){
     const root=$(id)
     root.replaceChildren()
@@ -53,14 +32,14 @@ export function mount(){
   function metrics(){
     const buys=current.filter(r=>r.side==='buy'),sales=current.filter(r=>r.side==='sell')
     const products=sales.filter(r=>r.product),net=sum(current,'change'),margin=total(products,'profit')
-    $('metrics').replaceChildren()
     for(const [name,value,n,cls] of [
       ['sell',num(sum(sales,'change'),2),num(sum(sales,'amount'))+' · '+t('qty'),'gain'],
       ['buy',num(-sum(buys,'change')||0,2),num(sum(buys,'amount'))+' · '+t('bought'),'spend'],
       ['net',sign(net),t('freight')+' · '+num(total(current,'fee'))+' ⚡',tint(net)],
       ['margin',sign(margin),products.length+' · '+t('orders'),margin<0?'minus':'violet']
     ]){
-      const box=put($('metrics'),'section')
+      const box=$('metric-'+name)
+      box.replaceChildren()
       put(box,'div',t(name),'hint');put(box,'strong',value,cls);put(box,'div',n,'hint')
     }
   }
@@ -77,17 +56,17 @@ export function mount(){
     let label=''
     for(const p of points){
       const b=put(chart,'button')
-      b.title=p.date+'  ·  '+t('sell')+' '+num(p.sell,2)+'  /  '+t('buy')+' '+num(p.buy,2)+' Cr'
+      const info=p.date+'  ·  '+t('sell')+' '+num(p.sell,2)+'  /  '+t('buy')+' '+num(p.buy,2)+' Cr'
+      b.setAttribute('aria-label',info)
       b.setAttribute('aria-pressed',p.date===day.value)
-      if(p.date===day.value)label=b.title
+      if(p.date===day.value)label=info
       const bars=put(b,'div',null,'amounts')
       for(const k of ['sell','buy'])put(bars,'i',null,k).style.height=Math.max(1,p[k]/peak*100)+'%'
       put(b,'span',p.date.slice(n===30?8:5))
-      b.onmouseenter=b.onfocus=()=>$('caption').textContent=b.title
+      b.onfocus=()=>$('caption').textContent=info
       b.onclick=()=>{period=1;changeDate(p.date)}
     }
-    chart.onmouseleave=()=>$('caption').textContent=label
-    chart.onmouseleave()
+    $('caption').textContent=label
     $('daily').hidden=period===1
     if(period===1)return
     const body=table('dailyRows',['date','buy','sell','net','margin'])
@@ -101,11 +80,11 @@ export function mount(){
   }
   function select(type){
     selection=selection===type?'':type
-    $('search').value=selection;$('side').value='';page=0;trades()
+    $('search').value=selection;direction='';setSide('all');page=0;trades()
     $('trades').parentElement.scrollIntoView({block:'center'})
   }
   function leaders(){
-    const el=$('leaders'),by=$('rankingBy').value
+    const el=$('leaders'),by=ranking
     el.replaceChildren()
     for(const [i,r] of topResources(current,by).entries()){
       const b=put(el,'button',null,'leader')
@@ -143,7 +122,7 @@ export function mount(){
     if(!body.children.length)put($('products'),'p',t('empty'),'empty')
   }
   function trades(){
-    const q=$('search').value.trim().toLowerCase(),side=$('side').value
+    const q=$('search').value.trim().toLowerCase(),side=direction
     const rows=sortTrades(current.filter(x=>(!side||x.side===side)&&(selection?x.type===selection:
       [x.type,x.home,x.other].join(' ').toLowerCase().includes(q))),sort,desc)
     const total=Math.max(1,Math.ceil(rows.length/limit))
@@ -178,24 +157,26 @@ export function mount(){
     current=data.rows.filter(r=>r.day>=start&&r.day<=day.value)
     $('scope').textContent=[start===day.value?start:start+' — '+day.value,current.length+' · '+t('orders'),data.partial?t('partial'):'',data.missing?t('missing'):''].filter(Boolean).join('  /  ')
     $('prev').disabled=start<=day.min;$('next').disabled=day.value>=today
-    for(const b of $('period').children)b.setAttribute('aria-pressed',Number(b.dataset.days)===period)
+    setDate({value:day.value,min:first,max:today,period:String(period)})
     metrics();history();leaders();production();products();trades()
   }
   function move(value){page=0;changeDate(value)}
-  day.onchange=()=>move(day.value)
   $('prev').onclick=()=>move(shift(day.value,-1))
   $('next').onclick=()=>move(shift(day.value,1))
   $('today').onclick=()=>{period=1;move(today)}
-  $('rankingBy').onchange=leaders
-  choice('period','days',n=>{period=Number(n);move(day.value)})
-  choice('category','filter',name=>{category=name;products()})
-  $('search').oninput=()=>{selection='';page=0;trades()}
-  $('side').onchange=()=>{page=0;trades()}
   $('older').onclick=()=>{page--;trades()};$('newer').onclick=()=>{page++;trades()}
-  return {render(snapshot){
-    const follow=!today||day.value===today
-    data=snapshot;today=localDay(Date.now())
-    day.min=shift(today,-29);day.max=today
-    changeDate(follow?today:day.value)
-  }}
+  return {
+    move,
+    setRanking(v){ranking=v;leaders()},
+    setPeriod(n){period=Number(n);move(day.value)},
+    setCategory(v){category=v;products()},
+    search(){selection='';page=0;trades()},
+    setDirection(v){direction=v==='all'?'':v;page=0;trades()},
+    render(snapshot){
+      const follow=!today||day.value===today
+      data=snapshot;today=localDay(Date.now())
+      day.min=shift(today,-29)
+      changeDate(follow?today:day.value)
+    }
+  }
 }

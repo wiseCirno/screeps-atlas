@@ -10,15 +10,24 @@ export function compact(db,shard,now=Date.now()){
   return {rows,prices,page:db.page,complete:db.complete,w:db.w}
 }
 export function archive(key,action,value){
+  return transaction('atlas-ledger','ledgers',key,action,value)
+}
+
+export function snapshotStore(key,action,value){
+  if(typeof indexedDB==='undefined')return Promise.resolve()
+  return transaction('atlas-views-v1','snapshots',key,action,value)
+}
+
+function transaction(db,table,key,action,value){
   return new Promise((resolve,reject)=>{
-    const request=indexedDB.open('atlas-ledger',1)
-    request.onupgradeneeded=()=>request.result.createObjectStore('ledgers')
+    const request=indexedDB.open(db,1)
+    request.onupgradeneeded=()=>request.result.createObjectStore(table)
     request.onerror=()=>reject('cacheError')
     request.onsuccess=()=>{
       const connection=request.result
-      const tx=connection.transaction('ledgers',action==='get'?'readonly':'readwrite')
-      const store=tx.objectStore('ledgers')
-      const task=action==='put'?store.put(value,key):action==='delete'?store.delete(key):store.get(key)
+      const tx=connection.transaction(table,action==='get'?'readonly':'readwrite')
+      const store=tx.objectStore(table)
+      const task=action==='purge'?store.delete(IDBKeyRange.bound(key,key+'\uffff')):action==='put'?store.put(value,key):action==='delete'?store.delete(key):store.get(key)
       tx.oncomplete=()=>{connection.close();resolve(task.result)}
       tx.onabort=()=>{connection.close();reject('cacheError')}
     }

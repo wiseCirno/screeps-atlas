@@ -1,7 +1,7 @@
 import {memo,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {LayoutDashboard,Radar,ArrowLeftRight,Settings2,Sun,Moon,Monitor,PanelLeft,Globe2,
-  Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,RefreshCw,Clock3,
+import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Settings2,Sun,Moon,Monitor,PanelLeft,Globe2,
+  Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
   SwatchBook,Layers,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
@@ -11,7 +11,8 @@ import {Separator} from './components/ui/separator'
 import {Picker,IconButton} from './components/controls.jsx'
 import {ExternalLinkGuard} from './components/external-link-guard.jsx'
 import {Appearance,Settings,tokenURL} from './preferences.jsx'
-import {mountBoard,clearAccount,request,desc,stored,save} from './app.js'
+import {Board} from './components/boards.jsx'
+import {shardNames,forgetViews,clearAccount,request,desc,stored,save} from './app.js'
 import {languages,t,setLocale} from './i18n.js'
 import {modes,defaults,colors,paint,palettes} from './theme.js'
 import '@fontsource-variable/dm-sans'
@@ -21,9 +22,8 @@ import './board.css'
 const desktop=window.__TAURI__?.window.getCurrentWindow()
 const system=matchMedia('(prefers-color-scheme: dark)')
 const shardsDefault=['shard0','shard1','shard2','shard3']
-const routes={overview:LayoutDashboard,conflicts:Radar,market:ArrowLeftRight}
+const routes={overview:LayoutDashboard,conflicts:Radar,market:ArrowLeftRight,territories:MapPinned,quotes:ChartCandlestick}
 const modeIcon={system:Monitor,light:Sun,dark:Moon}
-const language=Object.keys(languages).find(k=>navigator.language.startsWith(k.split('-')[0]))||'en'
 const motion='animate-in fade-in slide-in-from-bottom-1 duration-200'
 const preset=()=>{
   try{
@@ -110,7 +110,7 @@ function Connect({begin,wait,error,previous,onRestore,onForget}){
         <Input type={show?'text':'password'} id="token" ref={field} required disabled={wait} autoCapitalize="off" autoComplete="off" maxLength={2048} spellCheck={false} placeholder={t("pasteToken")}/>
         <IconButton label={t(show?'hide':'show')} icon={show?EyeOff:Eye} onClick={()=>toggle(!show)}/>
       </div>
-      <Label className="remember" title={t('rememberHint')}><Checkbox checked={remember} onCheckedChange={setRemember} disabled={wait}/>{t('remember')}</Label>
+      <Label className="remember"><Checkbox checked={remember} onCheckedChange={setRemember} disabled={wait}/>{t('remember')}</Label>
       {error&&<div className="authError" role="alert">{previous&&t('restoreFailed')} {desc(error)}</div>}
       {previous&&!wait&&<div className="retry"><Button type="button" variant="outline" onClick={onRestore}>{t('retry')}</Button><Button type="button" variant="ghost" onClick={onForget}>{t('forget')}</Button></div>}
       <Button type="submit" className="cta" disabled={wait}>{wait?<><LoaderCircle className="animate-spin"/>{t(wait==='restore'?'restoring':'loading')}</>:<>{t('connect')}<ArrowRight/></>}</Button>
@@ -119,44 +119,30 @@ function Connect({begin,wait,error,previous,onRestore,onForget}){
   </div>
 }
 function Side({user,shards,shard,change,page,go,small}){
-  function item(key,Icon,shortcut){
-    return <button className="navItem" title={t(key)} key={key} aria-label={t(key)}
+  function item(key,Icon){
+    return <Button variant="ghost" className="navItem" key={key} aria-label={t(key)}
       aria-current={page===key?'page':undefined} onClick={()=>go(key)}>
-      <Icon size={18}/><span>{t(key)}</span>{shortcut&&<kbd>{shortcut}</kbd>}
-    </button>
+      <Icon size={18}/><span>{t(key)}</span>
+    </Button>
   }
   return <aside className={small?'rail miniRail':'rail'}>
     <div className="railGroup"><span className="railLabel">{t('workspace')}</span>
       <Picker cls="shardPicker" icon={Layers} items={Object.fromEntries(shards.map(k=>[k,k]))} name={t('shard')} value={shard} onChange={change}/>
     </div>
-    <div className="navGroup">{Object.entries(routes).map(([k,Icon],i)=>item(k,Icon,'Ctrl '+(i+1)))}</div>
+    <div className="navGroup">{Object.entries(routes).map(([k,Icon])=>item(k,Icon))}</div>
     <div className="navGroup railBottom">
       {item('appearance',SwatchBook)}
-      {item('settings',Settings2,'Ctrl ,')}
+      {item('settings',Settings2)}
       <Separator/>
-      <button className="userInfo" title={user.profile.name} onClick={()=>go('settings')}>
+      <Button variant="ghost" className="userInfo" onClick={()=>go('settings')}>
         <span className="avatar">{user.profile.name.slice(0,1).toUpperCase()}</span>
         <span><b>{user.profile.name}</b><small><i/>{t(user.demo?'demo':'liveAccount')}</small></span>
-      </button>
+      </Button>
     </div>
   </aside>
 }
-function Board({account,page,shard}){
-  useLayoutEffect(()=>mountBoard(account,shard,page),[account,shard,page])
-  return <div className={'workspace '+page}>
-    <div className="intro"><h1>{t(page)}</h1>
-      <div className="toolbar"><span id="status"/>
-        {page==='overview'&&<select id="scope" aria-label={t('room')} hidden/>}
-        {page!=='market'&&<span className="period"><Clock3 size={15}/>{t('lastDay')}</span>}
-        <button id="refresh" aria-label={t('refresh')}><RefreshCw size={15}/></button>
-      </div>
-    </div>
-    <div id="message" role="status"/><div id="content" hidden/>
-  </div>
-}
-
 function Atlas(){
-  const [lang,languageChange]=useState(Object.hasOwn(languages,stored('language'))?stored('language'):language)
+  const [lang,languageChange]=useState(Object.hasOwn(languages,stored('language'))?stored('language'):'en')
   const [theme,changeTheme]=useState(preset)
   const [dark,setDark]=useState(system.matches)
   const [user,setUser]=useState(null),[remembered,updateRemember]=useState(false)
@@ -181,7 +167,7 @@ function Atlas(){
   useEffect(()=>{
     function shortcut(e){
       if(!user||!e.ctrlKey||e.altKey||e.metaKey)return
-      const next=({'1':'overview','2':'conflicts','3':'market',',':'settings'})[e.key]
+      const next=({'1':'overview','2':'conflicts','3':'market','4':'territories','5':'quotes',',':'settings'})[e.key]
       if(next){e.preventDefault();go(next)}
     }
     window.addEventListener('keydown',shortcut)
@@ -194,8 +180,7 @@ function Atlas(){
         await request('restore'):await request('login',{token,remember})
       if(!account){retry(false);return}
       if(!demo){setRemember(account.remember);retry(false)}
-      const info=demo?null:await request('read',{session:account.session,kind:'shards',shard:'shard0',arg:null}).catch(()=>null)
-      const valid=(info?.shards||[]).map(s=>s.name).filter(n=>/^shard\d+$/.test(n)).sort()
+      const valid=demo?[]:await shardNames(account)
       const list=valid.length?valid:shardsDefault
       const last=stored('shard.'+account.profile.id)
       setShards(list);setShard(list.includes(last)?last:list[0]);go('overview');setUser(account)
@@ -205,6 +190,7 @@ function Atlas(){
   useEffect(()=>{if(desktop)begin({restore:true})},[])
   async function forget(){
     if(!user?.demo){await request('logout');updateRemember(false)}
+    await forgetViews(user).catch(()=>fail('cacheError'))
     clearAccount();setUser(null);fail('');if(!user?.demo)retry(false);go('overview');linkError('')
   }
   function change(s){save('shard.'+user.profile.id,s);setShard(s)}
@@ -218,7 +204,7 @@ function Atlas(){
       <Side user={user} shards={shards} shard={shard} change={change} page={page} go={go} small={small}/>
       <main ref={surface} className="surface" data-ui-scroll-container="">
         <div key={page+shard} className={'canvas '+motion}>
-          {page==='appearance'?<Appearance theme={theme} values={values} change={changeTheme}/>:
+          {page==='appearance'?<Appearance lang={lang} theme={theme} values={values} change={changeTheme}/>:
             page==='settings'?<Settings account={user} shard={shard} lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered} setRemembered={setRemember} connecting={!!busy}/>:
             <Board key={lang} account={user} page={page} shard={shard}/>}
         </div>
@@ -226,4 +212,6 @@ function Atlas(){
     </div>}
   </>
 }
-createRoot(document.getElementById('root')).render(<Atlas/>)
+const root=createRoot(document.getElementById('root'))
+root.render(<Atlas/>)
+if(import.meta.hot)import.meta.hot.dispose(()=>root.unmount())

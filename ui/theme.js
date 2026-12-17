@@ -1,15 +1,15 @@
 export const palettes={
   Codex:{
-    dark:{accent:'#CA7554',bg:'#1E1D1B',fg:'#E8E4DC',font:'DM Sans'},
-    light:{accent:'#CA7554',bg:'#F8F6F1',fg:'#38342E',font:'Sarasa UI SC'}
+    dark:{accent:'#CA7554',bg:'#1E1D1B',fg:'#E8E4DC',font:'system-ui'},
+    light:{accent:'#CA7554',bg:'#F8F6F1',fg:'#38342E',font:'system-ui'}
   },
   Atlas:{
-    dark:{accent:'#5DE6BF',bg:'#0C1013',fg:'#ECF2F4',font:'DM Sans'},
-    light:{accent:'#12866B',bg:'#F4F9F8',fg:'#192E29',font:'Segoe UI'}
+    dark:{accent:'#5DE6BF',bg:'#0C1013',fg:'#ECF2F4',font:'system-ui'},
+    light:{accent:'#12866B',bg:'#F4F9F8',fg:'#192E29',font:'system-ui'}
   },
   Indigo:{
-    dark:{accent:'#AB9BFE',bg:'#191A24',fg:'#EDEDF8',font:'Segoe UI'},
-    light:{accent:'#6964C8',bg:'#F5F5FD',fg:'#302D49',font:'Segoe UI'}
+    dark:{accent:'#AB9BFE',bg:'#191A24',fg:'#EDEDF8',font:'system-ui'},
+    light:{accent:'#6964C8',bg:'#F5F5FD',fg:'#302D49',font:'system-ui'}
   }
 }
 export const modes=['system','light','dark']
@@ -36,6 +36,28 @@ export function paint(theme,values){
   root.style.zoom=theme.scale/100
   for(const key of ['bg','fg','accent'])root.style.setProperty('--'+key,values[key])
   root.style.setProperty('--on-accent',ink(values.accent))
-  const face=values.font==='DM Sans'?'DM Sans Variable':values.font
-  root.style.setProperty('--typeface','"'+CSS.escape(face)+'", "DM Sans Variable","Sarasa UI SC","Microsoft YaHei UI","Segoe UI",sans-serif')
+  root.style.setProperty('--typeface',fontStack(values.font))
+}
+
+export function fontStack(font){
+  const fallback='system-ui, "Segoe UI", "Microsoft YaHei UI", sans-serif'
+  if(!font||font==='system-ui')return fallback
+  const name=font==='DM Sans'?'DM Sans Variable':font
+  return '"'+CSS.escape(name)+'", '+fallback
+}
+
+// Match all localized aliases while keeping a stable family identifier across languages.
+export function fontChoices(families,lang){
+  const locale=lang.toLowerCase(),prefix=locale.split('-')[0]
+  const options=new Map()
+  for(const row of [...families,{'en-us':'DM Sans'}]){
+    const names=[...new Set(Object.values(row).filter(Boolean))]
+    if(!names.length)continue
+    const value=row['en-us']||row.en||names[0]
+    const label=row[locale]||row[prefix]||Object.entries(row).find(([key])=>key.startsWith(prefix+'-'))?.[1]||value
+    const key=value.toLowerCase()
+    if(!options.has(key))options.set(key,{value,label,names})
+  }
+  const order=new Intl.Collator(lang,{numeric:true,sensitivity:'base'})
+  return [...options.values()].sort((a,b)=>order.compare(a.label,b.label))
 }

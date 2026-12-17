@@ -13,7 +13,7 @@ test('every language covers all static and dynamic UI labels',()=>{
     assert.equal(values.length,Object.keys(languages).length,key)
     assert.ok(values.every(Boolean))
   }
-  for(const page of ['app.js','app.jsx','preferences.jsx','overview.js','market.js','conflicts.js','common.js']){
+  for(const page of ['app.js','app.jsx','preferences.jsx','components/boards.jsx','components/font-picker.jsx','overview.js','market.js','conflicts.js','common.js']){
     const source=readFileSync(new URL('../ui/'+page,import.meta.url),'utf8')
     for(const m of source.matchAll(/~([a-zA-Z]+)~|\bt\('([A-Za-z]+)'\)/g))assert.ok(messages[m[1]||m[2]],m[0])
   }
@@ -89,12 +89,68 @@ test('opt-in archive retains only the chosen shard, drops old records and unexpe
 
 test('Codex follows the OS, retaining separate per-mode changes',async()=>{
   const {colors,defaults,validColor}=await import('../ui/theme.js')
-  assert.deepEqual(colors(defaults,false),{mode:'light',accent:'#CA7554',bg:'#F8F6F1',fg:'#38342E',font:'Sarasa UI SC'})
-  assert.deepEqual(colors(defaults,true),{mode:'dark',accent:'#CA7554',bg:'#1E1D1B',fg:'#E8E4DC',font:'DM Sans'})
+  assert.deepEqual(colors(defaults,false),{mode:'light',accent:'#CA7554',bg:'#F8F6F1',fg:'#38342E',font:'system-ui'})
+  assert.deepEqual(colors(defaults,true),{mode:'dark',accent:'#CA7554',bg:'#1E1D1B',fg:'#E8E4DC',font:'system-ui'})
   const custom={light:{bg:'invalid',font:' '},dark:{accent:'#aabbcc',font:'Consolas'}}
   const theme={...defaults,custom}
   assert.deepEqual(colors(theme,false),colors(defaults,false))
   assert.equal(colors(theme,true).accent,'#AABBCC')
   assert.equal(colors({...theme,mode:'dark'},false).font,'Consolas')
   assert.equal(validColor('#ccc;'),false)
+})
+
+test('the system font is the default in every preset, names remain searchable across locales',async()=>{
+  const {fontStack,palettes,fontChoices}=await import('../ui/theme.js')
+  assert.ok(Object.values(palettes).flatMap(p=>[p.dark,p.light]).every(p=>p.font==='system-ui'))
+  assert.match(fontStack('system-ui'),/^system-ui,/)
+  const families=[{'en-us':'SimSun','zh-cn':'宋体','zh-tw':'新宋體'},{'en-us':'SimSun'}, {'ja-jp':'テスト'},{}]
+  const zh=fontChoices(families,'zh-CN'),en=fontChoices(families,'en')
+  const cn=zh.find(f=>f.value==='SimSun')
+  assert.equal(cn.label,'宋体')
+  assert.ok(cn.names.includes('SimSun')&&cn.names.includes('新宋體'))
+  assert.equal(en.find(f=>f.value==='SimSun').label,'SimSun')
+  assert.equal(zh.filter(f=>f.value==='SimSun').length,1)
+  assert.ok(en.some(f=>f.value==='テスト'))
+})
+
+test('a refresh keeps the previous snapshot and late data never populates a different shard',async()=>{
+  let fails=false
+  const invoke=async(cmd,{kind,shard})=>{
+    if(fails)throw 'network'
+    return kind==='time'?{time:shard==='shard2'?123:456}:{}
+  }
+  globalThis.window={__TAURI__:{core:{invoke}}}
+  globalThis.document=Object.assign(new EventTarget(),{hidden:false,documentElement:{lang:'en'}})
+  globalThis.localStorage={getItem:()=>null}
+  const {mountBoard,clearAccount}=await import('../ui/app.js')
+  const account={profile:{id:'test'}}
+  const states=[],sync=()=>new Promise(r=>setImmediate(r))
+  let active
+  try{
+    active=mountBoard(account,'shard2','overview',s=>states.push(s))
+    assert.ok(states.at(-1).busy&&!states.at(-1).snapshot)
+    active.destroy()
+    active=mountBoard(account,'shard1','overview',s=>states.push(s))
+    await sync()
+    assert.equal(states.at(-1).snapshot.tick,456)
+    assert.ok(!states.some(s=>s.snapshot?.tick===123))
+    active.destroy()
+    active=mountBoard(account,'shard2','overview',s=>states.push(s))
+    assert.equal(states.at(-1).snapshot.tick,123)
+    account.demo=true
+    active.refresh()
+    assert.ok(states.at(-1).busy&&states.at(-1).snapshot.tick===123)
+    await sync()
+    assert.equal(states.at(-1).busy,false)
+    active.destroy()
+    account.demo=false
+    fails=true
+    active=mountBoard(account,'shard3','overview',s=>states.push(s))
+    await sync()
+    assert.equal(states.at(-1).error,'network')
+    assert.equal(states.at(-1).busy,false)
+  }finally{
+    active?.destroy();clearAccount()
+    delete globalThis.window;delete globalThis.document;delete globalThis.localStorage
+  }
 })
