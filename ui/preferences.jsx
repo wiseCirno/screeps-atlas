@@ -1,3 +1,4 @@
+import {intervals,project} from './updates.js'
 import {MarkGithubIcon} from '@primer/octicons-react'
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
@@ -66,37 +67,52 @@ function Trend({redUp}){
   const down=<span key="down"><ArrowDown className={redUp?'positive':''} aria-hidden="true"/>{t(redUp?'greenLoss':'redLoss')}</span>
   return <span className="trendOption">{!redUp&&document.documentElement.lang.startsWith('zh')?[down,up]:[up,down]}</span>
 }
-function About(){
-  const [status,set]=useState(null)
-  async function check(){
-    set({pending:true})
-    try{set(await request('check_update'))}
-    catch(error){set({error:String(error)})}
-  }
+function About({updates,lang}){
+  const {hours,change,status,check}=updates
+  const choices=Object.fromEntries(intervals.map(h=>[h,h===0?t('manualOnly'):
+    new Intl.NumberFormat(lang,{style:'unit',unit:h<24?'hour':'day',unitDisplay:'long'}).format(h<24?h:h/24)]))
   return <>
     <h1>{t('about')}</h1>
-    <Row name={'Screeps Atlas · v'+__VERSION__} hint={<span role="status">{
-      status?.newer?<a className="textLink" href={status.url} target="_blank" rel="noreferrer">{t('newVersion')} v{status.version}<ArrowUpRight size={14}/></a>:
+    <Row name={'Screeps PowerToys · v'+__VERSION__} hint={<span role="status">{
+      status?.release?<a className="textLink" href={status.release.url} target="_blank" rel="noreferrer">{t('newVersion')} v{status.release.version}<ArrowUpRight size={14}/></a>:
       status?.error?(status.error==='limited'?t('limited'):t('updateFailed')):
       status?.pending?t('checking'):status?t('currentVersion'):t('checkHint')
     }</span>}>
       <div className="aboutActions">
-        <Button asChild variant="ghost" size="icon-sm"><a aria-label="GitHub" href="https://github.com/wiseCirno/screeps-atlas" target="_blank" rel="noreferrer"><MarkGithubIcon size={18}/></a></Button>
+        <Button asChild variant="ghost" size="icon-sm"><a aria-label="GitHub" href={project} target="_blank" rel="noreferrer"><MarkGithubIcon size={18}/></a></Button>
         <Button variant="outline" size="sm" onClick={check} disabled={status?.pending}>
           {status?.pending&&<LoaderCircle size={14} className="animate-spin"/>}{t('checkUpdate')}
         </Button>
       </div>
     </Row>
+    <Row name={t('autoCheck')} hint={t('updateHint')}>
+      <Picker name={t('autoCheck')} items={choices} value={hours} onChange={change}/>
+    </Row>
   </>
+}
+
+function NotificationTest({options}){
+  const [status,set]=useState('')
+  async function test(){
+    set('pending')
+    try{
+      await request('test_notification',{showSender:options.showSender,showPreview:options.showPreview,
+        alert:t('messageAlert'),sample:t('exampleMessage')})
+      set('toastSent')
+    }catch{set('toastFailed')}
+  }
+  return <Row name={t('toastExample')} hint={<span role="status">{status&&status!=='pending'?t(status):t('testHint')}</span>}>
+    <Button variant="ghost" size="sm" onClick={test} disabled={status==='pending'}><Bell/>{t('testNotification')}</Button>
+  </Row>
 }
 
 const groups=[
   {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
   {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','tray']},
   {key:'appearance',icon:Sun,fields:['mode','palette','font','size','motion','accent','bg','fg','personalize']},
-  {key:'notifications',icon:Bell,fields:['notify','sendKey','chat']},
+  {key:'notifications',icon:Bell,fields:['notify','sendKey','chat','showSender','showPreview','testNotification']},
   {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
-  {key:'about',icon:Info,fields:['checkUpdate','licenses','GitHub']}
+  {key:'about',icon:Info,fields:['checkUpdate','autoCheck','licenses','GitHub']}
 ]
 function PreferencesNav({active,select,account,badge}){
   const [query,setQuery]=useState('')
@@ -129,7 +145,7 @@ function PreferencesNav({active,select,account,badge}){
   </>
 }
 
-export function Settings({initial,onBack,theme,values,change,badge,options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
+export function Settings({updates,initial,onBack,theme,values,change,badge,options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
   const [active,select]=useState(initial)
   const [workspace,choose]=useState(stored('workspace.'+account.profile.id)||'auto')
   const [sendKey,setKey]=useState(stored('sendKey')==='enter'?'enter':'ctrl')
@@ -187,6 +203,10 @@ export function Settings({initial,onBack,theme,values,change,badge,options,chang
           <Row name={t('notify')} hint={t('notifyHint')}>
             <Switch checked={options.notify} aria-label={t('notify')} onCheckedChange={v=>changeOption('notify',v)}/>
           </Row>
+          {['showSender','showPreview'].map(key=><Row key={key} name={t(key)}>
+            <Switch checked={options[key]} aria-label={t(key)} onCheckedChange={v=>changeOption(key,v)}/>
+          </Row>)}
+          <NotificationTest options={options}/>
           <Row name={t('sendKey')} hint={t('keyHint')}><Picker name={t('sendKey')} value={sendKey} items={{ctrl:'Ctrl + Enter',enter:'Enter'}} onChange={value=>{save('sendKey',value);setKey(value)}}/></Row>
         </>}
         {active==='localHistory'&&<>
@@ -203,8 +223,8 @@ export function Settings({initial,onBack,theme,values,change,badge,options,chang
           <div className="prefsActions"><Button onClick={store} disabled={busy}>{t('save')}</Button></div>
         </>}
         {active==='about'&&<>
-          <About/>
-          <details className="notices"><summary>Screeps Atlas {__VERSION__} · {t('licenses')}</summary><pre>{notices}</pre></details>
+          <About updates={updates} lang={lang}/>
+          <details className="notices"><summary>Screeps PowerToys {__VERSION__} · {t('licenses')}</summary><pre>{notices}</pre></details>
         </>}
         {msg&&<p role="status">{msg==='saved'?t(msg):desc(msg)}</p>}
       </div>}

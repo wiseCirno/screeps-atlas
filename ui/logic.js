@@ -57,7 +57,7 @@ function battleRows(data,names,user){
       const name=data.users[item.user]?.username
       if(name==='Invader'||name==='Source Keeper'||['2','3'].includes(String(item.user)))continue
       const prev=players.get(item.user)
-      players.set(item.user,{name:name||'—',self:!!user&&item.user===user,damage:(prev?.damage||0)+item.value})
+      players.set(item.user,{id:item.user,name:name||'—',self:!!user&&item.user===user,damage:(prev?.damage||0)+item.value})
     }
     const parts=[...players.values()].sort((a,b)=>b.damage-a.damage)
     if(parts.length)rows.push({room,damage:parts.reduce((s,d)=>s+d.damage,0),parts})

@@ -175,6 +175,12 @@ activityNote|Includes rooms where you dealt damage and clashes in your owned or 
 cacheTime|Snapshot lifetime|快照有效期|Срок действия данных|キャッシュ有効期間|快照保留時間|Durée des instantanés|스냅샷 유지 시간|Duración de capturas
 cacheHint|Remembered accounts reuse local snapshots including financial data. Refresh manually anytime. Keep the last snapshot on network failure.|记住登录后可跨次启动复用本地快照，含账单视图。到期自动更新，可随时手动刷新。断网时保留上次快照。|До истечения срока доступны локальные данные и ручное обновление. При сбое остаётся последний снимок.|有効期間中はローカルデータを使用し、手動更新も可能です。通信失敗時は前回のデータを表示します。|記住登入後可跨次啟動複用本地快照，含帳單檢視。到期自動更新，可隨時手動重新整理。斷網時保留上次快照。|Les comptes mémorisés utilisent les instantanés locaux, finances comprises. Actualisez à tout moment. En cas de panne, le dernier est conservé.|로그인 상태를 저장하면 재무 데이터를 포함해 로컬 스냅샷을 재사용합니다. 언제든 새로 고칠 수 있으며 연결 오류 시 마지막 자료를 유지합니다.|Las cuentas recordadas reutilizan capturas locales, incluidas las finanzas. Actualiza cuando quieras. Si falla la red se conserva la última.
 memoryOnly|Session only|仅本次会话|Только в сеансе|セッションのみ|僅本次會話|Session uniquement|현재 세션만|Solo sesión
+byRoom|By room|按房间|По комнатам|部屋別|依房間|Par salle|방별|Por sala
+byPlayer|By player|按玩家|По игрокам|プレイヤー別|依玩家|Par joueur|플레이어별|Por jugador
+playerDamage|Player damage ranking|玩家伤害榜|Урон по игрокам|プレイヤー別ダメージ順位|玩家傷害榜|Dégâts par joueur|플레이어 피해 순위|Daño por jugador
+topBattle|Top room|最高伤害房间|Лучшая комната|最大ダメージの部屋|最高傷害房間|Salle principale|최대 피해 방|Sala principal
+damageShare|Shard share|分片占比|Доля шарда|シャード内の割合|分片佔比|Part du shard|샤드 비율|Porcentaje del shard
+playerDamageHint|Each total includes only this player’s damage across the shard. Replays show the room’s latest clash.|仅汇总该玩家在本分片各房间造成的伤害。回放定位到房间最近一次交战。|Сумма урона этого игрока на шарде. Повторы показывают последний бой в комнате.|シャード内でそのプレイヤーが与えたダメージのみを集計。リプレイは部屋の最新の戦闘です。|僅加總該玩家在本分片各房間造成的傷害。重播定位至房間最近一次交戰。|Total des dégâts de ce joueur sur le shard. Les replays montrent le dernier combat de la salle.|샤드 전체에서 해당 플레이어가 준 피해만 합산합니다. 다시보기는 방의 마지막 교전입니다.|Solo se suma el daño de este jugador en el shard. La repetición muestra el último combate de la sala.
 ranking|Damage ranking|房间伤害榜|Урон по комнатам|ダメージ順位|房間傷害榜|Classement par dégâts|피해량 순위|Clasificación por daño
 multi|Multiple players|多人造成伤害|Несколько игроков|複数プレイヤー|多人造成傷害|Plusieurs joueurs|여러 플레이어|Varios jugadores
 find|Room or player|房间或玩家|Комната или игрок|部屋・プレイヤー|房間或玩家|Salle ou joueur|방 또는 플레이어|Sala o jugador
@@ -276,7 +282,7 @@ fgHint|Primary text and icons|主要文本与图标颜色|Основной те�
 reset|Restore defaults|重置为默认设置|Сбросить|初期設定に戻す|重置為預設設定|Rétablir les valeurs par défaut|기본값 복원|Restablecer valores
 motion|Interface animations|界面动效|Анимации|アニメーション|介面動效|Animations de l’interface|인터페이스 애니메이션|Animaciones de interfaz
 motionHint|Animate panels and controls when your system allows.|切换面板和控件时使用动效，尊重系统的减弱动画设置。|Анимация панелей с учётом системных настроек.|システムの視差効果設定に従います。|切換面板和控制元件時使用動效，尊重系統的減弱動畫設定。|Anime les panneaux et commandes si le système le permet.|시스템에서 허용하면 패널과 컨트롤에 애니메이션을 적용합니다.|Anima paneles y controles cuando el sistema lo permite.
-appearanceHint|Customize the colors and typography of Atlas.|选择应用的颜色和字体。|Настройте цвета и шрифты Atlas.|色とフォントを設定します。|選擇應用的顏色和字型。|Personnalisez les couleurs et la police d’Atlas.|Atlas의 색상과 글꼴을 조정합니다.|Personaliza los colores y la tipografía de Atlas.
+appearanceHint|Customize the colors and typography of PowerToys.|选择应用的颜色和字体。|Настройте цвета и шрифты PowerToys.|色とフォントを設定します。|選擇應用的顏色和字型。|Personnalisez les couleurs et la police de PowerToys.|PowerToys의 색상과 글꼴을 조정합니다.|Personaliza los colores y la tipografía de PowerToys.
 saved|Saved|已保存|Сохранено|保存済み|已儲存|Enregistré|저장됨|Guardado
 hide|Hide token|隐藏令牌|Скрыть токен|トークンを隠す|隱藏權杖|Masquer le jeton|토큰 숨기기|Ocultar token
 show|Show token|显示令牌|Показать токен|トークンを表示|顯示權杖|Afficher le jeton|토큰 표시|Mostrar token
@@ -304,8 +310,21 @@ nextGcl|To next GCL|距下一 GCL|До следующего GCL|次の GCL ま�
 tray|Close to system tray|关闭窗口时最小化到托盘|Сворачивать в трей при закрытии|閉じるときトレイに格納|關閉視窗時縮小至系統匣|Réduire dans la zone de notification|닫을 때 트레이로 최소화|Minimizar a la bandeja al cerrar
 trayHint|Click the tray icon to reopen. Right-click to quit.|单击托盘图标恢复窗口，右键菜单可退出。|Щёлкните значок для открытия. Выход через контекстное меню.|クリックで復元、右クリックで終了できます。|點選圖示可還原視窗，右鍵選單可結束。|Cliquez sur l’icône pour restaurer. Clic droit pour quitter.|아이콘을 클릭해 복원하고 우클릭해 종료합니다.|Haz clic para restaurar. Clic derecho para salir.
 notify|New message notifications|新私信通知|Уведомления о сообщениях|新着メッセージ通知|新私訊通知|Notifications des messages|새 메시지 알림|Notificaciones de mensajes
-notifyHint|Check every 30 seconds while signed in. Windows notifications hide message contents.|登录后每 30 秒检查，Windows 通知不显示消息正文。|Проверять каждые 30 с после входа. Текст сообщений скрыт.|ログイン中は30秒ごとに確認し、本文を非表示にします。|登入後每 30 秒檢查，Windows 通知不顯示訊息內容。|Vérification toutes les 30 s après connexion. Le contenu reste masqué.|로그인 중 30초마다 확인합니다. 알림에는 내용이 표시되지 않습니다.|Comprobación cada 30 s durante la sesión. El contenido queda oculto.
-openAtlas|Show Screeps Atlas|打开 Screeps Atlas|Открыть Screeps Atlas|Screeps Atlas を表示|開啟 Screeps Atlas|Afficher Screeps Atlas|Screeps Atlas 열기|Mostrar Screeps Atlas
+notifyHint|Every 30 seconds while signed in. Previews may appear on your lock screen.|登录后每 30 秒检查一次。开启预览后，锁屏也可能显示私信。|Проверка каждые 30 с после входа. Предпросмотр может быть виден на экране блокировки.|ログイン中は30秒ごとに確認します。ロック画面にもプレビューが表示される場合があります。|登入後每 30 秒檢查一次。預覽可能出現在鎖定畫面。|Vérification toutes les 30 s après connexion. Les aperçus peuvent apparaître sur l’écran verrouillé.|로그인 중 30초마다 확인합니다. 잠금 화면에도 미리보기가 표시될 수 있습니다.|Se comprueba cada 30 s con la sesión iniciada. La vista previa puede aparecer en la pantalla de bloqueo.
+showSender|Show sender name|显示发送者名称|Показывать имя отправителя|送信者名を表示|顯示寄件者名稱|Afficher le nom de l’expéditeur|보낸 사람 표시|Mostrar el remitente
+showPreview|Show message preview|显示消息预览|Показывать текст сообщения|メッセージのプレビューを表示|顯示訊息預覽|Afficher un aperçu du message|메시지 미리보기 표시|Mostrar vista previa del mensaje
+toastExample|Sample message|示例私信|Пример сообщения|サンプルメッセージ|範例私訊|Exemple de message|예시 메시지|Mensaje de ejemplo
+testNotification|Test notification|测试通知|Проверить уведомления|通知をテスト|測試通知|Tester les notifications|알림 테스트|Probar notificación
+testHint|Uses a sample message on this device only.|仅在本机使用示例私信。|На этом устройстве будет показано тестовое сообщение.|この端末だけでサンプルを表示します。|僅在本機使用範例私訊。|Utilise un exemple local sur cet appareil.|이 기기에서만 예시 메시지를 사용합니다.|Usa un mensaje de prueba solo en este dispositivo.
+exampleMessage|Test message. Your notification preview works.|这是一条测试私信，消息预览已开启。|Тестовое сообщение. Предпросмотр включён.|テストメッセージです。プレビューが有効です。|這是一則測試私訊，訊息預覽已開啟。|Message de test. L’aperçu est activé.|테스트 메시지입니다. 미리보기가 켜져 있습니다.|Mensaje de prueba. La vista previa está activa.
+toastSent|Sent to Windows. Check your notification settings if it is hidden.|已提交给 Windows。若未显示，请检查系统通知设置。|Передано Windows. Проверьте настройки уведомлений, если оно не видно.|Windows に送信しました。表示されない場合は通知設定をご確認ください。|已傳送至 Windows。若未顯示，請檢查系統通知設定。|Envoyé à Windows. Vérifiez les paramètres de notification si rien ne s’affiche.|Windows에 전달했습니다. 보이지 않으면 알림 설정을 확인하세요.|Enviada a Windows. Si no aparece, revisa la configuración de notificaciones.
+toastFailed|Could not send a desktop notification.|无法发送桌面通知。|Не удалось отправить уведомление.|通知を送信できませんでした。|無法傳送桌面通知。|Impossible d’envoyer la notification.|데스크톱 알림을 보내지 못했습니다.|No se pudo enviar la notificación.
+autoCheck|Automatic update checks|自动检查更新间隔|Интервал проверки обновлений|更新の自動確認間隔|自動檢查更新間隔|Fréquence de recherche des mises à jour|자동 업데이트 확인 간격|Frecuencia de búsqueda de actualizaciones
+updateHint|Checks GitHub while the app is running. Select the version in the title bar to download.|运行期间检查 GitHub。发现新版后，点击左上角的版本号前往下载。|Пока приложение запущено, оно проверяет GitHub. Нажмите версию в заголовке для загрузки.|起動中に GitHub を確認します。左上のバージョン番号からダウンロードできます。|執行期間檢查 GitHub。點選左上角的版本號前往下載。|Vérifie GitHub quand l’application est ouverte. Cliquez sur la version en haut à gauche pour la télécharger.|실행 중 GitHub를 확인합니다. 왼쪽 위 버전을 눌러 다운로드하세요.|Busca en GitHub mientras la aplicación está abierta. Pulsa la versión de la barra superior para descargarla.
+manualOnly|Manual only|仅手动|Только вручную|手動のみ|僅手動|Manuellement|수동으로만|Solo manualmente
+properties|Properties|属性|Свойства|プロパティ|屬性|Propriétés|속성|Propiedades
+methods|Methods|方法|Методы|メソッド|方法|Méthodes|메서드|Métodos
+openApp|Show Screeps PowerToys|打开 Screeps PowerToys|Открыть Screeps PowerToys|Screeps PowerToys を表示|開啟 Screeps PowerToys|Afficher Screeps PowerToys|Screeps PowerToys 열기|Mostrar Screeps PowerToys
 quit|Quit|退出|Выйти|終了|結束|Quitter|종료|Salir
 messageAlert|You have a new Screeps message.|你收到了新的 Screeps 私信。|Новое сообщение в Screeps.|Screeps の新着メッセージがあります。|你有新的 Screeps 私訊。|Nouveau message sur Screeps.|새 Screeps 메시지가 있습니다.|Tienes un mensaje nuevo de Screeps.
 trayError|System tray unavailable.|无法启用系统托盘。|Трей недоступен.|トレイが利用できません。|無法使用系統匣。|Zone de notification indisponible.|트레이를 사용할 수 없습니다.|Bandeja no disponible.

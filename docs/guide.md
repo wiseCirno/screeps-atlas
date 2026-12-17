@@ -1,0 +1,95 @@
+# Screeps PowerToys user guide
+
+[Home](../README.md) · [简体中文](guide.zh-CN.md)
+
+| View | What you can do |
+| --- | --- |
+| Overview | Check credits, CPU Unlocks, Pixels, Access Keys and monthly Expansion and Power ranks. Inspect GCL, GPL, room maps and 24-hour trends across owned and reserved rooms. |
+| Market | Browse order books, charts, technical indicators and sale estimates after input and shipping costs. |
+| Financial statistics | Compare cash flow and estimated production margins, then drill into individual trades. |
+| PvP and room rankings | Find recent conflicts, open replays and explore each player's territory. |
+| Messages | Search for a player, preview Markdown and exchange private messages across shards. |
+| API reference | Search the official API by object, property or method and copy examples. |
+
+<details>
+<summary>Market preview</summary>
+
+![Market showing price history, MACD, order book and sale suggestions](market.png)
+
+</details>
+
+PowerToys starts in English. Choose English, 简体中文, 繁體中文, Français, 한국어, Español, Русский or 日本語 under **Settings**.
+
+## Connect
+
+1. Start the portable executable or run an MSI from the release page. The builds are unsigned.
+2. Use **Get token** to sign in on [the official site](https://screeps.com/a/#!/account/auth-tokens). Create a dedicated restricted token following [Screeps' token documentation](https://docs.screeps.com/auth-tokens.html). Enter only that token in PowerToys.
+3. **Remember me** is on by default. On Windows, a successful sign-in saves the token to the current user's local Windows Credential Manager. The app remembers the account ID and name with the credential and verifies the account before the first online read. Older saved credentials need one online check to upgrade. Uncheck the box on shared computers.
+4. PowerToys starts on the first shard with an owned room. Choose a different shard under Settings → General → Workspace, or return to Automatic. PowerToys finds reserved rooms from the shard map automatically. Turning off **Remember me** deletes the credential and keeps this session active. **Sign out** clears both the session and the credential. Closing the window keeps a remembered login. If the server is unavailable, retry or forget the saved login.
+
+The Rust gateway sends the token only to https://screeps.com over HTTPS and rejects redirects. Session-only tokens stay in memory until disconnect or exit. The dashboards use read access, including a POST for map statistics. Sending a private message is the only account write, and only occurs when you explicitly send one. PowerToys never uploads game code or places market orders. Settings are local. The automatic dashboard cache includes the displayed transactions. Separate archives for transactions and quotes are optional. Both are stored locally without additional encryption. Disable them and save before sharing a machine. Signing out does not revoke a token or delete saved preferences. Revoke tokens on Screeps.
+
+## Desktop
+
+Click your avatar in the lower left for **Personalization**, **Settings** or **Sign out**. Search Settings by category or by an option such as “font”. General contains the language, workspace, market colors and tray behavior. Messages & notifications controls alerts and the send key. Local history controls snapshot and archive retention.
+
+Messages and API reference each use the sidebar for their own search and navigation. Use **Back to app** to return to the previous dashboard. Opening Settings with Ctrl+, from a conversation or API entry preserves your draft or reading position when you return.
+
+Select a system, light or dark appearance. All presets use the system UI font by default. On Windows, open the font picker to scroll through installed font families, search by localized or English name and press Enter to apply. The catalog stays on the device. DM Sans is also bundled. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1 through Ctrl+7 for the seven sidebar views. Ctrl+, opens Settings.
+
+**Close to system tray** is off by default. Turn it on in Settings → General to hide the window on close. Click the tray icon to restore the window or right-click and choose **Quit** to end the session.
+
+**New message notifications** are on by default. The native process checks every 30 seconds while signed in, including in the tray. The first check sets a baseline. In **Settings → Messages & notifications**, choose whether new unread messages show the sender, a short text preview, both or neither. Both details are hidden by default. Windows may retain previews in the notification center or show them on the lock screen. **Test notification** uses a local sample. Use the MSI installer for Windows notifications.
+
+### Search the API
+
+Open **API reference** with Ctrl+7. Press Ctrl+K, type a name such as `Creep.moveTo`, then press Enter. The left pane lists objects and matching members. Follow cross-references in the reading pane, read highlighted examples, copy the original code, go back or open the exact section on [Screeps Docs](https://docs.screeps.com/api/). The reference keeps the original English content. It downloads from the official site on first use, including in demo mode, without a token. PowerToys caches it locally and refreshes on opening after 24 hours or when requested. Offline reads use the last successful copy. The reader excludes scripts, embedded media and off-site links. Select an object to expand or collapse it. Properties and methods are listed separately. Colors mark each level of a name such as `Game.market.getOrderById()`.
+
+The first sync displays skeletons for each dashboard. Background refreshes keep the previous snapshot visible with a thin progress animation on the cards. Turn off interface animations in Appearance or use reduced motion in your OS.
+
+The desktop shell adapts the [tauri-ui](https://github.com/agmmnn/tauri-ui) external link guard and uses the shadcn/ui registry components, Radix primitives and tw-animate-css. See [third-party notices](../THIRD_PARTY_NOTICES.txt).
+
+### Messages and updates
+
+**Messages** uses one inbox across shards. Open a thread or enter an exact player name to start one. The page refreshes every 30 seconds while visible. Use Ctrl+Enter to send (change to Enter in Settings → Messages & notifications) and Shift+Enter for a new line. Preview Markdown before sending. Room and replay links open in your browser. Other URLs are shown as text. Remote images and embedded HTML are disabled. Long messages over 16,000 characters display as plain text.
+
+Threads, drafts and local read indicators live only in the current session. PowerToys does not send read receipts or automatically retry failed sends. If delivery is uncertain, refresh before trying again. The demo never sends real messages.
+
+**Settings → About** links to GitHub Releases. While the app runs it checks for a stable release every 24 hours by default. Choose 1, 6 or 12 hours, 1 or 7 days, or manual checks only. Click the version beside the logo to download an update. The check sends no Screeps token and installs nothing.
+
+### Endpoint access
+
+| Page | Screeps endpoints |
+| --- | --- |
+| Connection | `auth/me`, `game/shards/info` |
+| Monthly ranks (optional) | GET `leaderboard/seasons`, `leaderboard/find` for World and Power |
+| Overview | `game/world-size`, `game/map-stats`, `user/overview`, `game/room-objects`, `game/room-overview`, `game/room-terrain`, `game/time` |
+| PvP rankings and room rankings | `game/world-size`, `game/map-stats`, optionally `experimental/pvp` for replay ticks |
+| Market | `game/market/orders-index`, `game/market/orders`, `game/market/stats`, `game/world-size` |
+| Financial statistics | `user/money-history`, `game/world-size`, `game/market/stats` |
+| Messages (optional) | GET `user/messages/index`, `user/messages/list`, `user/find`. Allow POST `user/messages/send` only for sending. |
+
+With Remember me enabled, the app keeps the latest dashboard snapshots in local WebView storage per account and shard. This includes room data, market books and financial rows. PowerToys does not encrypt these snapshots. Set the lifetime under Settings and save. Visible pages refresh on expiry (one hour by default) or on demand. Failed reads leave the last snapshot available. A missing page or modified data scope requires a first fetch. The market queue can continue to fill gaps while you use other pages. Server limits still apply.
+
+Choose Session only for snapshots, turn off Remember me or disconnect to clear the account's dashboard snapshots. Ledger and market archives have independent retention settings and both default to 30 days.
+
+## Reading the views
+
+The balance at the top of Overview and Financial statistics is an account snapshot in Cr across all shards. Changing the reporting period does not change it. The ranks refer to the latest season returned by the server. A dash indicates an unavailable ranking. Refresh either page to request a new balance.
+
+- **Overview** uses the game's 24h view with eight three-hour buckets. The last bucket is partial, so the actual span is 21–24 hours. Time labels follow the device. Energy use covers building, repairs, spawning and upgrading. Counts are room totals, including the activity of other players where applicable. On shards with owned rooms, overview and both rankings share one map scan. The overview verifies each controller against your account. It shows global GPL progress, room-level Power processing, warehouse and terminal stock, and Power waiting in power spawns. Only currently owned and reserved rooms count. A warning appears when discovery fails. The totals exclude expired reservations and unreserved mining areas.
+- **PvP rankings** groups damage by room or player, excluding known NPCs. Select **By player** for shard-wide totals across all rooms, including each player’s individual contribution in shared fights. Select a player to inspect their rooms. Replay times belong to the room. Contributor totals do not establish opposing sides or winners. Click a room for live play or its timestamp for the exact reported tick. The default browser needs a signed-in game session and the replay must be available.
+- **Room rankings** count owned rooms with shared ranks for ties. Reservations are displayed separately. Select a player to see their territory. Your PvP card counts only your own damage, while the personal filter also includes battles in your rooms and reservations.
+- **Market** loads the shard catalog, then fetches books and daily statistics in the background. The queue prioritizes missing entries, respects server budgets and can be paused. Visit Market once and leave PowerToys running. Changing pages is optional. On large shards, a complete pass can span multiple quota windows. Remembered snapshots let the next session resume from the last successful reads.
+- **Charts** rotate automatically every eight seconds. Moving the pointer over the chart pauses rotation until you leave. The selected item stays centered as the ticker slides. A progress track surrounds the pause control. The table compares the latest 15 available daily average prices. Weekly candles group those averages by UTC week. Daily candles and the intraday line use locally sampled best bid/ask midpoints. These series have no trade volume. One sample produces a flat bar. Snapshot-only mode caches up to 180 days of daily data and 2,304 midpoint samples from the last 90 days per resource. An explicit archive follows its own lifetime. Use the paging buttons to review older chart history. Prices and indicators can be sparse until more samples arrive. Hover over either plot to read the price, click to pin a point or use the arrow keys. Escape clears the selection.
+- **Sale suggestions** compare available bids against indexed material costs and estimated freight for up to 1,000 units from a home terminal. The book time shows when PowerToys read the bid. Check current orders and your reserves before selling. Estimates omit cooldowns and processing overhead. PowerToys places no orders.
+- **Settings** shows both red and green arrows for each price convention. Resource symbols are drawn locally. The sidebar and rankings render player badges from profile or map data when available.
+- **Room maps** use the same coordinates for the preview and expanded view. Click a tile to inspect its contents. Structures are drawn full and units are hidden. Click the room name for live play.
+- **Financial statistics** filters statement entries to the selected shard. Account-wide entries without a shard are excluded. Up to four account-wide pages are read per sync. The 30-day view fills progressively with seven extra days for costing. A partial history can distort averages. The local ledger resumes across launches unless set to Snapshot only. The selected day reflects sales less purchases. The chart and financial figures follow the market color preference. The top three rank by net proceeds, gross sales or units sold. Select a resource to filter the full sortable statement.
+- **Estimates** use seven-day purchase averages including inbound freight where available and otherwise market averages. Recipe expansion includes production energy. Standard terminal freight is estimated for the dealer only. Energy and other historical quotes may look back six days. Missing cost inputs exclude a resource from net ranking. Raw proceeds deduct freight only. Craft margins omit labor, internal transfers, power and terminal modifiers. Cash flow and craft margin overlap.
+
+### Local history
+
+In Settings, set ledger and market retention independently for the selected account and shard. Both default to 30 days. Choose Snapshot only, 30 days, 90 days, 365 days or Forever. The previous 37-day setting migrates to 30 days. Other saved choices remain unchanged. The ledger retains transactions and prices used in cost estimates. It keeps purchase costs for up to seven additional days to price sales at the start of the period. The market archive retains daily averages, local samples and the latest order book. Forever keeps available history without an age or sample-count cutoff. It cannot recover samples that were never collected or records no longer provided by the server.
+
+Archives remain in local WebView storage after sign-out or snapshot removal. Saving a shorter lifetime trims older entries. Saving Snapshot only removes that archive. Device storage limits and local data loss still apply.

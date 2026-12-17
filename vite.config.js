@@ -9,6 +9,6 @@ export default defineConfig({
   server:{host:'127.0.0.1',port:31743,strictPort:true},
   build:{
     outDir:'../web-dist',emptyOutDir:true,target:'es2022',
-    rollupOptions:{output:{manualChunks:{react:['react','react-dom','react-dom/client']}}}
+    rollupOptions:{output:{manualChunks:{react:['react','react-dom','react-dom/client'],icons:['lucide-react']}}}
   }
 })

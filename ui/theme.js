@@ -3,7 +3,7 @@ export const palettes={
     dark:{accent:'#CA7554',bg:'#1E1D1B',fg:'#E8E4DC',font:'system-ui'},
     light:{accent:'#CA7554',bg:'#F8F6F1',fg:'#38342E',font:'system-ui'}
   },
-  Atlas:{
+  Mint:{
     dark:{accent:'#5DE6BF',bg:'#0C1013',fg:'#ECF2F4',font:'system-ui'},
     light:{accent:'#12866B',bg:'#F4F9F8',fg:'#192E29',font:'system-ui'}
   },

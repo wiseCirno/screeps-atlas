@@ -1,13 +1,13 @@
 import {addBadge} from './badge.js'
 import {point,world,nearest,unit} from './world.js'
-import {myActivity} from './data.js'
+import {involvedRooms} from './data.js'
 import {$,put,num,stamp,links} from './common.js'
 import {t} from './i18n.js'
 export function mount(shard){
 const {link,room}=links(shard)
 const colors=['#653327','#89402e','#bd5130','#ec7138','#ffb45d']
 const size=12
-let data,results=[],page=0,focus,spots,lookup,mode='all',personal
+let data,results=[],page=0,focus,spots,lookup,mode='all',involved
 function replay(parent,r,detail=false){
  if(!Number.isSafeInteger(r.last)||r.last<=0){
    if(!detail)parent.textContent='—'
@@ -31,7 +31,7 @@ function drawMap(){
    ctx.fillRect(x*unit-b,y*unit-b,unit+2*b,unit+2*b)
  }
  ctx.strokeStyle='#65f2d4';ctx.lineWidth=2
- for(const r of personal.involved){
+ for(const r of involved){
    if(!lookup.has(point(r.room,data).join(',')))continue
    const [x,y]=point(r.room,data)
    ctx.strokeRect(x*unit-4,y*unit-4,unit+8,unit+8)
@@ -101,14 +101,14 @@ function rows(){
 }
 function filter(){
  const q=$('search').value.trim().toLowerCase()
- results=(mode==='mine'?personal.involved:data.rows).filter(r=>(mode!=='multiple'||r.parts.length>1)&&
+ results=(mode==='mine'?involved:data.rows).filter(r=>(mode!=='multiple'||r.parts.length>1)&&
    (r.room.toLowerCase().includes(q)||r.parts.some(p=>p.name.toLowerCase().includes(q))))
  page=Math.min(page,Math.max(0,Math.ceil(results.length/size)-1))
  drawMap();rows()
 }
 function render(s){
  data=s
- personal=myActivity(s.rows)
+ involved=involvedRooms(s.rows)
  $('dimensions').textContent=s.width+' × '+s.height
  $('scanned').textContent=t('scanned')+' '+num(s.scanned)
  const root=$('battleTotals')

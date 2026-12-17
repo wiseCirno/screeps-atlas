@@ -46,8 +46,24 @@
 .syntax-constant,.syntax-number{color:var(--buy)}
 .syntax-punctuation{color:color-mix(in srgb,var(--fg) 80%,var(--bg))}
 .codeExample button{position:absolute;right:12px;top:7px;font-size:12px}
-.docGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px;margin-top:18px}
-.docGrid button{padding:8px 11px;background:var(--bg);border-radius:7px;text-align:left;font:12px var(--mono)}
+.docGroup svg{transition:transform .17s ease}
+.docGroup[aria-expanded=true] svg{transform:rotate(90deg)}
+.docChildren{overflow:hidden}
+.docChildren[data-state=open]{animation:expandGroup .2s cubic-bezier(.2,.8,.25,1)}
+.docChildren[data-state=closed]{animation:collapseGroup .16s ease-in}
+@keyframes expandGroup{from{height:0}to{height:var(--radix-collapsible-content-height)}}
+@keyframes collapseGroup{from{height:var(--radix-collapsible-content-height)}to{height:0}}
+.memberSection h3{display:flex;align-items:center;color:var(--fg);gap:9px}
+.memberSection h3 small{font:12px var(--mono);color:var(--muted)}
+.docChildren .memberSection h3{font-size:12px;color:var(--muted);padding:10px 10px 4px 26px}
+.docArticle .memberSection h3{font-weight:600;font-size:15px;margin:24px 0 8px}
+.docArticle .docGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,36ch),1fr));gap:5px 13px;font:13px var(--mono)}
+.docArticle .docGrid button{padding:9px 10px;border-radius:7px;text-align:left;background:var(--chrome);transition:background-color .12s}
+.docArticle .docGrid button:hover{background:var(--hover)}
+.apiName .level0{color:var(--blue)}
+.apiName .level1{color:var(--violet)}
+.apiName .level2{color:var(--mint)}
+.apiName .dot{color:var(--muted)}
 .syncDocs svg{animation:spin 1s linear infinite}
 @media(max-width:1080px){
  .docFilter kbd{display:none}

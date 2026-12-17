@@ -1,11 +1,12 @@
+import {useUpdates} from './use-updates.js'
 import {Logotype} from './components/logotype.jsx'
 import appIcon from '../src-tauri/icons/128x128.png'
 import {AccountMenu} from './components/account-menu.jsx'
 import {initialView,navigate,pages,shortcut} from './navigation.js'
-import {lazy,Suspense,memo,useReducer,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {lazy,startTransition,Suspense,memo,useReducer,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Sun,Moon,Monitor,PanelLeft,Globe2,
-  Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
+  Download,Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
   BookOpen,MessageSquareText,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
@@ -33,17 +34,21 @@ const motion='animate-in fade-in slide-in-from-bottom-1 duration-200'
 const preset=()=>{
   try{
     const p=JSON.parse(stored('style2'))
+    if(p?.palette==='Atlas')p.palette='Mint'
     if(p?.palette==='Codex')p.palette='Default'
     if(p&&modes.includes(p.mode)&&Object.hasOwn(palettes,p.palette))return p
   }catch{}
   return {...defaults,mode:modes.includes(stored('theme'))?stored('theme'):'system',
     scale:Number(stored('scale')||100),custom:stored('font')?{dark:{font:stored('font')},light:{font:stored('font')}}:{}}
 }
-function Frame({lang,setLang,theme,setTheme,account,collapse,toggle,disabled}){
+function Frame({lang,setLang,theme,setTheme,account,collapse,toggle,disabled,release}){
   const Icon=modeIcon[theme.mode]
   function cycle(){setTheme({...theme,mode:modes[(modes.indexOf(theme.mode)+1)%3]})}
   return <div className="frame" data-tauri-drag-region>
-    <div className="brand" data-tauri-drag-region><Logotype/><span>Atlas</span></div>
+    <div className="brand" data-tauri-drag-region><Logotype/></div>
+    {release&&<a className="updatePill" href={release.url} target="_blank" rel="noreferrer" aria-label={t('newVersion')+' v'+release.version}>
+      <Download size={13}/>v{release.version}
+    </a>}
     {account&&toggle&&<IconButton icon={PanelLeft} aria-pressed={collapse} label={t('collapse')} onClick={toggle}/>}
     <div className="grip" data-tauri-drag-region/>
     {!account&&<Picker name={t('language')} disabled={disabled} value={lang} items={languages} onChange={setLang} icon={Globe2} cls="language"/>}
@@ -74,7 +79,7 @@ const Field=memo(function Field(){
     </g>)
   }
   return <div className="land" aria-hidden="true">
-    <div className="survey"><Orbit size={15}/> ATLAS　/　WORLD</div>
+    <div className="survey"><Orbit size={15}/> POWERTOYS　/　WORLD</div>
     <svg viewBox="0 0 720 700" className="terrainArt">
       <g className="orbits">{[150,250,350].map(n=><ellipse key={n} cx="360" cy="380" rx={n} ry={n*.5}/>)}
         <path d="M12 202 708 550M12 550 708 202"/></g>
@@ -99,7 +104,7 @@ function Connect({begin,wait,error,previous,onRestore,onForget}){
   return <div className="connectPane">
     <Field/>
     <div className="authPanel"><form className={'gate '+motion} onSubmit={submit}>
-      <img className="markTile" src={appIcon} alt="Screeps Atlas"/>
+      <img className="markTile" src={appIcon} alt="Screeps PowerToys"/>
       <h1>{t('tag')}</h1><p>{t('guide')}</p>
       <div className="tokenLine">
         <Label htmlFor="token">{t('token')}</Label>
@@ -130,19 +135,27 @@ function Side({user,badge,page,go,small,onLogout}){
     <AccountMenu user={user} badge={badge} go={go} onLogout={onLogout}/>
   </aside>
 }
-function Atlas(){
+function PowerToys(){
   const [lang,languageChange]=useState(Object.hasOwn(languages,stored('language'))?stored('language'):'en')
   const [theme,changeTheme]=useState(preset)
   const [dark,setDark]=useState(system.matches)
   const [user,setUser]=useState(null),[remembered,updateRemember]=useState(false)
   const [badge,showBadge]=useState(null)
   const [shards,setShards]=useState(shardsDefault),[shard,setShard]=useState('shard0')
-  const [{page,tool,settings},go]=useReducer(navigate,initialView)
+  const [{page,tool,settings},dispatch]=useReducer(navigate,initialView)
+  const [returning,setReturning]=useState(false)
+  const updates=useUpdates(!!desktop)
+  function go(to){
+    // Keep the current page visible until a lazy tool (including its CSS) is ready.
+    const apply=()=>{setReturning(to==='back');dispatch(to)}
+    if(to==='chat'||to==='docs')startTransition(apply)
+    else apply()
+  }
   const secondary=!!(tool||settings)
   const [small,minimize]=useState(stored('small')==='1')
   const [busy,waiting]=useState(desktop?'restore':false),[error,fail]=useState(''),[previous,retry]=useState(false)
   const [failedURL,linkError]=useState('')
-  const [options,setOptions]=useState(()=>({tray:stored('tray')==='on',notify:stored('notify')!=='off'}))
+  const [options,setOptions]=useState(()=>({tray:stored('tray')==='on',notify:stored('notify')!=='off',showSender:stored('showSender')==='on',showPreview:stored('showPreview')==='on'}))
   const [trayError,setTrayError]=useState(false)
   function changeOption(key,value){
     save(key,value?'on':'off')
@@ -166,20 +179,27 @@ function Atlas(){
     if(!desktop)return
     let live=true
     request('desktop_options',{minimize:options.tray,session:options.notify?(user?.session??null):null,
-      open:t('openAtlas'),quit:t('quit'),alert:t('messageAlert')}).then(()=>{
+      showSender:options.showSender,showPreview:options.showPreview,
+      open:t('openApp'),quit:t('quit'),alert:t('messageAlert')}).then(()=>{
       if(live)setTrayError(false)
     },()=>{if(live)setTrayError(true)})
     return ()=>{live=false}
   },[user,lang,options])
   useEffect(()=>{
+    function pointer(){delete document.documentElement.dataset.keyboard}
     function onShortcut(e){
+      if(e.key==='Tab'||e.key.startsWith('Arrow'))document.documentElement.dataset.keyboard='true'
       if(!user||!e.ctrlKey||e.altKey||e.metaKey)return
       if(document.querySelector('[role="dialog"][aria-modal=true], [role="menu"], [role="listbox"]'))return
       const next=shortcut(e.key)
       if(next){e.preventDefault();go(next)}
     }
     window.addEventListener('keydown',onShortcut)
-    return ()=>window.removeEventListener('keydown',onShortcut)
+    window.addEventListener('pointerdown',pointer,true)
+    return ()=>{
+      window.removeEventListener('keydown',onShortcut)
+      window.removeEventListener('pointerdown',pointer,true)
+    }
   },[user])
   async function begin({demo,token,remember,restore=false}){
     fail('');waiting(restore?'restore':'login')
@@ -211,10 +231,10 @@ function Atlas(){
   const onFailure=useCallback(url=>linkError(url),[])
   return <>
     <ExternalLinkGuard onFailure={onFailure}/>
-    <Frame lang={lang} setLang={langChanged} theme={theme} setTheme={changeTheme} account={user} collapse={small} toggle={secondary?null:toggle} disabled={!!busy}/>
+    <Frame release={updates.release} lang={lang} setLang={langChanged} theme={theme} setTheme={changeTheme} account={user} collapse={small} toggle={secondary?null:toggle} disabled={!!busy}/>
     {failedURL&&<div className="linkError" role="alert"><AlertCircle size={16}/><span>{t('browser')}<br/><code>{failedURL}</code></span><IconButton icon={X} label={t('close')} onClick={()=>linkError('')}/></div>}
     {!user?<Connect begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/>:
-    <div className="deck">
+    <Suspense fallback={null}><div className="deck" data-return={returning||undefined}>
       <div className="shell dashboard" inert={secondary}>
         <Side user={user} badge={badge} page={page} go={go} small={small} onLogout={forget}/>
         <main ref={surface} className="surface" data-ui-scroll-container="">
@@ -223,18 +243,16 @@ function Atlas(){
           </div>
         </main>
       </div>
-      {tool&&<Suspense fallback={<LoaderCircle className="animate-spin"/>}>
-        {tool==='docs'?<Reference paused={!!settings} onBack={()=>go('back')}/>:
-          <Chat account={user} shard={shard} paused={!!settings} onBack={()=>go('back')}/>}
-      </Suspense>}
+      {tool&&(tool==='docs'?<Reference paused={!!settings} onBack={()=>go('back')}/>:
+          <Chat account={user} shard={shard} paused={!!settings} onBack={()=>go('back')}/>)}
       {settings&&<Settings key={shard+settings} initial={settings} onBack={()=>go('back')} badge={badge}
         theme={theme} values={values} change={changeTheme} options={options} changeOption={changeOption}
         trayError={trayError} account={user} shards={shards} setShard={change} shard={shard}
         lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered}
-        setRemembered={setRemember} connecting={!!busy}/>}
-    </div>}
+        updates={updates} setRemembered={setRemember} connecting={!!busy}/>}
+    </div></Suspense>}
   </>
 }
 const root=createRoot(document.getElementById('root'))
-root.render(<Atlas/>)
+root.render(<PowerToys/>)
 if(import.meta.hot)import.meta.hot.dispose(()=>root.unmount())

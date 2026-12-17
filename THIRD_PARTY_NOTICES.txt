@@ -1,4 +1,4 @@
-Screeps Atlas • Desktop interface
+Screeps PowerToys • Desktop interface
 
 create-tauri-ui • https://github.com/agmmnn/tauri-ui
 ExternalLinkGuard adapted from the React template.

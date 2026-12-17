@@ -93,18 +93,31 @@ export function rankOwners(players){
   })
 }
 
+export const involvedRooms=rows=>rows.filter(row=>row.territory||row.parts.some(part=>part.self))
+
+// Scores use contributor damage. The replay tick, when available, belongs to the room.
 export function myActivity(rows){
-  const involved=[],damageByPlayer=new Map()
-  let damage=0
-  for(const row of rows){
-    let hit=false
-    for(const part of row.parts){
-      if(part.name!=='—')damageByPlayer.set(part.name,(damageByPlayer.get(part.name)||0)+part.damage)
-      if(part.self){hit=true;damage+=part.damage}
+  const byPlayer=new Map()
+  for(const {room,parts,last} of rows){
+    for(const part of parts){
+      // Older snapshots lack user IDs. Do not combine unidentified players into one entry.
+      const key=part.id??(part.self?'self':part.name&&part.name!=='—'?'name:'+part.name:null)
+      if(key==null||!Number.isFinite(part.damage)||part.damage<=0)continue
+      if(!byPlayer.has(key))byPlayer.set(key,{key,name:part.name||'—',self:false,damage:0,rooms:[]})
+      const player=byPlayer.get(key)
+      if(part.name&&part.name!=='—')player.name=part.name
+      player.self||=!!part.self
+      player.damage+=part.damage
+      player.rooms.push({room,damage:part.damage,last})
     }
-    if(hit||row.territory)involved.push(row)
   }
-  return {involved,damage,rank:damage?1+[...damageByPlayer.values()].filter(n=>n>damage).length:null}
+  const players=[...byPlayer.values()].sort((a,b)=>b.damage-a.damage||a.name.localeCompare(b.name))
+  for(const [i,player] of players.entries()){
+    player.rank=players[i-1]?.damage===player.damage?players[i-1].rank:i+1
+    player.rooms.sort((a,b)=>b.damage-a.damage||String(a.room).localeCompare(String(b.room)))
+  }
+  const me=players.find(p=>p.self)
+  return {involved:involvedRooms(rows),damage:me?.damage||0,rank:me?.rank??null,players}
 }
 
 export function sharedMap(){

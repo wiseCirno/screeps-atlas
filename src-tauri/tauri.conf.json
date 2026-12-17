@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Screeps Atlas",
+  "productName": "Screeps PowerToys",
   "version": "0.6.0",
   "identifier": "io.github.wisecirno.screepsatlas",
   "build": {
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Screeps Atlas",
+        "title": "Screeps PowerToys",
         "label": "main",
         "width": 1376,
         "height": 894,
@@ -45,6 +45,7 @@
     ],
     "windows": {
       "wix": {
+        "upgradeCode": "3532e09c-b15c-588f-a835-8227485eb0ac",
         "language": [
           "en-US",
           "zh-CN"

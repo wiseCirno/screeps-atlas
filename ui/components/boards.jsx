@@ -8,6 +8,7 @@ import {Popover,PopoverContent,PopoverTrigger} from './ui/popover'
 import {Button} from './ui/button'
 import {Input} from './ui/input'
 import {Quotes} from './quotes.jsx'
+import {PlayerDamage} from './player-damage.jsx'
 import {Territories,Personal} from './territories.jsx'
 import {sampleProfile,sampleRanks} from '../sample.js'
 import {myActivity} from '../data.js'
@@ -128,12 +129,22 @@ function Overview(props){
   </>
 }
 function Conflicts(props){
-  const api=useView(conflicts,props)
+  const [view,setView]=useState('room')
   const personal=useMemo(()=>myActivity(props.snapshot.rows),[props.snapshot])
   return <>
     <Personal badge={props.snapshot.badges?.[props.account.profile.name]||props.account.profile.badge} name={props.account.profile.name} stats={[
       ['damageRank',personal.rank?'#'+num(personal.rank):'—'],['myDamage',num(personal.damage)],['involved',personal.involved.length]
-    ]}/>
+    ]}>
+      <Segment title="conflicts" cls="switch" options={{room:'byRoom',player:'byPlayer'}} value={view} change={setView}/>
+    </Personal>
+    <div hidden={view!=='room'}><RoomDamage {...props}/></div>
+    {view==='player'&&<PlayerDamage players={personal.players} snapshot={props.snapshot} shard={props.shard}/>}
+  </>
+}
+
+function RoomDamage(props){
+  const api=useView(conflicts,props)
+  return <>
     <div className="battleLayout">
       <Card className="record board">
         <Titles title="ranking"><span id="matches"/>

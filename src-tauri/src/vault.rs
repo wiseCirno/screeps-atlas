@@ -116,7 +116,7 @@ fn isolated_windows_round_trip() {
             .as_nanos()
     );
     assert!(load(&key).unwrap().is_none());
-    save(&key, "test-only", "Screeps Atlas").unwrap();
+    save(&key, "test-only", "Screeps PowerToys").unwrap();
     let first = load(&key);
     save(&key, "test-replaced", "player").unwrap();
     let second = load(&key);

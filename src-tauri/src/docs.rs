@@ -25,7 +25,7 @@ async fn download(api: &Gateway) -> Result<String, String> {
         .get(SOURCE)
         .header(
             "User-Agent",
-            concat!("Screeps-Atlas/", env!("CARGO_PKG_VERSION")),
+            concat!("Screeps-PowerToys/", env!("CARGO_PKG_VERSION")),
         )
         .timeout(std::time::Duration::from_secs(55))
         .send()

@@ -2,8 +2,8 @@ use crate::{Gateway, Reply};
 use serde_json::{json, Value};
 use tauri::State;
 
-const PROJECT: &str = "https://github.com/wiseCirno/screeps-atlas";
-const LATEST: &str = "https://api.github.com/repos/wiseCirno/screeps-atlas/releases/latest";
+const PROJECT: &str = "https://github.com/wiseCirno/screeps-powertoys";
+const LATEST: &str = "https://api.github.com/repos/wiseCirno/screeps-powertoys/releases/latest";
 
 fn version(tag: &str) -> Option<[u32; 3]> {
     let mut parts = tag.split('.');
@@ -51,7 +51,7 @@ async fn latest(api: &Gateway) -> Reply {
         .get(LATEST)
         .header(
             "User-Agent",
-            concat!("Screeps-Atlas/", env!("CARGO_PKG_VERSION")),
+            concat!("Screeps-PowerToys/", env!("CARGO_PKG_VERSION")),
         )
         .header("Accept", "application/vnd.github+json")
         .send()

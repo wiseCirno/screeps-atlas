@@ -1,6 +1,6 @@
 // Screeps wordmark geometry from https://screeps.com/a/logotype.svg
 export function Logotype(){
-  return <svg className="wordmark" viewBox="0 0 154 25.5" role="img" aria-label="Screeps">
+  return <svg className="wordmark" viewBox="0 0 323 26" role="img" aria-label="Screeps PowerToys">
     <polygon className="cls-2" points="6.59 13.76 6.58 13.76 2.81 9.99 6.58 6.22 6.59 6.22 6.59 3.41 3.41 6.58 3.41 6.58 0 9.99 5.18 15.17 5.18 15.17 6.59 16.58 6.59 13.76"/>
     <path className="cls-2" d="M15.71,19a26.59,26.59,0,0,1-5.61-.77l.49-1.93s4,1,6.35.62,3.13-1.25,3.23-3c.07-1.26-.35-2.75-4.23-3.12-1.59-.15-3.83-.53-5-2a4,4,0,0,1-.77-3.12c.52-4.11,4.18-4.4,5.75-4.53a20.75,20.75,0,0,1,6.05.63l-.51,1.92A19,19,0,0,0,16,3c-2.35.19-3.67.69-3.94,2.8a2.08,2.08,0,0,0,.35,1.63c.55.69,1.75,1.11,3.67,1.29,2.86.27,6.23,1.4,6,5.2-.22,4.07-3.72,4.67-4.88,4.87A9.37,9.37,0,0,1,15.71,19Z"/>
 		<g className="c">
@@ -15,6 +15,18 @@ export function Logotype(){
     <polygon className="cls-2" points="136.31 13.76 136.31 13.76 140.08 9.99 136.31 6.22 136.31 6.22 136.31 3.41 139.48 6.58 139.48 6.58 142.89 9.99 137.72 15.17 137.72 15.17 136.31 16.58 136.31 13.76"/>
     <g>
     <rect className="cls-2 line" x="143" y="17.02" width="11" height="2"/>
+    </g>
+    {/* Custom single-stroke lettering follows the geometry and baseline of the wordmark. */}
+    <g transform="translate(163 0)" fill="none" strokeWidth="2" stroke="currentColor">
+      <path d="M1 25V1m0 4a8 8 0 1 1 0 10"/>
+      <circle cx="28" cy="10" r="8"/>
+      <path d="m39 1 5 17h1l5-12 5 12h1l5-17"/>
+      <path d="M77 15.7a8 8 0 1 1 0-11.4L71 10M83 19V1m0 4q4-5 10-2"/>
+      <path d="M100 0v12q0 6 7 6M95 5h12"/>
+      <circle cx="118" cy="10" r="8"/>
+      <path d="m129 1 7.5 16M144 1l-9 20q-1.6 4-6 3"/>
+      <path d="M158 2.8C154 1.5 147 1.5 147 6c0 5 11 2.6 11 8 0 4-6 5-12 3"/>
+      <circle className="cls-2" cx="118" cy="10" r="1.7" stroke="none"/>
     </g>
   </svg>
 }

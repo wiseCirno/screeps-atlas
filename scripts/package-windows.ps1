@@ -2,12 +2,12 @@ $ErrorActionPreference = 'Stop'
 $version = (Get-Content -LiteralPath "$PSScriptRoot/../package.json" -Raw | ConvertFrom-Json).version
 $target = "$PSScriptRoot/../src-tauri/target/release"
 $destination = "$PSScriptRoot/../dist/$version"
-$base = "Screeps-Atlas-$version-x64"
+$base = "Screeps-PowerToys-$version-x64"
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $assets = [ordered]@{
-    "$base.exe" = "$target/screeps-atlas.exe"
-    "$base-en-US.msi" = "$target/bundle/msi/Screeps Atlas_$($version)_x64_en-US.msi"
-    "$base-zh-CN.msi" = "$target/bundle/msi/Screeps Atlas_$($version)_x64_zh-CN.msi"
+    "$base.exe" = "$target/screeps-powertoys.exe"
+    "$base-en-US.msi" = "$target/bundle/msi/Screeps PowerToys_$($version)_x64_en-US.msi"
+    "$base-zh-CN.msi" = "$target/bundle/msi/Screeps PowerToys_$($version)_x64_zh-CN.msi"
 }
 $checksums = foreach ($name in $assets.Keys) {
     $file = Join-Path $destination $name

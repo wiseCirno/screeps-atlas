@@ -14,11 +14,11 @@ if(!update){
     assert.equal(process.env.GITHUB_REF_NAME,'v'+version,'Tag does not match package.json')
 }
 
-// npm version edits the npm manifest and lock. Only touch the Atlas package in Cargo.lock.
+// npm version edits the npm manifest and lock. Only touch the PowerToys package in Cargo.lock.
 const fields=[
   ['src-tauri/tauri.conf.json',/("version":\s*")[^"]+"/],
   ['src-tauri/Cargo.toml',/(^version = ")[^"]+"/m],
-  ['src-tauri/Cargo.lock',/(^name = "screeps-atlas"\r?\nversion = ")[^"]+"/m]
+  ['src-tauri/Cargo.lock',/(^name = "screeps-powertoys"\r?\nversion = ")[^"]+"/m]
 ]
 for(const [file,pattern] of fields){
   const before=read(file)

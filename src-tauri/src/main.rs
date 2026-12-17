@@ -499,6 +499,7 @@ fn main() {
             updates::check_update,
             docs::api_reference,
             desktop::desktop_options,
+            desktop::test_notification,
             visit
         ])
         .run(tauri::generate_context!())
@@ -585,7 +586,7 @@ mod tests {
             let offline = resume(&two).await.unwrap();
             assert_eq!(offline["profile"]["name"], "Sample");
             assert!(!two.session.lock().await.verified);
-            vault::save(&target, "synthetic", "Screeps Atlas").unwrap();
+            vault::save(&target, "synthetic", "Screeps PowerToys").unwrap();
             assert_eq!(resume(&two).await.unwrap_err(), "network");
             let three = fresh();
             let account = resume(&three).await.unwrap();

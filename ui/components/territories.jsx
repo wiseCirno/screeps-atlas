@@ -9,14 +9,15 @@ import {point,mark,world,nearest} from '../world.js'
 import {roomURL,num} from '../common.js'
 import {t} from '../i18n.js'
 
-function Emblem({badge}){
+export function Emblem({badge}){
   const icon=badgeIcon(badge)
   return icon?<img className="playerBadge" alt="" src={icon}/>:null
 }
-export function Personal({name,stats,onLocate,badge}){
+export function Personal({name,stats,onLocate,badge,children}){
   return <Card className="personal">
     <div className="identity"><Emblem badge={badge}/><b>{name}</b><span>{t('you')}</span></div>
     {stats.map(([label,value])=><div key={label}><span>{t(label)}</span><strong>{value}</strong></div>)}
+    {children}
     {onLocate&&<Button aria-label={t('distribution')} variant="ghost" size="icon-sm" onClick={onLocate}><Crosshair/></Button>}
   </Card>
 }

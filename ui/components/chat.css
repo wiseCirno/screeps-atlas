@@ -39,7 +39,7 @@
 .messageText code,.messageText pre{font:13px/1.6 var(--mono);background:color-mix(in srgb,var(--bg) 65%,transparent);padding:.1em .35em;border-radius:4px}
 .messageText pre{overflow:auto;padding:8px 11px;white-space:pre-wrap}
 .messageText pre code{background:transparent;padding:0}
-.composer{background:var(--bg);border:1px solid var(--line);margin:0 var(--page-pad) 20px;padding:11px 12px 9px;border-radius:12px}
+.composer{background:var(--raised);margin:0 var(--page-pad) 20px;padding:11px 12px 9px;border-radius:12px}
 .composer textarea,.previewMessage{display:block;font:inherit;color:inherit;width:100%;height:clamp(66px,10vh,130px);background:none;padding:1px 3px;resize:none;outline:none}
 .composer textarea,.composer textarea:focus-visible{border:0;outline:none;box-shadow:none;caret-color:var(--accent)}
 .composer textarea::placeholder{color:var(--muted)}

@@ -1,10 +1,6 @@
 use crate::{session_request, Gateway};
 use serde_json::Value;
-use std::{
-    collections::HashMap,
-    sync::atomic::{AtomicU64, Ordering},
-    time::Duration,
-};
+use std::{collections::HashMap, sync::Mutex, time::Duration};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -12,9 +8,78 @@ use tauri::{
 };
 use tauri_plugin_notification::NotificationExt;
 
-const TRAY: &str = "atlas";
+const TRAY: &str = "powertoys";
 #[derive(Default)]
-pub struct Desktop(AtomicU64);
+pub struct Desktop(Mutex<Watch>);
+
+#[derive(Default)]
+struct Watch {
+    session: Option<u64>,
+    generation: u64,
+    preview: Preview,
+}
+
+#[derive(Default, Clone)]
+struct Preview {
+    show_sender: bool,
+    show_preview: bool,
+    alert: String,
+}
+
+fn snippet(text: &str, limit: usize) -> String {
+    let mut chars = text
+        .trim()
+        .chars()
+        .filter(|c| !matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
+        .map(|c| if c.is_control() { ' ' } else { c });
+    let mut result: String = chars.by_ref().take(limit).collect();
+    if chars.next().is_some() {
+        result.push('…');
+    }
+    result
+}
+
+impl Preview {
+    fn format(&self, sender: &str, text: &str) -> (String, String) {
+        let mut title = "Screeps PowerToys".to_string();
+        if self.show_sender && !sender.trim().is_empty() {
+            title.push_str(" · ");
+            title.push_str(&snippet(sender, 48));
+        }
+        let body = if self.show_preview && !text.trim().is_empty() {
+            snippet(text, 140)
+        } else {
+            self.alert.clone()
+        };
+        (title, body)
+    }
+
+    fn show(&self, app: &AppHandle, sender: &str, text: &str) -> Result<(), String> {
+        let (title, body) = self.format(sender, text);
+        app.notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show()
+            .map_err(|_| "toastFailed".into())
+    }
+}
+
+#[tauri::command]
+pub fn test_notification(
+    app: AppHandle,
+    show_sender: bool,
+    show_preview: bool,
+    alert: String,
+    sample: String,
+) -> Result<(), String> {
+    Preview {
+        show_sender,
+        show_preview,
+        alert,
+    }
+    .show(&app, "Sandbox", &sample)
+}
 
 fn restore(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -47,6 +112,32 @@ fn tray_lifecycle() {
     assert_eq!(app.run_return(|_, _| {}), 0);
 }
 
+#[cfg(windows)]
+#[test]
+#[ignore = "shows one local Windows test notification"]
+fn sample_toast() {
+    let mut context = tauri::generate_context!();
+    context.config_mut().app.windows.clear();
+    let app = tauri::Builder::default()
+        .any_thread()
+        .plugin(tauri_plugin_notification::init())
+        .setup(|app| {
+            test_notification(
+                app.handle().clone(),
+                true,
+                true,
+                "New message".into(),
+                "Screeps PowerToys · Local notification test".into(),
+            )
+            .expect("Windows notification request failed");
+            app.handle().exit(0);
+            Ok(())
+        })
+        .build(context)
+        .unwrap();
+    assert_eq!(app.run_return(|_, _| {}), 0);
+}
+
 pub fn close(window: &tauri::Window, event: &WindowEvent) {
     if let WindowEvent::CloseRequested { api, .. } = event {
         if window.label() == "main"
@@ -70,7 +161,7 @@ fn tray(app: &AppHandle, enabled: bool, open: &str, quit: &str) -> tauri::Result
         return icon.set_menu(Some(menu));
     }
     let mut builder = TrayIconBuilder::with_id(TRAY)
-        .tooltip("Screeps Atlas")
+        .tooltip("Screeps PowerToys")
         .menu(&menu)
         .show_menu_on_left_click(false);
     if let Some(icon) = app.default_window_icon() {
@@ -105,11 +196,11 @@ struct Inbox {
     latest: HashMap<String, String>,
 }
 impl Inbox {
-    fn changed(&mut self, data: &Value) -> bool {
+    fn changed<'a>(&mut self, data: &'a Value) -> Vec<(&'a str, &'a str)> {
         let Some(rows) = data["messages"].as_array() else {
-            return false;
+            return Vec::new();
         };
-        let mut changed = false;
+        let mut changed = Vec::new();
         for row in rows {
             let msg = &row["message"];
             let Some(peer) = msg["respondent"].as_str().or(row["_id"].as_str()) else {
@@ -127,7 +218,10 @@ impl Inbox {
                 continue;
             }
             self.latest.insert(peer.to_owned(), id.to_owned());
-            changed |= self.started && msg["type"] == "in" && msg["unread"] == true;
+            if self.started && msg["type"] == "in" && msg["unread"] == true {
+                let sender = data["users"][peer]["username"].as_str().unwrap_or_default();
+                changed.push((sender, msg["text"].as_str().unwrap_or_default()));
+            }
         }
         self.started = true;
         changed
@@ -142,29 +236,45 @@ pub fn desktop_options(
     open: String,
     quit: String,
     alert: String,
+    show_sender: bool,
+    show_preview: bool,
 ) -> Result<(), String> {
-    let seq = app.state::<Desktop>().0.fetch_add(1, Ordering::SeqCst) + 1;
-    tray(&app, minimize, &open, &quit).map_err(|_| "trayError".to_string())?;
+    // Changes to language and preview options must not reset the unread baseline.
+    let tray_result = tray(&app, minimize, &open, &quit).map_err(|_| "trayError".to_string());
+    let seq = {
+        let desktop = app.state::<Desktop>();
+        let mut watch = desktop.0.lock().unwrap();
+        watch.preview = Preview {
+            show_sender,
+            show_preview,
+            alert,
+        };
+        if watch.session == session {
+            return tray_result;
+        }
+        watch.session = session;
+        watch.generation += 1;
+        watch.generation
+    };
     if let Some(session) = session {
         tauri::async_runtime::spawn(async move {
-            let current = || app.state::<Desktop>().0.load(Ordering::SeqCst) == seq;
+            let desktop = app.state::<Desktop>();
             let mut inbox = Inbox::default();
-            while current() {
+            while desktop.0.lock().unwrap().generation == seq {
                 let api = app.state::<Gateway>();
                 let response =
                     session_request(&api, session, "user/messages/index", None, false).await;
-                if !current() {
-                    break;
-                }
+                let preview = {
+                    let watch = desktop.0.lock().unwrap();
+                    if watch.generation != seq {
+                        break;
+                    }
+                    watch.preview.clone()
+                };
                 match response {
                     Ok(data) => {
-                        if inbox.changed(&data) && current() {
-                            let _ = app
-                                .notification()
-                                .builder()
-                                .title("Screeps Atlas")
-                                .body(alert.clone())
-                                .show();
+                        for (sender, text) in inbox.changed(&data) {
+                            let _ = preview.show(&app, sender, text);
                         }
                     }
                     Err(e) if e == "denied" => break,
@@ -174,7 +284,7 @@ pub fn desktop_options(
             }
         });
     }
-    Ok(())
+    tray_result
 }
 
 #[cfg(test)]
@@ -184,14 +294,45 @@ mod tests {
     #[test]
     fn notify_after_baseline_and_only_once() {
         let mut inbox = Inbox::default();
-        let row = |id: &str, peer: &str, ty: &str, unread: bool| json!({"messages":[{"_id":peer,"message":{"_id":id,"type":ty,"unread":unread}}]});
-        assert!(!inbox.changed(&json!({})));
-        assert!(!inbox.changed(&row("01", "A", "in", true)));
-        assert!(!inbox.changed(&row("02", "A", "out", true)));
-        assert!(!inbox.changed(&row("03", "A", "in", false)));
-        assert!(inbox.changed(&row("04", "A", "in", true)));
-        assert!(!inbox.changed(&row("04", "A", "in", true)));
-        assert!(!inbox.changed(&row("01", "A", "in", true)));
-        assert!(inbox.changed(&row("05", "B", "in", true)));
+        let row = |id: &str, peer: &str, ty: &str, unread: bool| json!({"users":{"A":{"username":"Pilot"}},"messages":[{"_id":peer,"message":{"_id":id,"text":"hello","type":ty,"unread":unread}}]});
+        assert!(inbox.changed(&json!({})).is_empty());
+        assert!(inbox.changed(&row("01", "A", "in", true)).is_empty());
+        assert!(inbox.changed(&row("02", "A", "out", true)).is_empty());
+        assert!(inbox.changed(&row("03", "A", "in", false)).is_empty());
+        assert_eq!(
+            inbox.changed(&row("04", "A", "in", true)),
+            vec![("Pilot", "hello")]
+        );
+        assert!(inbox.changed(&row("04", "A", "in", true)).is_empty());
+        assert!(inbox.changed(&row("01", "A", "in", true)).is_empty());
+        assert_eq!(
+            inbox.changed(&row("05", "B", "in", true)),
+            vec![("", "hello")]
+        );
+    }
+
+    #[test]
+    fn independent_notification_privacy_and_limits() {
+        for show_sender in [false, true] {
+            for show_preview in [false, true] {
+                let preview = Preview {
+                    show_sender,
+                    show_preview,
+                    alert: "generic".into(),
+                };
+                let (title, body) = preview.format("Pilot", "hello\nworld");
+                assert_eq!(title.contains("Pilot"), show_sender);
+                assert_eq!(
+                    body,
+                    if show_preview {
+                        "hello world"
+                    } else {
+                        "generic"
+                    }
+                );
+                assert_eq!(preview.format("", " ").1, "generic");
+            }
+        }
+        assert_eq!(snippet("⚡🌍💻", 2), "⚡🌍…");
     }
 }

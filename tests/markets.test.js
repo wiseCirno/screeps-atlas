@@ -22,6 +22,24 @@ test('personal damage excludes other contributors and includes related rooms onc
   assert.equal(summary.damage,25)
   assert.equal(summary.rank,2)
 })
+test('damage ranking aggregates personal contributions before filtering, with ties and room ticks',()=>{
+  const {players,damage,rank}=myActivity([
+    {room:'W1N1',last:21,parts:[{id:'p1',name:'Pilot',self:true,damage:2},{id:'p2',name:'Friend',damage:8}]},
+    {room:'E3S3',last:40,parts:[{id:'p1',name:'Pilot',self:true,damage:6},{id:'other',name:'—',damage:3}]},
+    {room:'E4S4',parts:[{id:'other2',name:'—',damage:2}]}
+  ])
+  assert.equal(rank,1)
+  assert.equal(damage,8)
+  assert.deepEqual(players.map(p=>[p.rank,p.damage]),[[1,8],[1,8],[3,3],[4,2]])
+  assert.deepEqual(players.find(p=>p.self).rooms,[{room:'E3S3',damage:6,last:40},{room:'W1N1',damage:2,last:21}])
+  assert.deepEqual(myActivity([]).players,[])
+})
+test('legacy room snapshots merge known players and skip unidentified contributors',()=>{
+  const {players}=myActivity(['W1N1','W2N1'].map(room=>({room,parts:[{name:'Pilot',damage:5},{name:'—',damage:50}]})))
+  assert.equal(players.length,1)
+  assert.equal(players[0].damage,10)
+  assert.equal(players[0].rooms.length,2)
+})
 test('quote counts are active orders, not volumes or index counts',()=>{
   const index=catalogue([{_id:'energy',count:888,avgPrice:2},{_id:'pixel'},{_id:'energy',avgPrice:3}])
   assert.deepEqual(index,[{type:'energy',reference:3}])

@@ -26,7 +26,7 @@ export function AccountMenu({user,badge,go,onLogout}){
   return <div className="railBottom">
     <Separator/>
     {error&&<p role="alert">{error}</p>}
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <Button variant="ghost" className="userInfo" disabled={busy} aria-label={user.profile.name+' · '+t('account')}>
           {identity}<ChevronsUpDown className="accountArrow" size={15}/>
