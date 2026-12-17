@@ -1,3 +1,4 @@
+import {prefixResource} from './resources.js'
 import {$,put,num,stamp} from './common.js'
 import {t} from './i18n.js'
 import {localDay,topResources,sortTrades,recipes} from './logic.js'
@@ -88,7 +89,7 @@ export function mount(shard,setDate,setSide){
     el.replaceChildren()
     for(const [i,r] of topResources(current,by).entries()){
       const b=put(el,'button',null,'leader')
-      put(b,'small','0'+(i+1));put(b,'b',r.type)
+      put(b,'small','0'+(i+1));prefixResource(put(b,'b',r.type),r.type)
       put(b,'span',by==='qty'?num(r.qty):num(r[by],2)+' Cr',tint(r[by]))
       b.onclick=()=>select(r.type)
     }
@@ -99,7 +100,7 @@ export function mount(shard,setDate,setSide){
     const list=$('plans');list.replaceChildren()
     for(const job of data.plans||[]){
       const el=put(list,'div',null,'lot')
-      put(el,'span',job.room);put(el,'strong',job.product+' × '+num(job.amount));put(el,'small',job.step)
+      put(el,'span',job.room);prefixResource(put(el,'strong',job.product+' × '+num(job.amount)),job.product);put(el,'small',job.step)
     }
     $('planNote').textContent=t(data.plans===null?'unavailable':list.children.length?'planned':'empty')
   }
@@ -114,7 +115,7 @@ export function mount(shard,setDate,setSide){
     for(const [type,items] of groups){
       const buys=items.filter(r=>r.side==='buy'),sales=items.filter(r=>r.side==='sell')
       const tr=put(body,'tr'),qty=sum(sales,'amount'),net=total(sales,'profit')
-      put(put(tr,'td'),'button',type).onclick=()=>select(type)
+      prefixResource(put(put(tr,'td'),'button',type),type).onclick=()=>select(type)
       for(const n of [sum(buys,'amount'),-sum(buys,'change'),qty,sum(sales,'change')])put(tr,'td',num(n||null,2))
       put(tr,'td',num(total(sales.filter(r=>r.product),'cost'),2));put(tr,'td',num(total(sales,'shipping'),2))
       put(tr,'td',num(net!=null&&qty?net/qty:null,3));put(tr,'td',sign(net),tint(net))
@@ -134,7 +135,7 @@ export function mount(shard,setDate,setSide){
       const row=put(body,'tr')
       put(put(row,'td',stamp(r.at)),'span','T '+r.tick,'note')
       put(put(row,'td'),'span',t(r.side),'tag '+r.side)
-      put(row,'td',r.type);put(put(row,'td',r.home||'—'),'span',r.other||'','note')
+      prefixResource(put(row,'td',r.type),r.type);put(put(row,'td',r.home||'—'),'span',r.other||'','note')
       put(row,'td',num(r.amount||null));put(row,'td',num(r.price||null,3))
       put(row,'td',sign(r.change),tint(r.change));put(row,'td',num(r.fee));put(row,'td',num(r.shipping,2))
       put(row,'td',sign(r.profit),tint(r.profit))

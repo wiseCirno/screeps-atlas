@@ -129,7 +129,7 @@ function Conflicts(props){
   const api=useView(conflicts,props)
   const personal=useMemo(()=>myActivity(props.snapshot.rows),[props.snapshot])
   return <>
-    <Personal name={props.account.profile.name} stats={[
+    <Personal badge={props.snapshot.badges?.[props.account.profile.name]||props.account.profile.badge} name={props.account.profile.name} stats={[
       ['damageRank',personal.rank?'#'+num(personal.rank):'—'],['myDamage',num(personal.damage)],['involved',personal.involved.length]
     ]}/>
     <div className="battleLayout">
@@ -205,7 +205,7 @@ function Market(props){
 }
 const views={overview:Overview,market:Market,conflicts:Conflicts,quotes:Quotes,territories:Territories}
 
-export function Board({account,page,shard}){
+export function Board({account,page,shard,showBadge}){
   const controller=useRef(null)
   const [{snapshot,homes,busy,progress,error,plans},setStatus]=useState({busy:true})
   const [scope,select]=useState('all')
@@ -214,6 +214,10 @@ export function Board({account,page,shard}){
     controller.current=active
     return ()=>active.destroy()
   },[account,shard,page])
+  useLayoutEffect(()=>{
+    const badge=snapshot?.account?.badge||snapshot?.badges?.[account.profile.name]
+    if(badge)showBadge(badge)
+  },[snapshot,account,showBadge])
   const Page=views[page]
   const rooms=page==='overview'?snapshot?.rooms:null
   const room=rooms?.some(r=>r.name===scope)?scope:''
@@ -224,7 +228,7 @@ export function Board({account,page,shard}){
   return <div className={'workspace '+page} data-refreshing={busy&&!!snapshot}>
     <div className="intro"><h1>{t(page)}</h1>
       <div className="toolbar">
-        <span id="status" role="status">{busy?t('loading')+'… '+(progress||''):
+        <small className="activeShard">{shard}</small><span id="status" role="status">{busy?t('loading')+'… '+(progress||''):
           snapshot?(snapshot.tick?'T '+num(snapshot.tick)+'  ·  ':'')+stamp(snapshot.at,true):''}</span>
         {options&&<Picker cls="roomsPicker" name={t('room')} value={room||'all'} items={options} onChange={select}/>}
         {(page==='overview'||page==='conflicts')&&<span className="period"><Clock3 size={15}/>{t('lastDay')}</span>}

@@ -1,13 +1,15 @@
+import {Resource} from './resource.jsx'
+import {PricePanel} from './price-panel.jsx'
+import {Play,Pause,ChevronLeft,ChevronRight,ChartNoAxesCombined,TrendingUp} from 'lucide-react'
 import {useEffect,useState} from 'react'
-import {ChartNoAxesCombined,TrendingUp} from 'lucide-react'
 import {Card} from './ui/card'
 import {Button} from './ui/button'
 import {Input} from './ui/input'
 import {Skeleton} from './ui/skeleton'
 import {Table,TableHeader,TableBody,TableHead,TableRow,TableCell} from './ui/table'
 import {t} from '../i18n.js'
-import {num} from '../common.js'
-import {stored,desc,detailFor} from '../app.js'
+import {num,stamp} from '../common.js'
+import {stored,desc,followMarket} from '../app.js'
 import {opportunities} from '../quotes.js'
 const size=10
 const sign=n=>n>0?'rise':n<0?'fall':'flat'
@@ -16,43 +18,50 @@ const percent=n=>n==null?'—':(n>0?'+':'')+num(n,2)+'%'
 const fields={type:'resource',reference:'refPrice',latest:'avgDay',delta:'movePct',buyCount:'buyers',sellCount:'sellers',
   bid:'bid',ask:'ask',hi:'histHigh',lo:'histLow',volume:'tradeVol'}
 
-function History({data}){
-  const [day,setDay]=useState(null)
-  const {history=[],lo,hi,delta,type,reference}=data
-  const point=history[day]||history.at(-1)
-  const peak=Math.max(1,...history.map(p=>p.volume))
-  const x=i=>history.length===1?300:14+572*i/(history.length-1)
-  const y=p=>hi===lo?80:14+(hi-p.price)*121/(hi-lo)
-  const line=history.map((p,i)=>(i?'L':'M')+x(i)+' '+y(p)).join(' ')
-  return <Card className="assetChart">
-    <div className="quoteLead"><h2>{type}</h2><strong>{format(point?.price??reference)} <small>Cr</small></strong>
-      <b className={sign(delta)}>{percent(delta)}</b></div>
-    <div className="quoteLegend"><span>{t('historyWindow')}</span><span>{point?.date} · {num(point?.volume)}</span></div>
-    {!point?(data.buyCount==null&&!data.loadError?<Skeleton className="plotWait"/>:<div className="plotWait">{t('statsUnavailable')}</div>):
-      <div className={'quoteChart '+sign(delta)}>
-        <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-label={t('historyWindow')} role="img">
-          <defs><linearGradient id="priceFill" x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".23"/>
-            <stop offset="100%" stopColor="currentColor" stopOpacity=".01"/></linearGradient></defs>
-          {[15,55,95,135,193].map(n=><path key={n} d={'M0 '+n+'h600'} stroke="var(--line)" strokeDasharray="3 4"/>)}
-          <path d={line+' L'+x(history.length-1)+' 148 L14 148Z'} fill="url(#priceFill)"/>
-          <path d={line} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" fill="none"/>
-          {history.map((p,i)=><g key={p.date} onClick={()=>setDay(i)}>
-            <rect x={x(i)-8} y={193-p.volume/peak*36} height={p.volume/peak*36} width={16} rx={2}
-              className={sign(p.price-(history[i-1]?.price??p.price))} fill="currentColor" opacity=".7"/>
-            <circle cx={x(i)} cy={y(p)} r={p===point?4:2} fill="currentColor"/>
-            <rect x={x(i)-16} width="32" height="200" fill="transparent" cursor="pointer"/>
-          </g>)}
-        </svg>
-        <div className="quoteAxis">{history.map((p,i)=>((i%4===0&&i<history.length-2)||i===history.length-1)&&<span key={i}>{p.date.slice(5)}</span>)}</div>
-      </div>}
-    <div className="quoteLegend"><span>{t('histLow')}　{format(lo)}</span><span>{t('histHigh')}　{format(hi)}</span></div>
-  </Card>
+function Tape({list,active,choose,playing,toggle}){
+  const pos=Math.max(0,list.findIndex(r=>r.type===active.type))
+  const at=offset=>list[(pos+offset+list.length)%list.length]
+  return <div className="ticker">
+    <Button variant="ghost" size="icon-sm" aria-label={t('previousAsset')} onClick={()=>choose(at(-1).type)}><ChevronLeft/></Button>
+    <div className="tickerStrip">{list.slice(0,5).map((_,i)=>{
+      const r=at(i)
+      return <button key={r.type} className="tickerCell" aria-label={r.type} aria-pressed={i===0} onClick={()=>choose(r.type)}>
+        <Resource type={r.type}/><span>{format(r.latest??r.reference)} <b className={sign(r.delta)}>{percent(r.delta)}</b></span>
+      </button>
+    })}</div>
+    <Button variant="ghost" size="icon-sm" aria-label={t('nextAsset')} onClick={()=>choose(at(1).type)}><ChevronRight/></Button>
+    <Button variant="outline" size="icon-sm" aria-label={t(playing?'pauseTape':'playTape')} aria-pressed={playing} onClick={()=>toggle(!playing)}>
+      {playing?<Pause/>:<Play/>}
+    </Button>
+  </div>
 }
 
+function Queue({feed,rows}){
+  const [state,set]=useState({})
+  useEffect(()=>{
+    if(!feed)return
+    const sync=()=>set({...feed.state})
+    sync()
+    const timer=setInterval(sync,1000)
+    return ()=>clearInterval(timer)
+  },[feed])
+  const books=rows.filter(r=>r.buyCount!=null).length
+  const histories=rows.filter(r=>r.historyAt||r.history).length
+  const wait=Math.ceil((state.waiting-Date.now())/1000)
+  return <div className="loadStrip">
+    <i style={{'--done':(books+histories)*50/rows.length+'%'}}/>
+    <span>{t('orderbook')} {books}/{rows.length}　{t('historyCount')} {histories}/{rows.length}</span>
+    {state.error&&<span className="quoteError">{desc(state.error)}</span>}
+    {feed&&<>{!state.paused&&wait>0&&<span>{t('nextRead')} {wait}s</span>}
+      <Button variant="ghost" size="xs" onClick={()=>{feed.pause(!state.paused);set({...feed.state})}}>
+        {state.paused?<Play/>:<Pause/>}{t(state.paused?'resumeFeed':'pauseFeed')}
+      </Button></>}
+  </div>
+}
 function Book({data}){
   const sides=[['buy','bid','buyers','demand','rise'],['sell','ask','sellers','supply','fall']]
   return <Card className="orderDepth">
-    <div className="title"><h2>{t('orderbook')}</h2><small>{data.type} / Cr</small></div>
+    <div className="title"><h2>{t('orderbook')}</h2><small>{data.type} / Cr{data.bookAt&&' · '+stamp(data.bookAt)}</small></div>
     <div className="bookPair">{sides.map(([key,price,count,qty,color])=>{
       const items=data[key]?.slice(0,5)||[]
       const largest=Math.max(1,...items.map(d=>d.amount))
@@ -76,11 +85,11 @@ function Picks({rows,homes,width,choose}){
   return <Card className="recommend">
     <div className="title"><TrendingUp size={17}/><h2>{t('recommend')}</h2></div>
     {picks.length?<Table>
-      <TableHeader><TableRow>{['resource','quoteRoute','quoteQty','price','materials','freightCost','estimatedEdge'].map(k=>
+      <TableHeader><TableRow>{['resource','quoteRoute','quoteReadAt','quoteQty','price','materials','freightCost','estimatedEdge'].map(k=>
         <TableHead key={k}>{t(k)}</TableHead>)}</TableRow></TableHeader>
       <TableBody>{picks.map(p=><TableRow key={p.type} onClick={()=>choose(p.type)}>
-        <TableCell><button>{p.type}</button><small>{t(p.stocked?'inStock':'toProduce')}</small></TableCell>
-        <TableCell>{p.home} → {p.to}</TableCell><TableCell>{num(p.amount)}</TableCell>
+        <TableCell><button aria-label={p.type}><Resource type={p.type} compact/></button><small>{t(p.stocked?'inStock':'toProduce')}</small></TableCell>
+        <TableCell>{p.home} → {p.to}</TableCell><TableCell>{p.bookAt?stamp(p.bookAt):'—'}</TableCell><TableCell>{num(p.amount)}</TableCell>
         <TableCell>{format(p.price)}</TableCell><TableCell>{num(p.amount*p.basis,2)}</TableCell>
         <TableCell>{num(p.fee)} ⚡</TableCell><TableCell className="rise">+{num(p.margin,2)} Cr</TableCell>
       </TableRow>)}</TableBody></Table>:<p className="fine">{t(available.length?'noSales':'needHome')}</p>}
@@ -91,7 +100,7 @@ function Picks({rows,homes,width,choose}){
 export function Quotes({account,shard,snapshot,homes,busy}){
   const {at,rows,width}=snapshot
   const [search,query]=useState(''),[page,go]=useState(0),[selected,select]=useState(null)
-  const [sort,order]=useState(null),[fault,fail]=useState('')
+  const [sort,order]=useState(null),[feed,bind]=useState(null),[playing,toggle]=useState(false)
   const list=rows.filter(r=>r.type.toLowerCase().includes(search.trim().toLowerCase()))
   if(sort)list.sort((a,b)=>{
     const x=a[sort.key],y=b[sort.key]
@@ -103,56 +112,52 @@ export function Quotes({account,shard,snapshot,homes,busy}){
   const active=rows.find(r=>r.type===selected)||shown[0]||rows[0]
   const symbols=[...new Set([active?.type,...shown.map(r=>r.type)].filter(Boolean))].join(',')
   useEffect(()=>{
-    if(busy||account.demo||!symbols)return
-    let stopped=false
-    async function hydrate(){
-      fail('')
-      for(const type of symbols.split(',')){
-        if(stopped)return
-        try{await detailFor(account,shard,at,type)}
-        catch(e){
-          if(stopped||e==='cancelled')return
-          fail(String(e))
-          if(e==='limited'||e==='denied'||e==='network')return
-        }
-      }
-    }
-    const timer=setTimeout(hydrate,300)
-    return ()=>{stopped=true;clearTimeout(timer)}
+    if(!busy&&!account.demo&&symbols)bind(followMarket(account,shard,symbols.split(',')))
   },[at,account,shard,symbols,busy])
+  const tapeList=list.length?list:rows
+  const queue=tapeList.map(r=>r.type).join(',')
+  useEffect(()=>{
+    if(!playing||!queue)return
+    const names=queue.split(',')
+    const timer=setInterval(()=>{
+      if(!document.hidden)select(current=>names[(names.indexOf(current??active?.type)+1)%names.length])
+    },8000)
+    return ()=>clearInterval(timer)
+  },[playing,queue,active?.type])
   const done=rows.filter(r=>r.buyCount!=null).length
   const choose=type=>{
-    select(type)
+    toggle(false);select(type)
     const index=list.findIndex(r=>r.type===type)
     if(index>=0)go(Math.floor(index/size))
     else{query('');order(null);go(Math.floor(rows.findIndex(r=>r.type===type)/size))}
   }
   if(!active)return <Card>{t('empty')}</Card>
   return <div className="quoteBoard" data-rising={stored('rising')||'green'}>
-    <div className="quotePanels"><History key={active.type+':'+at} data={fault?{...active,loadError:true}:active}/><Book data={fault?{...active,loadError:true}:active}/></div>
-    {fault&&<p className="quoteError" role="alert">{desc(fault)}</p>}
+    <Tape list={tapeList} active={active} choose={choose} playing={playing} toggle={toggle}/>
+    <div className="quotePanels"><PricePanel data={active}/><Book data={active}/></div>
+    <Queue feed={feed} rows={rows}/>
     <Picks rows={rows} homes={homes} width={width} choose={choose}/>
     <Card className="record quotesList">
       <div className="title"><ChartNoAxesCombined size={17}/><h2>{t('marketWatch')}</h2>
         <small>{t('loadedBooks')}　{done} / {rows.length}</small>
         <Input type="search" aria-label={t('resource')} placeholder={t('resource')} value={search} onChange={e=>{
-          query(e.target.value);go(0);select(null)
+          toggle(false);query(e.target.value);go(0);select(null)
         }}/></div>
       <Table><TableHeader><TableRow>{Object.entries(fields).map(([key,label])=>
         <TableHead key={key} aria-sort={sort?.key===key?(sort.desc?'descending':'ascending'):undefined}>
           <button onClick={()=>{order({key,desc:sort?.key===key?!sort.desc:key!=='type'});go(0)}}>
             {t(label)}{sort?.key===key?(sort.desc?' ↓':' ↑'):''}
           </button></TableHead>)}</TableRow></TableHeader>
-        <TableBody>{shown.map(r=><TableRow key={r.type} className={r===active?'selected':''} onClick={()=>select(r.type)}>
+        <TableBody>{shown.map(r=><TableRow key={r.type} className={r===active?'selected':''} onClick={()=>choose(r.type)}>
           {Object.keys(fields).map(k=><TableCell key={k} className={k==='delta'?sign(r.delta):''}>
-            {k==='type'?<button>{r.type}</button>:k==='delta'?percent(r.delta):format(r[k])}</TableCell>)}
+            {k==='type'?<button aria-label={r.type}><Resource type={r.type} compact/></button>:k==='delta'?percent(r.delta):format(r[k])}</TableCell>)}
         </TableRow>)}
         {!shown.length&&<TableRow><TableCell colSpan={11} className="nothing">{t('empty')}</TableCell></TableRow>}
         </TableBody></Table>
       <div className="pageBar"><span>{shown.length?first+1:0}–{first+shown.length} / {list.length}</span>
-        <Button variant="outline" disabled={!index} onClick={()=>{go(index-1);select(null)}}>{t('before')}</Button>
+        <Button variant="outline" disabled={!index} onClick={()=>{toggle(false);go(index-1);select(null)}}>{t('before')}</Button>
         <span>{index+1} / {pages}</span>
-        <Button variant="outline" disabled={index+1>=pages} onClick={()=>{go(index+1);select(null)}}>{t('after')}</Button>
+        <Button variant="outline" disabled={index+1>=pages} onClick={()=>{toggle(false);go(index+1);select(null)}}>{t('after')}</Button>
       </div>
     </Card>
     <p className="fine">{t('quoteGuide')}</p>

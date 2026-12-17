@@ -2,14 +2,15 @@ import {t} from './i18n.js'
 import {num} from './common.js'
 import {Snapshots,lifetime} from './snapshots.js'
 import {overview,market,production,sharedMap} from './data.js'
-import {quoteIndex,quoteDetail} from './quotes.js'
+import {createFeed,retainQuotes,mergeDetail} from './market-feed.js'
+import {quoteIndex} from './quotes.js'
 import {archive,compact,snapshotStore} from './archive.js'
 import {demo} from './sample.js'
 
 const invoke=window.__TAURI__?.core?.invoke
 export const stored=key=>localStorage.getItem('atlas.'+key)
 export const save=(key,value)=>localStorage.setItem('atlas.'+key,value)
-let auth
+let auth,feed
 const cache=new Snapshots(),db=new Map(),terrain=new Map()
 export function retention(user){return lifetime(stored('minutes.'+user.profile.id))}
 function policy(user,force=false){
@@ -17,11 +18,15 @@ function policy(user,force=false){
   return {minutes,force,persist:!!minutes&&!user.demo&&stored('remember')==='on'}
 }
 export async function configureCache(user,minutes){
-  if(!minutes)await cache.forget(user.profile.id+'.')
+  if(!minutes){stopMarket();await cache.forget(user.profile.id+'.')}
   save('minutes.'+user.profile.id,String(minutes))
 }
 export async function forgetViews(user){
+  stopMarket()
   if(user&&!user.demo)await cache.forget(user.profile.id+'.')
+}
+export function firstOwnedShard(names,overview){
+  return names.find(s=>overview?.shards?.[s]?.rooms?.length>0)??names[0]
 }
 export async function shardNames(account){
   const key=account.profile.id+'.shards'
@@ -29,8 +34,19 @@ export async function shardNames(account){
     const result=await request('read',{session:account.session,kind:'shards',shard:'shard0',arg:null})
     const names=(result?.shards||[]).map(s=>s.name).filter(n=>/^shard\d+$/.test(n)).sort()
     if(!names.length)throw 'incomplete'
-    return {at:Date.now(),names}
+    const rooms=await request('read',{session:account.session,kind:'overview',shard:names[0],arg:null}).catch(()=>null)
+    if(rooms)account.initialOverview={at:Date.now(),rooms}
+    return {at:Date.now(),names,first:rooms?firstOwnedShard(names,rooms):null,badge:account.profile.badge}
   }).catch(()=>cache.slot(key).data)
+  account.first=data?.first
+  // Older snapshots contain only shard names. Reuse existing room data offline.
+  if(!account.first&&data?.names&&policy(account).persist){
+    for(const name of data.names){
+      const saved=await snapshotStore(account.profile.id+'.'+name+'.overview','get').catch(()=>null)
+      if(saved?.rooms?.some(r=>r.home)){account.first=name;break}
+    }
+  }
+  account.profile.badge??=data?.badge
   return data?.names||[]
 }
 export const request=(cmd,args)=>invoke?invoke(cmd,args):Promise.reject('unavailable')
@@ -38,6 +54,11 @@ export const desc=err=>t(['invalid','denied','network','limited','incomplete','u
 function gateway(account,s){
   const call=async(kind,arg=null)=>{
     if(auth!==account)throw 'cancelled'
+    if(kind==='overview'&&account.initialOverview){
+      const initial=account.initialOverview
+      delete account.initialOverview
+      if(Date.now()-initial.at<60000)return initial.rooms
+    }
     const response=await invoke('read',{session:account.session,shard:s,kind,arg})
     if(auth!==account)throw 'cancelled'
     return response
@@ -47,7 +68,7 @@ function gateway(account,s){
 }
 export function clearAccount(){
   auth=null
-  fetching.clear()
+  stopMarket()
   cache.slots.clear();db.clear();terrain.clear()
 }
 export async function saveOptions(user,s,opt){
@@ -67,6 +88,7 @@ export async function saveOptions(user,s,opt){
 }
 
 export function mountBoard(user,shard,page,notify){
+  if(feed&&feed.shard!==shard)stopMarket()
   auth=user
   const key=user.profile.id+'.'+shard
   const opt=JSON.parse(stored(key)||'{}')
@@ -94,6 +116,11 @@ export function mountBoard(user,shard,page,notify){
   const timer=setInterval(onVisible,1500)
   document.addEventListener('visibilitychange',onVisible)
   sync(false)
+  // A workspace switch can take us straight to Market without an Overview visit.
+  if(page==='quotes'&&!cache.slot(key+'.overview').data){
+    const options={...policy(user),valid:data=>String(data.extras||[])===String(opt.extras||[]),loaded:display}
+    cache.read(key+'.overview',options,record=>load(record,user,shard,'overview',opt,false)).then(display,display)
+  }
   return {
     refresh:()=>sync(true),
     destroy(){
@@ -113,7 +140,7 @@ async function load(record,account,s,page,opt,force){
     target.progress=record.progress
   })
   if(page==='conflicts')return scan(record)
-  if(page==='quotes')return quoteIndex(call)
+  if(page==='quotes')return {...retainQuotes(await quoteIndex(call),record.data),force}
   if(page==='overview'){
     if(!terrain.has(key))terrain.set(key,{})
     const map=()=>cache.read(key+'.conflicts',policy(account,force),scan)
@@ -133,20 +160,32 @@ async function load(record,account,s,page,opt,force){
   return {...result,jobs:!!opt.jobs}
 }
 
-// Request only visible books. The API has separate hourly quotas for orders and history.
-const fetching=new Map()
-export function detailFor(user,shard,at,type){
-  const key=user.profile.id+'.'+shard+'.quotes',slot=cache.slot(key)
-  const index=slot.data
-  if(user.demo||auth!==user||slot.pending||index?.at!==at||!index.rows.some(r=>r.type===type&&r.buyCount==null))return
-  const id=key+'.'+at+'.'+type
-  if(fetching.has(id))return fetching.get(id)
-  const job=quoteDetail(gateway(user,shard),type).then(async detail=>{
-    if(auth!==user||slot!==cache.slot(key)||slot.data?.at!==at)return
-    slot.data={...slot.data,rows:slot.data.rows.map(r=>r.type===type?{...r,...detail}:r)}
-    if(policy(user).persist)await snapshotStore(key,'put',slot.data).catch(()=>{slot.error='cacheError'})
-    if(detail.historyError==='limited')throw 'limited'
-  }).finally(()=>fetching.delete(id))
-  fetching.set(id,job)
-  return job
+export function stopMarket(){
+  feed?.stop()
+  feed=null
+}
+export function followMarket(user,shard,priority){
+  if(user.demo||auth!==user)return
+  const key=user.profile.id+'.'+shard+'.quotes'
+  const slot=cache.slot(key)
+  if(!slot.data)return
+  if(!feed||feed.slot!==slot){
+    stopMarket()
+    const quotaKey='quotas.'+user.profile.id
+    const valid=()=>auth===user&&cache.slots.get(key)===slot
+    const runner=createFeed({
+      read:gateway(user,shard),
+      get:()=>valid()&&{data:slot.data,busy:!!slot.pending,ttl:(retention(user)||60)*60000},
+      due:JSON.parse(stored(quotaKey)||'{}'),
+      saveDue:d=>save(quotaKey,JSON.stringify(d)),
+      async commit(kind,type,data,time){
+        if(!valid())return
+        slot.data={...slot.data,rows:slot.data.rows.map(r=>r.type===type?mergeDetail(r,kind,data,time):r)}
+        if(policy(user).persist)await snapshotStore(key,'put',slot.data).catch(()=>{slot.error='cacheError'})
+      }
+    })
+    feed={...runner,slot,shard}
+  }
+  feed.prioritize(priority)
+  return feed
 }

@@ -1,6 +1,6 @@
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
-import {Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
+import {ArrowDown,ArrowUp,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
 import {FontPicker} from './components/font-picker.jsx'
 import {Picker,Row} from './components/controls.jsx'
 import {Button} from './components/ui/button'
@@ -57,8 +57,9 @@ export function Appearance({theme,values,change,lang}){
     <Button variant="ghost" className="resetBtn" onClick={()=>change(defaults)}><RotateCcw/>{t('reset')}</Button>
   </div>
 }
-export function Settings({account,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
+export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
   const current=JSON.parse(stored(account.profile.id+'.'+shard)||'{}')
+  const [workspace,choose]=useState(stored('workspace.'+account.profile.id)||'auto')
   const [rising,setRising]=useState(stored('rising')||'green')
   const [minutes,setMinutes]=useState(()=>retention(account))
   const [extra,setExtra]=useState(current.extras?.join(', ')||'')
@@ -88,8 +89,13 @@ export function Settings({account,shard,lang,setLang,onLogout,remembered,setReme
       })}/>
     </Row>}
     <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
-    <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:t('upGreen'),red:t('upRed')}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
+    <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<span className="trendOption"><ArrowDown aria-hidden="true"/>{t('upGreen')}</span>,red:<span className="trendOption"><ArrowUp aria-hidden="true"/>{t('upRed')}</span>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
     <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
+    <Row name={t('workspace')} hint={t('defaultShard')}>
+      <Picker name={t('shard')} value={shards.includes(workspace)?workspace:'auto'}
+        items={{auto:t('autoShard')+' · '+account.first,...Object.fromEntries(shards.map(k=>[k,k]))}}
+        onChange={s=>{choose(s);setShard(s)}}/>
+    </Row>
     <h2>{t('workspace')} · {shard}</h2>
     <div onChange={()=>message('')}>
       <Row name={t('outposts')} hint={t('extra')}><Input aria-label={t('outposts')} value={extra} className="roomNames" onChange={e=>setExtra(e.target.value)} placeholder="E1S1, E2S1"/></Row>

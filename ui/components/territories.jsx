@@ -1,3 +1,4 @@
+import {badgeIcon} from '../badge.js'
 import {useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {Crosshair} from 'lucide-react'
 import {Card} from './ui/card'
@@ -8,9 +9,13 @@ import {point,mark,world,nearest} from '../world.js'
 import {roomURL,num} from '../common.js'
 import {t} from '../i18n.js'
 
-export function Personal({name,stats,onLocate}){
+function Emblem({badge}){
+  const icon=badgeIcon(badge)
+  return icon?<img className="playerBadge" alt="" src={icon}/>:null
+}
+export function Personal({name,stats,onLocate,badge}){
   return <Card className="personal">
-    <div className="identity"><span className="pulse"/><b>{name}</b><span>{t('you')}</span></div>
+    <div className="identity"><Emblem badge={badge}/><b>{name}</b><span>{t('you')}</span></div>
     {stats.map(([label,value])=><div key={label}><span>{t(label)}</span><strong>{value}</strong></div>)}
     {onLocate&&<Button aria-label={t('distribution')} variant="ghost" size="icon-sm" onClick={onLocate}><Crosshair/></Button>}
   </Card>
@@ -41,7 +46,7 @@ function Distribution({data,current,pick,shard}){
       onClick={e=>{const p=nearest(e,lookup.current,data);if(p)pick(p)}}/></div>
     <div className="mapKey"><span>{t('homes')} · {current?.rooms.length||0}</span>
       <span>{t('mines')} · {current?.reserved.length||0}</span></div>
-    {current&&<><h3 className="selectedOwner">{current.name}</h3>
+    {current&&<><h3 className="selectedOwner"><Emblem badge={data.badges?.[current.name]}/>{current.name}</h3>
       <div className="roomTags">{current.rooms.map(([name,level])=>tag(name,level))}
         {current.reserved.map(name=>tag(name,0))}</div></>}
   </Card>
@@ -66,7 +71,7 @@ export function Territories({snapshot,shard,account}){
   }
   function move(i){go(i);select(list[i*size]?.name)}
   return <>
-    <Personal name={account.profile.name} onLocate={mine?()=>locate(mine):null}
+    <Personal badge={snapshot.badges?.[account.profile.name]||account.profile.badge} name={account.profile.name} onLocate={mine?()=>locate(mine):null}
       stats={[['myRank',mine?.rank?'#'+mine.rank:'—'],['homes',mine?.rooms.length||0],['mines',mine?.reserved.length||0]]}/>
     <div className="battleLayout">
       <Card className="record ownerList">
@@ -78,7 +83,7 @@ export function Territories({snapshot,shard,account}){
           <TableHead key={k}>{t(k)}{k==='homes'?' ↓':''}</TableHead>)}</TableRow></TableHeader>
           <TableBody>{shown.map(p=><TableRow key={p.name} className={p===active?'selected':''} onClick={()=>select(p.name)}>
             <TableCell className="position">{String(p.rank).padStart(2,'0')}</TableCell>
-            <TableCell><button type="button" aria-pressed={p===active}>{p.name}</button>{p.self&&<em>{t('you')}</em>}</TableCell>
+            <TableCell><button type="button" aria-pressed={p===active}><Emblem badge={snapshot.badges?.[p.name]}/>{p.name}</button>{p.self&&<em>{t('you')}</em>}</TableCell>
             <TableCell><b>{num(p.rooms.length)}</b><div className="intensity"><i style={{width:100*p.rooms.length/players[0].rooms.length+'%'}}/></div></TableCell>
             <TableCell>{p.rooms.filter(([,n])=>n===8).length}</TableCell>
             <TableCell>{p.reserved.length}</TableCell>

@@ -23,7 +23,28 @@ supply|Ask size|在售量|Предложение|売り数量
 orderbook|Order book|买卖盘口|Стакан|注文板
 historyWindow|Last 15 days · Daily average and volume|近 15 天 · 日均成交价与成交量|15 дней · Средняя цена и объём|直近15日 · 日次平均と出来高
 loadedBooks|Order books loaded|已读盘口|Стаканы загружены|取得済み注文板
-quoteGuide|The index covers shard resources. Books load by page. Changes compare the two latest trading days. High and low use daily averages, not individual trades.|参考价来自分片行情索引，盘口按页加载。涨跌幅比较最近两个有成交记录的日均价，高低点取区间内日均价的极值。|Стаканы по страницам. Изменение по последним двум торговым дням. Экстремумы по средним ценам.|板はページごとに取得します。騰落率は直近2取引日を比較。高値・安値は期間中の日次平均値から算出。
+quoteGuide|Books and history load in the background. Prices and availability can change. The table compares daily averages over up to 15 trading days.|后台按额度逐步读取每种资源的盘口和历史。表格高低点取最近 15 个有成交记录的日均价，实际下单前请核对最新挂单。|Заявки и история загружаются в фоне. Таблица сравнивает средние цены за 15 торговых дней.|板と履歴を順次取得。表の高値・安値は直近15取引日の日次平均から算出。
+previousAsset|Previous resource|上一种物资|Предыдущий ресурс|前の資源
+nextAsset|Next resource|下一种物资|Следующий ресурс|次の資源
+playTape|Start rotation|开始轮播|Запустить показ|自動切替を開始
+pauseTape|Pause rotation|暂停轮播|Остановить показ|自動切替を停止
+historyCount|History|历史|История|履歴
+pauseFeed|Pause loading|暂停采集|Пауза|取得を停止
+resumeFeed|Resume loading|继续采集|Продолжить|取得を再開
+nextRead|Next request in|下次请求|До запроса|次の取得
+dailyLine|Daily average|日均走势|Средняя|日次平均
+weekK|Weekly candles|周 K|Неделя|週足
+dayK|Daily candles|日 K|День|日足
+intraday|Samples|分时采样|Замеры|時系列
+sampleCount|Samples|采样数|Замеры|標本数
+overlay|Price overlay|主图指标|Индикатор цены|主指標
+study|Technical indicator|副图指标|Индикатор|補助指標
+none|None|无|Нет|なし
+midNote|Local bid/ask midpoint samples. No trade volume. One sample gives a flat candle.|本机最优买卖价中点采样，无成交量。单次采样显示为横线。|Замеры середины спреда без объёма. Одна точка даёт плоскую свечу.|板の仲値を端末で記録。出来高なし。1点は横線になります。
+weekNote|Weekly OHLC from daily average prices, starting Monday UTC.|周 K 取每周日均成交价的开、高、低、收，按 UTC 周一分组。|Свечи из средних дневных цен, с понедельника UTC.|日次平均から週足を集計。UTC月曜始まり。
+dayNote|Daily transaction averages. Click a point for details.|日均成交价。点击图表或按左右键查看明细。|Средние цены сделок. Нажмите на точку для деталей.|日次平均。選択して詳細を表示。
+warmup|Short history. Indicators are warming up.|历史较短，指标预热中。|Короткая история. Индикаторы прогреваются.|履歴が短く、指標は初期値です。
+awaitSamples|Waiting for a two-sided order book.|等待读取同时有买单和卖单的盘口。|Ожидаются заявки обеих сторон.|売りと買いの板を待っています。
 noSales|No positive opportunities in loaded bids.|已读取的买单里暂未发现有正收益的机会。|Нет выгодных заявок.|取得済みの買い注文には売却候補がありません。
 needHome|Sync an overview with an active terminal for estimates.|同步带有可用 Terminal 的概览后可估算。|Для расчёта обновите обзор с терминалом.|稼働中のターミナルを含む概要を同期してください。
 sellGuide|Loaded bids only · up to 1,000 units. Deducts freight and indexed inputs or the raw material’s index price. Check reserves before selling.|仅比较已读取的买单，每批最多 1,000 单位。扣除运费和按参考价估算的原料成本，原料直接出售则与参考价比较。出售前请核对储备。|До 1 000 единиц из загруженных заявок. Учтены доставка и стоимость сырья по индексу. Проверьте резервы.|取得済みの注文で最大1,000単位。送料と原料参考額を控除。売却前に在庫を確認してください。
@@ -31,6 +52,7 @@ inStock|In stock|有库存|В наличии|在庫あり
 toProduce|Needs stock|需备货|Нужен запас|在庫不足
 estimatedEdge|Est. spread|预计差额|Разница|推定差額
 materials|Input cost|原料估值|Сырьё|原料費
+quoteReadAt|Book as of|盘口时间|Время заявок|板の取得時刻
 quoteQty|Quantity|数量|Количество|数量
 freightCost|Freight|运费|Доставка|送料
 quoteRoute|Route|运输路线|Маршрут|輸送経路
@@ -48,6 +70,8 @@ fontSearch|Search fonts|搜索字体名称|Найти шрифт|フォントを
 noFonts|No matching fonts|未找到匹配的字体|Шрифты не найдены|該当するフォントがありません
 fontError|Could not load the font list.|无法读取字体列表。|Не удалось загрузить шрифты.|フォント一覧を取得できませんでした。
 size|Text scale|界面缩放|Масштаб|表示倍率
+defaultShard|Automatically select the first shard with an owned room, or choose a shard.|自动选择第一个拥有主房的分片，也可手动指定。|Автоматически выбрать первый шард с владениями или указать вручную.|所有部屋のある最初のシャードを自動選択、または手動で指定します。
+autoShard|Automatic|自动|Авто|自動
 shard|Shard|分片|Шард|シャード
 account|Account|账号|Аккаунт|アカウント
 signout|Disconnect|断开连接|Отключить|ログアウト

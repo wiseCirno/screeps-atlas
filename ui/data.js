@@ -49,12 +49,13 @@ export async function overview(call,extras=[],terrain={},map=id=>scanMap(call,id
 export async function scanMap(call,user,progress=()=>{}){
   const {width,height}=await call('world')
   const all=coordinates(width,height)
-  const rows=[],reservations=[],players=new Map(),mine=new Set()
+  const rows=[],reservations=[],players=new Map(),mine=new Set(),badges=Object.create(null)
   let tick=0,ownersAvailable=false
   const start=Date.now()
   for(let i=0;i<all.length;i+=2500){
     const rooms=all.slice(i,i+2500)
     const group=await call('map',rooms)
+    for(const p of Object.values(group.users||{}))if(p?.username&&p.badge)badges[p.username]=p.badge
     rows.push(...battleRows(group,rooms,user))
     for(const name of rooms){
       const own=group.stats[name].own
@@ -78,7 +79,7 @@ export async function scanMap(call,user,progress=()=>{}){
   if(Math.floor(start/bin)!==Math.floor(Date.now()/bin))throw 'incomplete'
   for(const row of rows)row.territory=mine.has(row.room)
   const owners=rankOwners([...players.values()])
-  return {width,height,tick,scanned:all.length,at:Date.now(),rows:rank(rows),reservations,ownersAvailable,owners}
+  return {width,height,tick,scanned:all.length,at:Date.now(),rows:rank(rows),reservations,ownersAvailable,owners,badges}
 }
 
 export function rankOwners(players){

@@ -1,8 +1,9 @@
+import {badgeIcon} from './badge.js'
 import {memo,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Settings2,Sun,Moon,Monitor,PanelLeft,Globe2,
   Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
-  SwatchBook,Layers,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
+  SwatchBook,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
 import {Label} from './components/ui/label'
@@ -12,7 +13,7 @@ import {Picker,IconButton} from './components/controls.jsx'
 import {ExternalLinkGuard} from './components/external-link-guard.jsx'
 import {Appearance,Settings,tokenURL} from './preferences.jsx'
 import {Board} from './components/boards.jsx'
-import {shardNames,forgetViews,clearAccount,request,desc,stored,save} from './app.js'
+import {stopMarket,shardNames,forgetViews,clearAccount,request,desc,stored,save} from './app.js'
 import {languages,t,setLocale} from './i18n.js'
 import {modes,defaults,colors,paint,palettes} from './theme.js'
 import '@fontsource-variable/dm-sans'
@@ -22,7 +23,7 @@ import './board.css'
 const desktop=window.__TAURI__?.window.getCurrentWindow()
 const system=matchMedia('(prefers-color-scheme: dark)')
 const shardsDefault=['shard0','shard1','shard2','shard3']
-const routes={overview:LayoutDashboard,conflicts:Radar,market:ArrowLeftRight,territories:MapPinned,quotes:ChartCandlestick}
+const routes={overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned}
 const modeIcon={system:Monitor,light:Sun,dark:Moon}
 const motion='animate-in fade-in slide-in-from-bottom-1 duration-200'
 const preset=()=>{
@@ -118,7 +119,8 @@ function Connect({begin,wait,error,previous,onRestore,onForget}){
     </form><span className="notice"><ShieldCheck size={14}/> {t('notice')} · v{__VERSION__}</span></div>
   </div>
 }
-function Side({user,shards,shard,change,page,go,small}){
+function Side({user,badge,page,go,small}){
+  const avatar=badgeIcon(badge)
   function item(key,Icon){
     return <Button variant="ghost" className="navItem" key={key} aria-label={t(key)}
       aria-current={page===key?'page':undefined} onClick={()=>go(key)}>
@@ -126,16 +128,13 @@ function Side({user,shards,shard,change,page,go,small}){
     </Button>
   }
   return <aside className={small?'rail miniRail':'rail'}>
-    <div className="railGroup"><span className="railLabel">{t('workspace')}</span>
-      <Picker cls="shardPicker" icon={Layers} items={Object.fromEntries(shards.map(k=>[k,k]))} name={t('shard')} value={shard} onChange={change}/>
-    </div>
     <div className="navGroup">{Object.entries(routes).map(([k,Icon])=>item(k,Icon))}</div>
     <div className="navGroup railBottom">
       {item('appearance',SwatchBook)}
       {item('settings',Settings2)}
       <Separator/>
       <Button variant="ghost" className="userInfo" onClick={()=>go('settings')}>
-        <span className="avatar">{user.profile.name.slice(0,1).toUpperCase()}</span>
+        <span className="avatar">{avatar?<img src={avatar} alt=""/>:user.profile.name.slice(0,1).toUpperCase()}</span>
         <span><b>{user.profile.name}</b><small><i/>{t(user.demo?'demo':'liveAccount')}</small></span>
       </Button>
     </div>
@@ -146,6 +145,7 @@ function Atlas(){
   const [theme,changeTheme]=useState(preset)
   const [dark,setDark]=useState(system.matches)
   const [user,setUser]=useState(null),[remembered,updateRemember]=useState(false)
+  const [badge,showBadge]=useState(null)
   const [shards,setShards]=useState(shardsDefault),[shard,setShard]=useState('shard0')
   const [page,go]=useState('overview'),[small,minimize]=useState(stored('small')==='1')
   const [busy,waiting]=useState(desktop?'restore':false),[error,fail]=useState(''),[previous,retry]=useState(false)
@@ -167,7 +167,7 @@ function Atlas(){
   useEffect(()=>{
     function shortcut(e){
       if(!user||!e.ctrlKey||e.altKey||e.metaKey)return
-      const next=({'1':'overview','2':'conflicts','3':'market','4':'territories','5':'quotes',',':'settings'})[e.key]
+      const next=e.key===','?'settings':Object.keys(routes)[Number(e.key)-1]
       if(next){e.preventDefault();go(next)}
     }
     window.addEventListener('keydown',shortcut)
@@ -176,14 +176,17 @@ function Atlas(){
   async function begin({demo,token,remember,restore=false}){
     fail('');waiting(restore?'restore':'login')
     try{
-      const account=demo?{demo:true,profile:{name:'Sandbox',id:'sample'}}:restore?
+      const account=demo?{demo:true,profile:{name:'Sandbox',id:'sample',badge:{type:5,param:12,color1:'#303b46',color2:'#a3ecd9',color3:'#ca7554'}}}:restore?
         await request('restore'):await request('login',{token,remember})
       if(!account){retry(false);return}
       if(!demo){setRemember(account.remember);retry(false)}
       const valid=demo?[]:await shardNames(account)
       const list=valid.length?valid:shardsDefault
-      const last=stored('shard.'+account.profile.id)
-      setShards(list);setShard(list.includes(last)?last:list[0]);go('overview');setUser(account)
+      const choice=stored('workspace.'+account.profile.id)
+      const previous=stored('shard.'+account.profile.id)
+      account.first=account.first||(list.includes(previous)?previous:list[0])
+      showBadge(account.profile.badge)
+      setShards(list);setShard(list.includes(choice)?choice:account.first);go('overview');setUser(account)
     }catch(err){fail(String(err));if(restore)retry(true)}
     finally{waiting(false)}
   }
@@ -193,7 +196,7 @@ function Atlas(){
     await forgetViews(user).catch(()=>fail('cacheError'))
     clearAccount();setUser(null);fail('');if(!user?.demo)retry(false);go('overview');linkError('')
   }
-  function change(s){save('shard.'+user.profile.id,s);setShard(s)}
+  function change(s){stopMarket();save('workspace.'+user.profile.id,s);setShard(s==='auto'?user.first:s)}
   const onFailure=useCallback(url=>linkError(url),[])
   return <>
     <ExternalLinkGuard onFailure={onFailure}/>
@@ -201,12 +204,12 @@ function Atlas(){
     {failedURL&&<div className="linkError" role="alert"><AlertCircle size={16}/><span>{t('browser')}<br/><code>{failedURL}</code></span><IconButton icon={X} label={t('close')} onClick={()=>linkError('')}/></div>}
     {!user?<Connect begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/>:
     <div className="shell">
-      <Side user={user} shards={shards} shard={shard} change={change} page={page} go={go} small={small}/>
+      <Side user={user} badge={badge} page={page} go={go} small={small}/>
       <main ref={surface} className="surface" data-ui-scroll-container="">
         <div key={page+shard} className={'canvas '+motion}>
           {page==='appearance'?<Appearance lang={lang} theme={theme} values={values} change={changeTheme}/>:
-            page==='settings'?<Settings account={user} shard={shard} lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered} setRemembered={setRemember} connecting={!!busy}/>:
-            <Board key={lang} account={user} page={page} shard={shard}/>}
+            page==='settings'?<Settings account={user} shards={shards} setShard={change} shard={shard} lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered} setRemembered={setRemember} connecting={!!busy}/>:
+            <Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard}/>}
         </div>
       </main>
     </div>}

@@ -53,12 +53,13 @@ test('restarting a remembered session uses zero API calls for shard list and all
   globalThis.document=Object.assign(new EventTarget(),{hidden:false,documentElement:{lang:'en'}})
   const {mountBoard,shardNames,clearAccount}=await import('../ui/app.js')
   const user={profile:{id:'x',name:'Tester'}}
-  await snapshotStore('x.shards','put',{at:Date.now(),names:['shard1']})
+  await snapshotStore('x.shards','put',{at:Date.now(),names:['shard0','shard1']})
   for(const page of ['overview','market','quotes','conflicts']){
-    await snapshotStore('x.shard1.'+page,'put',{at:Date.now(),rows:[],rooms:[],area:page})
+    await snapshotStore('x.shard1.'+page,'put',{at:Date.now(),rows:[],rooms:[{name:'E1N1',home:true}],area:page})
   }
-  assert.deepEqual(await shardNames(user),['shard1'])
-  for(const page of ['overview','market','quotes','conflicts','territories']){
+  assert.deepEqual(await shardNames(user),['shard0','shard1'])
+  assert.equal(user.first,'shard1')
+  for(const page of ['quotes','overview','market','conflicts','territories']){
     let handle
     const state=await new Promise(resolve=>{
       handle=mountBoard(user,'shard1',page,v=>{if(!v.busy)resolve(v)})

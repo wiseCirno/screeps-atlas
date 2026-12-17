@@ -1,3 +1,4 @@
+import {addBadge} from './badge.js'
 import {point,world,nearest,unit} from './world.js'
 import {myActivity} from './data.js'
 import {$,put,num,stamp,links} from './common.js'
@@ -60,7 +61,7 @@ function show(r){
  replay(target,r,true)
  for(const player of r.parts){
    const info=put(target,'div',null,'contributor')
-   put(info,'span',player.name+(player.self?' · '+t('you'):''));put(info,'span',num(player.damage))
+   addBadge(put(info,'span',player.name+(player.self?' · '+t('you'):'')),data.badges?.[player.name]);put(info,'span',num(player.damage))
  }
 }
 function rows(){
@@ -74,6 +75,7 @@ function rows(){
    room(put(tr,'td'),r.room)
    const user=put(tr,'td')
    const pick=put(user,'button',r.parts[0].name,'player')
+   addBadge(pick,data.badges?.[r.parts[0].name])
    pick.setAttribute('aria-label',t('details')+' · '+r.room+' · '+r.parts[0].name)
    if(r.parts.length>1)put(pick,'span','+'+(r.parts.length-1))
    const dmg=put(tr,'td')

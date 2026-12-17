@@ -84,19 +84,29 @@ impl Gateway {
             .send()
             .await
             .map_err(|_| "network")?;
-        if res.status().as_u16() == 429 {
+        let number = |name: &str| res.headers().get(name)?.to_str().ok()?.parse::<u64>().ok();
+        let balance = number("x-ratelimit-remaining");
+        let reset = number("x-ratelimit-reset");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        if res.status().as_u16() == 429 || balance == Some(0) {
             let seconds = res
                 .headers()
                 .get("retry-after")
                 .and_then(|v| v.to_str().ok())
                 .and_then(|s| s.parse::<u64>().ok())
                 .unwrap_or(60)
+                .max(reset.unwrap_or(0).saturating_sub(now))
                 .clamp(1, 86400);
             self.cooldowns.lock().await.insert(
                 endpoint.into(),
                 Instant::now() + Duration::from_secs(seconds),
             );
-            return Err("limited".into());
+            if res.status().as_u16() == 429 {
+                return Err("limited".into());
+            }
         }
         if !res.status().is_success() {
             return Err(match res.status().as_u16() {
@@ -109,12 +119,15 @@ impl Gateway {
         if data["ok"] != 1 {
             return Err("unavailable".into());
         }
+        if matches!(endpoint, "game/market/orders" | "game/market/stats") {
+            data["quota"] = json!({"remaining":balance,"reset":reset});
+        }
         if path == "auth/me" {
             if !data["_id"].is_string() || !data["username"].is_string() {
                 return Err("denied".into());
             }
             data = json!({"id":data["_id"],"name":data["username"],"gcl":data["gcl"],
-                          "cpu":data["cpu"],"credits":data["money"],"power":data["power"]});
+                          "cpu":data["cpu"],"credits":data["money"],"power":data["power"],"badge":data["badge"]});
         }
         Ok(data)
     }

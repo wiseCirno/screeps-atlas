@@ -46,7 +46,7 @@ export function opportunities(rows,homes,width){
   const prices=new Map(rows.map(r=>[r.type,r.reference])),energy=prices.get('energy')
   if(!positive(energy)||!width||!homes.length)return []
   const out=[]
-  for(const {type,buy} of rows){
+  for(const {type,buy,bookAt} of rows){
     if(!buy?.length)continue
     const crafted=Object.hasOwn(recipes,type)
     const basis=Object.entries(expand(type,1)).reduce((sum,[k,amount])=>sum+amount*(prices.get(k)??NaN),0)
@@ -64,7 +64,7 @@ export function opportunities(rows,homes,width){
         if(margin<=0)continue
         const stocked=stock>0&&home.stock.energy>=fee+(type==='energy'?amount:0)
         if(!best||stocked>best.stocked||(stocked===best.stocked&&margin>best.margin)){
-          best={type,home:home.name,to:o.room,amount,price:o.price,stock,basis,fee,margin,crafted,stocked}
+          best={type,bookAt,home:home.name,to:o.room,amount,price:o.price,stock,basis,fee,margin,crafted,stocked}
         }
       }
     }
@@ -77,16 +77,4 @@ export async function quoteIndex(call){
   const {list}=await call('catalog')
   const {width}=await call('world')
   return {at:Date.now(),rows:catalogue(list),width}
-}
-
-export async function quoteDetail(call,type){
-  const orders=await call('orderbook',type)
-  const book=orderBook(orders.list)
-  try{
-    const {stats}=await call('price',type)
-    return {...book,...marketHistory(stats)}
-  }catch(e){
-    if(e==='cancelled'||e==='denied')throw e
-    return {...book,historyError:String(e)}
-  }
 }
