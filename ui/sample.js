@@ -1,0 +1,68 @@
+// Synthetic data only. No requests or account identifiers are needed for the tour.
+import {combine,rank,statement} from './logic.js'
+export function demo(page,shard){
+  const at=Date.now(),bin=10800000,index=Number(shard.slice(-1))
+  const tick=42008000+index*50000
+  let seed=721+index
+  function rand(n){
+    seed=(1664525*seed+1013904223)>>>0
+    return Math.floor(seed*n/4294967296)
+  }
+  if(page==='conflicts'){
+    const actors=['Aurora','Cinder','Lumen','Scout','Lattice','Ember','Zephyr','Iris']
+    const rows=[]
+    for(let i=0;i<80;i++){
+      const room=(i%2?'W':'E')+Math.floor(i/2)+(rand(2)?'N':'S')+rand(48)
+      const parts=[{name:actors[i%8],damage:rand(1000000)+100}]
+      if(i%3)parts.push({name:actors[(i+3)%8],damage:rand(120000)+30})
+      rows.push({room,parts,damage:parts.reduce((n,r)=>n+r.damage,0),last:i===2?null:tick-rand(9500)})
+    }
+    return {at,tick,width:100,height:100,scanned:10000,rows:rank(rows),total:rows.reduce((s,r)=>s+r.damage,0)}
+  }
+  const names=['E11N22','E12N23','E14N21','E11N23']
+  if(page==='market'){
+    const db={rows:{},prices:{},w:100}
+    const resources=['oxidant','O','battery','energy','U','OH','silicon','X']
+    for(let d=0;d<38;d++){
+      for(const type of ['energy','O','H']){
+        db.prices[type]??={days:{}}
+        db.prices[type].days[new Date(at-d*86400000).toISOString().slice(0,10)]=type==='energy'?7:51
+      }
+      for(let j=0;j<24;j++){
+        const type=resources[j%resources.length],sell=['battery','oxidant','OH','silicon'].includes(type)
+        const amount=100*(1+rand(10)),price=(sell?['battery','oxidant'].includes(type)?365:210:48)+rand(40)
+        db.rows[d*24+j]={at:at-d*86400000-j*120000,kind:sell?'market.sell':'market.buy',amount,price,type,shard,
+          tick:tick-d*22000-j*30,home:names[j%3],other:'E8N24',pays:true,change:amount*price*(sell?1:-1)}
+      }
+    }
+    return {at,rows:statement(db,shard,at),plans:[{room:names[0],product:'oxidant',step:'Factory',amount:500},{room:names[1],product:'OH',step:'Lab',amount:300}]}
+  }
+  const rooms=names.map((name,i)=>{
+    const home=i<3,level=home?i===2?6:8:0
+    const history=Array.from({length:8},(_,j)=>{
+      const ratio=j===7?Math.max(.03,at%bin/bin):1
+      const n=(v)=>Math.floor((v+rand(v/2))*ratio)
+      return {end:(Math.ceil(at/bin)-7+j)*bin,energyHarvested:n(38000),energyCreeps:home?n(10400):0,
+        energyConstruction:n(home?14000:800),energyControl:home?n(i===2?4600:200):0,creepsProduced:home?n(174):0,
+        creepsLost:home?n(60):0,powerProcessed:level===8?n(230):0,pvpDamage:0}
+    })
+    const buildings=[['source',6,16],['source',44,34],['mineral',12,39],['controller',37,12]]
+    for(let k=0;k<39;k++)buildings.push(['road',6+k,16+Math.round(k/2)])
+    if(home){
+      for(let y=-9;y<=9;y++)for(let x=-9;x<=9;x++){
+        const r=Math.max(Math.abs(x),Math.abs(y))
+        const type=r===9?'rampart':x===0||y===0||Math.abs(x)===Math.abs(y)?'road':
+          r<3?'spawn':x+y>7?'lab':Math.abs(x*y)%2?'extension':null
+        if(type)buildings.push([type,x+25,y+25])
+      }
+    }
+    const terrain=Array.from({length:2500},(_,k)=>{
+      const x=k%50,y=Math.floor(k/50)
+      if(Math.abs(x-25)<10&&Math.abs(y-25)<10)return 0
+      return Math.sin(x/3+i)+Math.cos(y/2)+Math.sin((x+y)/5)>1.65?1:Math.cos(y/4-x/6)>0.82?2:0
+    }).join('')
+    return {name,home,level,history,buildings,terrain,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
+      shield:home?4000000+rand(3200000):null,creeps:rand(14)+3,sites:rand(7),mineral:['K','U','L','X'][i]}
+  })
+  return {at,tick,rooms,history:combine(rooms),skipped:[],account:{name:'Sandbox',cpu:80,gcl:36814200,power:12500,credits:24356123}}
+}
