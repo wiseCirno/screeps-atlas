@@ -2,8 +2,13 @@ name: Windows release
 
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a missing release (requires running on its version tag)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,7 +49,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -61,6 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
           cd "dist/$version"
           base="Screeps-Atlas-$version-x64"
           files=("$base.exe" "$base-en-US.msi" "$base-zh-CN.msi")

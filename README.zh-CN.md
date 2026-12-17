@@ -40,7 +40,7 @@
 
 ## 发布 Windows 版本
 
-在 [Windows release](https://github.com/wiseCirno/screeps-atlas/actions/workflows/release.yml) 手动运行可以验证构建。测试包保留 7 天，手动运行不会创建公开版本。
+在 [Windows release](https://github.com/wiseCirno/screeps-atlas/actions/workflows/release.yml) 选择 `main` 手动运行可以验证构建。测试包保留 7 天，手动运行默认只构建。
 
 正式发布时，在已同步且工作区干净的 `main` 分支执行以下命令。
 
@@ -50,3 +50,5 @@ git push --follow-tags origin main
 ```
 
 也可以把 `patch` 换成 `minor` 或 `major`。版本脚本会同步 Rust 和 Tauri 版本号。推送生成的 `vX.Y.Z` 标签后，GitHub Actions 会自动测试、构建，校验通过后将便携版 EXE、中英文 MSI 和 `SHA256SUMS.txt` 发布到 [Releases](https://github.com/wiseCirno/screeps-atlas/releases/latest)。无需配置 Screeps 令牌。
+
+如果 GitHub 漏掉了标签事件，可以用实际标签替换 `vX.Y.Z`，执行 `gh workflow run release.yml --ref vX.Y.Z -f publish=true` 补发。补发仅适用于标签，不能从分支发布或覆盖已有版本。

@@ -10,7 +10,7 @@ if(!update){
   const lock=JSON.parse(read('package-lock.json'))
   assert.equal(lock.version,version,'Stale package-lock.json')
   assert.equal(lock.packages[''].version,version,'Stale root package')
-  if(process.env.GITHUB_EVENT_NAME==='push')
+  if(process.env.GITHUB_REF_TYPE==='tag')
     assert.equal(process.env.GITHUB_REF_NAME,'v'+version,'Tag does not match package.json')
 }
 
