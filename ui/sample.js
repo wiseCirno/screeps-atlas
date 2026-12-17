@@ -59,7 +59,7 @@ export function demo(page,shard){
           tick:tick-d*22000-j*30,home:names[j%3],other:'E8N24',pays:true,change:amount*price*(sell?1:-1)}
       }
     }
-    return {at,rows:statement(db,shard,at),plans:[{room:names[0],product:'oxidant',step:'Factory',amount:500},{room:names[1],product:'OH',step:'Lab',amount:300}]}
+    return {at,rows:statement(db,shard,at)}
   }
   const rooms=names.map((name,i)=>{
     const home=i<3,level=home?i===2?6:8:0
@@ -85,7 +85,7 @@ export function demo(page,shard){
       if(Math.abs(x-25)<10&&Math.abs(y-25)<10)return 0
       return Math.sin(x/3+i)+Math.cos(y/2)+Math.sin((x+y)/5)>1.65?1:Math.cos(y/4-x/6)>0.82?2:0
     }).join('')
-    return {name,home,level,history,buildings,terrain,stock:home?{energy:150000,oxidant:1500}:null,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
+    return {name,home,level,history,buildings,terrain,powerStock:home?i*320:0,powerBuffer:level===8?65:0,powerSpawns:level===8?1:0,stock:home?{energy:150000,oxidant:1500}:null,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
       shield:home?4000000+rand(3200000):null,creeps:rand(14)+3,sites:rand(7),mineral:['K','U','L','X'][i]}
   })
   return {at,tick,rooms,history:combine(rooms),skipped:[],account:{name:'Sandbox',cpu:80,gcl:36814200,power:12500,credits:24356123}}

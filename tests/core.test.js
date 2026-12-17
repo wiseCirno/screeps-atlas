@@ -1,19 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {battleRows,rank,coordinates,series,combine,roomSnapshot,statement,topResources,sortTrades,expand} from '../ui/logic.js'
-import {market,battles,overview,production} from '../ui/data.js'
+import {market,battles,overview} from '../ui/data.js'
 import {roomURL} from '../ui/common.js'
 import {messages,languages} from '../ui/i18n.js'
 import {demo} from '../ui/sample.js'
 import {readFileSync} from 'node:fs'
-import {gzipSync} from 'node:zlib'
 
 test('every language covers all static and dynamic UI labels',()=>{
   for(const [key,values] of Object.entries(messages)){
     assert.equal(values.length,Object.keys(languages).length,key)
     assert.ok(values.every(Boolean))
   }
-  for(const page of ['app.js','app.jsx','preferences.jsx','components/boards.jsx','components/font-picker.jsx','overview.js','market.js','conflicts.js','common.js']){
+  for(const page of ['app.js','app.jsx','preferences.jsx','components/boards.jsx','components/price-panel.jsx','components/quotes.jsx','components/territories.jsx','components/font-picker.jsx','overview.js','market.js','conflicts.js','common.js']){
     const source=readFileSync(new URL('../ui/'+page,import.meta.url),'utf8')
     for(const m of source.matchAll(/~([a-zA-Z]+)~|\bt\('([A-Za-z]+)'\)/g))assert.ok(messages[m[1]||m[2]],m[0])
   }
@@ -66,11 +65,6 @@ test('a repeated statement page is idempotent',async()=>{
   call.shard='shard3'
   const db={rows:{},prices:{}}
   for(let i=0;i<2;i++)assert.equal((await market(call,db,()=>{})).rows.length,1)
-})
-test('optional production is read from a narrow schema and supports gzip',async()=>{
-  const p={room:'W1S2',product:'battery',amount:50,step:'Factory'}
-  const data='gz:'+gzipSync(JSON.stringify([p,{bad:1}])).toString('base64')
-  assert.deepEqual(await production(async()=>({data})),[p])
 })
 test('offline sample exercises each page',()=>{
   for(const page of ['market','conflicts','overview']){

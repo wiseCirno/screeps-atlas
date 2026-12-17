@@ -11,6 +11,7 @@ import {Tabs,TabsList,TabsTrigger} from './components/ui/tabs'
 import {Separator} from './components/ui/separator'
 import {t,languages} from './i18n.js'
 import {defaults,palettes,modes,validColor} from './theme.js'
+import {historyOptions,retentionDays} from './archive.js'
 import {lifetimes} from './snapshots.js'
 import {retention,configureCache,forgetViews,saveOptions,stored,save,desc,request} from './app.js'
 
@@ -57,13 +58,18 @@ export function Appearance({theme,values,change,lang}){
     <Button variant="ghost" className="resetBtn" onClick={()=>change(defaults)}><RotateCcw/>{t('reset')}</Button>
   </div>
 }
+function Trend({redUp}){
+  const up=<span key="up"><ArrowUp className={redUp?'':'positive'} aria-hidden="true"/>{t(redUp?'redGain':'greenGain')}</span>
+  const down=<span key="down"><ArrowDown className={redUp?'positive':''} aria-hidden="true"/>{t(redUp?'greenLoss':'redLoss')}</span>
+  return <span className="trendOption">{!redUp&&document.documentElement.lang==='zh-CN'?[down,up]:[up,down]}</span>
+}
 export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
-  const current=JSON.parse(stored(account.profile.id+'.'+shard)||'{}')
   const [workspace,choose]=useState(stored('workspace.'+account.profile.id)||'auto')
   const [rising,setRising]=useState(stored('rising')||'green')
   const [minutes,setMinutes]=useState(()=>retention(account))
-  const [extra,setExtra]=useState(current.extras?.join(', ')||'')
-  const [keep,setKeep]=useState(!!current.keep),[jobs,setJobs]=useState(!!current.jobs)
+  const [history,changeHistory]=useState(()=>historyOptions(JSON.parse(stored(account.profile.id+'.'+shard)||'{}')))
+  const durations=Object.fromEntries(retentionDays.map(days=>[days,days===0?t('snapshotOnly'):days===-1?t('forever'):
+    new Intl.NumberFormat(lang,{style:'unit',unit:'day',unitDisplay:'long'}).format(days)]))
   const [busy,setBusy]=useState(false),[msg,message]=useState('')
   async function run(fn){
     if(busy)return
@@ -71,10 +77,8 @@ export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,re
     try{await fn();message('saved')}catch(err){message(String(err))}finally{setBusy(false)}
   }
   const store=()=>run(async()=>{
-    const extras=[...new Set(extra.toUpperCase().split(/[,，\s]+/).filter(Boolean))]
-    if(extras.length>64||extras.some(x=>!/^[EW]\d{1,3}[NS]\d{1,3}$/.test(x)))throw 'invalid'
+    await saveOptions(account,shard,history)
     await configureCache(account,minutes)
-    await saveOptions(account,shard,{extras,keep,jobs})
   })
   return <div className="prefs">
     <h1>{t('settings')}</h1>
@@ -89,19 +93,22 @@ export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,re
       })}/>
     </Row>}
     <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
-    <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<span className="trendOption"><ArrowDown aria-hidden="true"/>{t('upGreen')}</span>,red:<span className="trendOption"><ArrowUp aria-hidden="true"/>{t('upRed')}</span>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
+    <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<Trend redUp={false}/>,red:<Trend redUp/>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
     <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
     <Row name={t('workspace')} hint={t('defaultShard')}>
       <Picker name={t('shard')} value={shards.includes(workspace)?workspace:'auto'}
         items={{auto:t('autoShard')+' · '+account.first,...Object.fromEntries(shards.map(k=>[k,k]))}}
         onChange={s=>{choose(s);setShard(s)}}/>
     </Row>
-    <h2>{t('workspace')} · {shard}</h2>
-    <div onChange={()=>message('')}>
-      <Row name={t('outposts')} hint={t('extra')}><Input aria-label={t('outposts')} value={extra} className="roomNames" onChange={e=>setExtra(e.target.value)} placeholder="E1S1, E2S1"/></Row>
-      <Row name={t('keep')} hint={t('keepHint')}><Switch disabled={account.demo} checked={keep} aria-label={t('keep')} onCheckedChange={v=>{setKeep(v);message('')}}/></Row>
-      <Row name={t('jobs')}><Switch disabled={account.demo} checked={jobs} aria-label={t('jobs')} onCheckedChange={v=>{setJobs(v);message('')}}/></Row>
-    </div>
+    <h2>{t('localHistory')}</h2>
+    {['ledger','quotes'].map(key=>{
+      const name=t(key==='ledger'?'ledgerRetention':'quoteRetention')
+      return <Row key={key} name={name} hint={t(key==='ledger'?'ledgerHint':'quoteHint')}>
+        <Picker disabled={busy||account.demo} name={name} value={history[key]} items={durations}
+          onChange={value=>{changeHistory({...history,[key]:Number(value)});message('')}}/>
+      </Row>
+    })}
+    <p className="historyHint">{shard} · {t('historyHint')}</p>
     <Separator/>
     <div className="prefsActions"><Button onClick={store} disabled={busy}>{t('save')}</Button>
       <span role="status">{msg==='saved'?t(msg):msg?desc(msg):''}</span>

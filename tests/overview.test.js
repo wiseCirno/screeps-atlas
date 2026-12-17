@@ -40,19 +40,12 @@ test('automatic discovery includes every verified reservation once in all eight 
   assert.equal(requests.some(([,arg])=>arg===other),false)
   assert.equal(requests.some(([kind,arg])=>kind==='history'&&arg===expired),false)
 })
-test('manual candidates cannot duplicate a room or claim another player’s reservation',async()=>{
-  const {call,requests}=shard()
-  const data=await overview(call,[owned,mine,mine,other])
-  assert.deepEqual(data.skipped,[expired,other])
-  assert.equal(data.rooms.length,2)
-  assert.equal(requests.filter(([kind])=>kind==='history').length,2)
-})
-test('missing map permission preserves verified manual candidates and warns about incomplete coverage',async()=>{
+test('missing map permission keeps verified homes and warns about incomplete coverage',async()=>{
   const {call}=shard()
-  const data=await overview(call,[mine],{},async()=>{throw 'denied'})
+  const data=await overview(call,{},async()=>{throw 'denied'})
   assert.equal(data.discoveryFailed,true)
-  assert.equal(data.rooms.length,2)
-  assert.equal(data.history[0].energyHarvested,19)
+  assert.equal(data.rooms.length,1)
+  assert.equal(data.history[0].energyHarvested,12)
 })
 test('conflicts and overview share an in-flight scan, forced refresh reads the map again',async()=>{
   const {call,requests}=shard()
@@ -60,7 +53,7 @@ test('conflicts and overview share an in-flight scan, forced refresh reads the m
   const [map,radar]=await Promise.all([read(),battles(call,()=>{},read)])
   assert.equal(radar.scanned,4)
   assert.deepEqual(map.reservations,[mine,expired])
-  assert.equal((await overview(call,[],{},read)).rooms.length,2)
+  assert.equal((await overview(call,{},read)).rooms.length,2)
   assert.equal(requests.filter(([k])=>k==='map').length,1)
   await getMap(call,'a',()=>{},true)
   assert.equal(requests.filter(([k])=>k==='map').length,2)

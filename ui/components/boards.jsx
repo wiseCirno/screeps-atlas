@@ -53,7 +53,7 @@ function Bars(){
   return <div className="skBars">{[48,62,45,76,58,80,65,85,72,89,64,78,61,70,52,67].map((h,i)=>
     <Skeleton key={i} style={{height:h+'%'}}/>)}</div>
 }
-function Pending({page,plans}){
+function Pending({page}){
   if(page==='quotes')return <div className="placeholders">
     <Card><Titles title="quotes"/><Rows n={1}/><Bars/></Card>
     <Card><Titles title="recommend"/><Rows n={2}/></Card>
@@ -67,14 +67,14 @@ function Pending({page,plans}){
   return <div className="placeholders" aria-hidden="true">
     {ledger&&<div className="skFilters"><Skeleton/><Skeleton/><Skeleton/></div>}
     <Metrics ledger={ledger} pending/>
+    {!ledger&&<div className="readings">{Array.from({length:4},(_,i)=><div key={i}><Skeleton className="skValue"/></div>)}</div>}
     <div className={ledger?'panels':'splitPanels'}>
       <Card><Titles title={ledger?'daily':'balance'}><Skeleton className="skControl"/></Titles>
         <div className="skTail"><Skeleton/><Skeleton/></div><Bars/><Skeleton className="skNote"/></Card>
-      <Card><Titles title={ledger?'top':'live'}><Skeleton className="skControl"/></Titles>
+      <Card><Titles title={ledger?'top':'room'}><Skeleton className="skControl"/></Titles>
         {ledger?<Rows n={3}/>:<><div className="skPreview"><Skeleton className="skMap"/><Rows n={4}/></div><Skeleton className="skNote"/></>}
       </Card>
     </div>
-    {ledger&&plans&&<Card><Titles title="plan"/><Rows n={1}/></Card>}
     <Card><Titles title={ledger?'performance':'rooms'}><Skeleton className="skControl"/></Titles><Rows n={5}/></Card>
     {ledger?<Card><Titles title="orders"/><Rows n={6}/></Card>:<Card><Rows n={1}/></Card>}
   </div>
@@ -98,17 +98,18 @@ function Overview(props){
   const filters={all:t('all')+' · '+all,home:t('homes')+' · '+homes,mine:t('mines')+' · '+(all-homes)}
   return <>
     <Metrics/>
+    <div id="powerStats" className="readings"/>
     <div className="splitPanels">
       <Card className="trends">
         <div className="title"><h2 id="chartTitle"/>
-          <Segment title="balance" options={{energy:'energy',creeps:'parts',control:'growth'}} change={k=>api.current.setKind(k)}/>
+          <Segment title="balance" options={{energy:'energy',creeps:'parts',control:'growth',power:'powerTab'}} change={k=>api.current.setKind(k)}/>
         </div>
         <div id="legend"/>
         <div id="plot" tabIndex={0} role="group" aria-label={t('details')}><div id="tooltip" hidden/></div>
         <p className="fine" id="chartNote"/>
       </Card>
       <Card className="preview">
-        <Titles title="live"><div className="cycle">
+        <Titles title="room"><div className="cycle">
           <Button variant="ghost" aria-label={t('before')} onClick={()=>api.current.cycle(-1)}><ChevronLeft/></Button>
           <a id="roomLink" rel="noopener noreferrer" target="_blank"/>
           <Button variant="ghost" aria-label={t('after')} onClick={()=>api.current.cycle(1)}><ChevronRight/></Button>
@@ -188,7 +189,6 @@ function Market(props){
         <Picker cls="rankingBy" name={t('top')} items={{profit:t('profit'),change:t('sell'),qty:t('qty')}} value={rank} onChange={v=>{setRank(v);api.current.setRanking(v)}}/>
       </Titles><div id="leaders"/></Card>
     </div>
-    <Card id="production" hidden><Titles title="plan"/><div id="plans"/><div id="planNote" className="hint"/></Card>
     <Card id="daily" hidden><h2>{t('history')}</h2><div id="dailyRows" className="scroll"/></Card>
     <Card><Titles title="performance">
       <Segment cls="switch" title="performance" options={{all:'all',product:'product',raw:'raw'}} change={k=>api.current.setCategory(k)}/>
@@ -207,7 +207,7 @@ const views={overview:Overview,market:Market,conflicts:Conflicts,quotes:Quotes,t
 
 export function Board({account,page,shard,showBadge}){
   const controller=useRef(null)
-  const [{snapshot,homes,busy,progress,error,plans},setStatus]=useState({busy:true})
+  const [{snapshot,homes,busy,progress,error},setStatus]=useState({busy:true})
   const [scope,select]=useState('all')
   useLayoutEffect(()=>{
     const active=mountBoard(account,shard,page,setStatus)
@@ -240,7 +240,7 @@ export function Board({account,page,shard,showBadge}){
     {snapshot?.discoveryFailed&&<p id="roomWarning" role="status">{t('discoveryFailed')}</p>}
     <div id="content" aria-busy={busy}>
       {snapshot?(rooms?.length===0?<Card className="loading">{t('emptyShard')}</Card>:
-        <Page homes={homes} busy={busy} account={account} shard={shard} room={room} snapshot={snapshot}/>):busy?<Pending page={page} plans={plans}/>:null}
+        <Page homes={homes} busy={busy} account={account} shard={shard} room={room} snapshot={snapshot}/>):busy?<Pending page={page}/>:null}
     </div>
   </div>
 }

@@ -1,4 +1,5 @@
-import {useState,useMemo} from 'react'
+import {useState,useMemo,useLayoutEffect,useRef} from 'react'
+import {ChevronLeft,ChevronRight} from 'lucide-react'
 import {Card} from './ui/card'
 import {Button} from './ui/button'
 import {Skeleton} from './ui/skeleton'
@@ -30,13 +31,25 @@ function Lines({series,x,y,skip}){
 
 function Plot({series,frame,overlay,indicator}){
   const candle=frame==='dayK'||frame==='weekK'
-  const {upper,lower,histogram}=useMemo(()=>studies(series,overlay,indicator),[series,overlay,indicator])
-  const [picked,choose]=useState(null)
-  const start=Math.max(0,series.length-60)
-  const bars=series.slice(start),n=bars.length
+  const root=useRef(null)
+  const [width,resize]=useState(630)
+  useLayoutEffect(()=>{
+    const host=root.current
+    const update=()=>{if(host.clientWidth)resize(host.clientWidth)}
+    const observer=new ResizeObserver(update)
+    observer.observe(host);update()
+    return ()=>observer.disconnect()
+  },[])
+  const [picked,choose]=useState(null),[offset,move]=useState(0)
+  const end=Math.max(1,series.length-offset),start=Math.max(0,end-60)
+  const visible=useMemo(()=>series.slice(0,end),[series,end])
+  const {upper,lower,histogram}=useMemo(()=>studies(visible,overlay,indicator),[visible,overlay,indicator])
+  const bars=visible.slice(start),n=bars.length
+  const shift=step=>{move(n=>Math.max(0,Math.min(series.length-60,n+step)));choose(null)}
+  const right=Math.max(1,width-82)
   const index=Math.min(n-1,picked??n-1),p=bars[index]
   const delta=index+start>0?100*(p.close/series[start+index-1].close-1):null
-  const step=552/n,x=i=>step*(i+.5),w=Math.min(17,step*.63)
+  const step=right/n,x=i=>step*(i+.5),w=Math.min(17,step*.63)
   const prices=bars.flatMap(p=>[p.high,p.low]).concat(upper.flatMap(l=>l.values.slice(start)))
   const ceil=Math.max(...prices),floor=Math.min(...prices)
   const y=v=>ceil===floor?94:10+162*(ceil-v)/(ceil-floor)
@@ -50,7 +63,7 @@ function Plot({series,frame,overlay,indicator}){
   const times=[...new Set([0,Math.floor((n-1)/2),n-1])]
   const inspect=e=>{
     const rect=e.currentTarget.getBoundingClientRect()
-    const i=Math.floor((e.clientX-rect.left)*630/(rect.width*step))
+    const i=Math.floor((e.clientX-rect.left)*width/(rect.width*step))
     if(i>=0&&i<n)choose(i)
   }
   const keyboard=e=>{
@@ -60,21 +73,23 @@ function Plot({series,frame,overlay,indicator}){
     }
     if(e.key==='Escape')choose(null)
   }
-  return <div className="plotBody" role="group" tabIndex={0} aria-label={t('details')} onKeyDown={keyboard}>
+  return <div ref={root} className="plotBody" role="group" tabIndex={0} aria-label={t('details')} onKeyDown={keyboard}>
     <div className="quoteLegend">
+      {series.length>60&&<Button variant="ghost" size="icon-xs" aria-label={t('before')} disabled={!start} onClick={()=>shift(60)}><ChevronLeft/></Button>}
       <span>{p.date} UTC</span>
+      {series.length>60&&<Button variant="ghost" size="icon-xs" aria-label={t('after')} disabled={!offset} onClick={()=>shift(-60)}><ChevronRight/></Button>}
       {candle?<span>O {fmt(p.open)}　H {fmt(p.high)}　L {fmt(p.low)}　C {fmt(p.close)}</span>:<span>{fmt(p.close)} Cr</span>}
       <b className={direction(delta)}>{delta==null?'—':(delta>0?'+':'')+num(delta,2)+'%'}</b>
       <span>{p.volume==null?t('sampleCount')+' '+p.count:'VOL '+num(p.volume)}</span>
     </div>
     <div className="indicatorValues">{spans(upper,index+start)}</div>
-    <svg viewBox="0 0 630 185" className="mainStudy" preserveAspectRatio="none" onClick={inspect}>
+    <svg viewBox={'0 0 '+width+' 185'} className="mainStudy" onClick={inspect}>
       <defs><linearGradient id="seriesArea" x2="0" y2="1">
         <stop stopColor="var(--accent)" stopOpacity=".22"/><stop offset="100%" stopColor="var(--accent)" stopOpacity=".02"/>
       </linearGradient></defs>
       {(ceil===floor?[.5]:[0,.25,.5,.75,1]).map(r=><g key={r}>
-        <path d={'M0 '+(10+162*r)+'h552'} stroke="var(--line)" strokeDasharray="3 3"/>
-        <text x="627" y={14+162*r} textAnchor="end">{label(ceil-(ceil-floor)*r)}</text>
+        <path d={'M0 '+(10+162*r)+'h'+right} stroke="var(--line)" strokeDasharray="3 3"/>
+        <text x={width-3} y={14+162*r} textAnchor="end">{label(ceil-(ceil-floor)*r)}</text>
       </g>)}
       {candle?bars.map((bar,i)=><g key={bar.date} className={direction(bar.close-bar.open)}>
         <line x1={x(i)} x2={x(i)} y1={y(bar.high)} y2={y(bar.low)} stroke="currentColor" strokeWidth="1.5"/>
@@ -88,17 +103,17 @@ function Plot({series,frame,overlay,indicator}){
       {!candle&&<circle cx={x(index)} cy={y(p.close)} r="3.5" fill="var(--accent)"/>}
     </svg>
     <div className="indicatorValues">{hist&&<span>{indicator} {fmt(hist[index])}</span>}{spans(lower,index+start)}</div>
-    <svg viewBox="0 0 630 108" className="lowerStudy" preserveAspectRatio="none" onClick={inspect}>
-      {[low,high].map((v,i)=><g key={i}>
-        <path d={'M0 '+z(v)+'h552'} stroke="var(--line)"/>
-        <text x="627" y={z(v)+4} textAnchor="end">{label(v)}</text>
+    <svg viewBox={'0 0 '+width+' 108'} className="lowerStudy" onClick={inspect}>
+      {(low===high?[low]:[low,high]).map((v,i)=><g key={i}>
+        <path d={'M0 '+z(v)+'h'+right} stroke="var(--line)"/>
+        <text x={width-3} y={z(v)+4} textAnchor="end">{label(v)}</text>
       </g>)}
-      {hist&&<line x1="0" x2="552" y1={z(0)} y2={z(0)} stroke="var(--line)"/>}
+      {hist&&<line x1="0" x2={right} y1={z(0)} y2={z(0)} stroke="var(--line)"/>}
       {hist?.map((v,i)=><rect key={i} className={direction(indicator==='VOL'?bars[i].close-(bars[i-1]?.close??bars[i].open):v)}
         x={x(i)-w/2} y={Math.min(z(0),z(v))} height={Math.abs(z(v)-z(0))} width={w} fill="currentColor" opacity=".76"/>)}
       <Lines series={lower} x={x} y={z} skip={start}/>
       <path d={'M'+x(index)+' 0v86'} stroke="var(--muted)" strokeDasharray="3 4"/>
-      {times.map(i=><text key={i} x={Math.max(19,Math.min(530,x(i)))} y="103" textAnchor="middle">{compactDate(bars[i].date)}</text>)}
+      {times.map(i=><text key={i} x={Math.max(22,Math.min(right-22,x(i)))} y="103" textAnchor="middle">{compactDate(bars[i].date)}</text>)}
     </svg>
   </div>
 }

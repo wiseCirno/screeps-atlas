@@ -69,11 +69,20 @@ function rank(rows){
   return rows.map((r,i)=>({...r,rank:i+1}))
 }
 
+export function powerLevel(total){
+  if(!Number.isFinite(total)||total<0)return null
+  const level=Math.floor(Math.sqrt(total/1000))
+  const progress=total-1000*level**2
+  const goal=(2*level+1)*1000
+  return {level,progress,goal,remaining:goal-progress}
+}
+
 function roomSnapshot(objects,user,home){
   const ctrl=objects.find(o=>o.type==='controller')
   required(ctrl&&(home?ctrl.user===user:ctrl.reservation?.user===user),'incomplete')
   const mine=objects.filter(o=>o.user===user)
   const depots=mine.filter(o=>['storage','terminal'].includes(o.type))
+  const powerSpawns=mine.filter(o=>o.type==='powerSpawn')
   const barriers=mine.filter(o=>o.type==='rampart')
   return {
     level:ctrl.level||0,progress:num(ctrl.progress),goal:levels[ctrl.level]||0,
@@ -81,6 +90,9 @@ function roomSnapshot(objects,user,home){
       for(const [type,n] of Object.entries(o.store||{}))if(num(n)>0)out[type]=(out[type]||0)+n
       return out
     },{}):null,
+    powerStock:depots.reduce((sum,o)=>sum+num(o.store?.power),0),
+    powerBuffer:powerSpawns.reduce((sum,o)=>sum+num(o.store?.power),0),
+    powerSpawns:powerSpawns.length,
     energy:depots.length?depots.reduce((s,o)=>s+num(o.store?.energy),0):null,
     creeps:mine.filter(o=>o.type==='creep').length,sites:mine.filter(o=>o.type==='constructionSite').length,
     shield:barriers.length?Math.min(...barriers.map(o=>o.hits)):null,
@@ -205,8 +217,8 @@ function localDay(t) {
   const date=new Date(t)
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10)
 }
-function statement(db,shard,now=Date.now()){
-  const start = localDay(now-29*DAY)
+function statement(db,shard,now=Date.now(),retention=0){
+  const start = retention===-1?'':localDay(now-((retention||30)-1)*DAY)
   const today = localDay(now)
   const all = Object.values(db.rows).filter(row=>row.shard===shard)
   const bought=new Map(),rows=[]
@@ -227,6 +239,7 @@ function statement(db,shard,now=Date.now()){
     if(product){
       for(const [type,amount] of Object.entries(expand(r.type,r.amount))){
         const imports=type==='energy'?[]:(bought.get(type)||[]).filter(b=>b.at>=r.at-7*DAY)
+        if(type!=='energy')bought.set(type,imports)
         const qty=imports.reduce((s,b)=>s+b.amount,0)
         const rate=type==='energy'?energy:qty?imports.some(b=>b.cost==null)?null:
           imports.reduce((s,b)=>s+b.cost,0)/qty:historical(db,type,r.at)

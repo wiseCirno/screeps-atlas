@@ -1,9 +1,11 @@
+import {cutoff} from './archive.js'
 import {terrainFor} from './room-grid.js'
 import {series,combine,roomSnapshot,coordinates,battleRows,rank,normalize,statement,expand,recipes} from './logic.js'
-const day=86400000,bin=10800000
+const bin=10800000
 
-export async function overview(call,extras=[],terrain={},map=id=>scanMap(call,id),progress=()=>{}){
-  const account=await call('me')
+export async function overview(call,terrain={},map=id=>scanMap(call,id),progress=()=>{}){
+  const profile=await call('me')
+  const account={...profile,badge:profile.badge??null}
   const overview=await call('overview')
   const homes=overview.shards?.[call.shard]?.rooms||[]
   const rooms=[],skipped=[]
@@ -20,7 +22,7 @@ export async function overview(call,extras=[],terrain={},map=id=>scanMap(call,id
       discoveryFailed=true
     }
   }
-  const candidates=new Set([...homes,...remote,...extras])
+  const candidates=new Set([...homes,...remote])
   progress(0,candidates.size)
   for(const name of candidates){
     const home=homes.includes(name)
@@ -79,7 +81,7 @@ export async function scanMap(call,user,progress=()=>{}){
   if(Math.floor(start/bin)!==Math.floor(Date.now()/bin))throw 'incomplete'
   for(const row of rows)row.territory=mine.has(row.room)
   const owners=rankOwners([...players.values()])
-  return {width,height,tick,scanned:all.length,at:Date.now(),rows:rank(rows),reservations,ownersAvailable,owners,badges}
+  return {width,height,tick,scanned:all.length,at:Date.now(),rows:rank(rows),reservations,ownersAvailable,owners,badges,badgeVersion:1}
 }
 
 export function rankOwners(players){
@@ -131,7 +133,7 @@ export async function battles(call,progress,map=()=>scanMap(call,null,progress))
 }
 
 // Pages are account-wide. Price history, freight and the report are shard-specific.
-export async function market(call,db,progress,priceTTL=3600000){
+export async function market(call,db,progress,priceTTL=3600000,ledgerDays=0){
   const shard=call.shard
   if(!db.w)db.w=(await call('world')).width
   const known=Object.values(db.rows).reduce((n,row)=>Math.max(row.at,n),0)
@@ -145,7 +147,7 @@ export async function market(call,db,progress,priceTTL=3600000){
         db.rows[item._id]=normalize(item)
     }
     progress(Object.keys(db.rows).length)
-    if(!list.length||!hasMore||Date.parse(list.at(-1).date)<Date.now()-37*day){
+    if(!list.length||!hasMore||Date.parse(list.at(-1).date)<cutoff(ledgerDays||37,Date.now())){
       db.complete=true
       break
     }
@@ -174,18 +176,11 @@ export async function market(call,db,progress,priceTTL=3600000){
       if(e==='limited')break
     }
   }
-  return {at:Date.now(),rows:statement(db,shard),partial:!db.complete,missing}
+  db.at=Date.now()
+  db.missing=missing
+  return ledgerView(db,shard,ledgerDays)
 }
 
-export async function production(call){
-  let {data}=await call('production')
-  if(typeof data==='string'&&data.startsWith('gz:')){
-    const bytes=Uint8Array.from(atob(data.slice(3)),c=>c.charCodeAt(0))
-    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-    data=await new Response(stream).json()
-  }
-  if(!Array.isArray(data))return []
-  return data.filter(p=>p&&/^[EW]\d{1,3}[NS]\d{1,3}$/.test(p.room)&&typeof p.product==='string'&&
-    Number.isSafeInteger(p.amount)&&p.amount>0&&typeof p.step==='string').slice(0,128)
-    .map(({room,product,amount,step})=>({room,amount,product:product.slice(0,48),step:step.slice(0,64)}))
+export function ledgerView(db,shard,ledgerDays){
+  return {at:db.at,rows:statement(db,shard,Date.now(),ledgerDays),partial:!db.complete,missing:db.missing}
 }

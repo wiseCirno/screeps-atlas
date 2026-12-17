@@ -4,8 +4,6 @@ conflicts|PvP rankings|PvP 排行榜|Рейтинг PvP|PvPランキング
 market|Financial statistics|财务统计|Финансы|財務統計
 quotes|Market|市场|Рынок|マーケット
 marketColor|Market colors|行情涨跌颜色|Цвета рынка|相場の配色
-upGreen|Green up · Red down|红跌绿涨|Рост зелёным · спад красным|上昇は緑・下落は赤
-upRed|Red up · Green down|红涨绿跌|Рост красным · спад зелёным|上昇は赤・下落は緑
 marketWatch|Quotes|物资行情|Котировки|相場一覧
 recommend|Recommended sales|推荐出售的物资|Рекомендации к продаже|売却候補
 avgDay|Daily average|日均成交价|Средняя за день|日次平均
@@ -94,9 +92,19 @@ incomplete|Incomplete snapshot. Retry after the period changes.|快照不完整�
 unavailable|Data unavailable. Check your token permissions.|数据不可用，请检查令牌权限。|Нет данных. Проверьте права токена.|データがありません。権限を確認してください。
 denied|Invalid token or missing permission.|令牌无效或权限不足。|Неверный токен или нет доступа.|トークンまたは権限を確認してください。
 loading|Updating|正在同步|Обновление|同期中
-outposts|Reserved rooms|预订外矿|Резервированные комнаты|予約済みの部屋
-extra|Your reservations are detected automatically. Add other rooms here, separated by commas.|自动识别本分片的预订房。可补充其他外矿，用逗号分隔。|Резервации определяются автоматически. Дополнительные комнаты через запятую.|予約した部屋は自動で検出します。追加の部屋はカンマで区切ってください。
-discoveryFailed|Map ownership unavailable. Only verified homes and manually added rooms are included.|暂时无法读取地图归属。当前仅统计已核验的主房和手填外矿。|Данные карты недоступны. Учтены только подтверждённые собственные и добавленные вручную комнаты.|マップ情報を取得できません。確認済みの所有部屋と手動追加の部屋のみ集計しています。
+discoveryFailed|Map ownership unavailable. Only verified home rooms are included.|暂时无法读取地图归属，当前仅统计已核验的主房。|Данные карты недоступны. Учтены только подтверждённые свои комнаты.|マップ情報を取得できません。確認済みの所有部屋のみ集計しています。
+redGain|Red up|红涨|Рост красным|上昇は赤
+redLoss|Red down|红跌|Спад красным|下落は赤
+greenGain|Green up|绿涨|Рост зелёным|上昇は緑
+greenLoss|Green down|绿跌|Спад зелёным|下落は緑
+localHistory|Local history|本地历史记录|Локальная история|ローカル履歴
+ledgerRetention|Ledger retention|账单保留时间|Срок хранения операций|取引履歴の保存期間
+quoteRetention|Market retention|市场行情保留时间|Срок хранения котировок|相場の保存期間
+ledgerHint|Transactions and prices used for cost estimates.|保留交易流水及核算成本所需的价格。|Операции и цены для расчёта затрат.|取引明細と原価計算に必要な価格を保存します。
+quoteHint|Daily averages, sampled prices and the latest order book.|保留日均价、盘口中点采样和最新买卖盘。|Средние цены, замеры и последний стакан.|日次平均、仲値のサンプル、直近の注文板を保存します。
+historyHint|Archives stay on this device after sign-out. Saving a shorter period trims older records. Snapshot only clears that archive.|历史记录仅保存在本机，退出登录后仍保留。缩短期限并保存会清理较早记录，选「仅快照」并保存会清除对应归档。|Архивы остаются на устройстве после выхода. Сокращение срока удалит старые записи. «Только снимок» очищает архив при сохранении.|履歴はログアウト後も端末に残ります。保存期間を短くすると古い記録が削除され、「スナップショットのみ」で該当の履歴を消去します。
+snapshotOnly|Snapshot only|仅快照|Только снимок|スナップショットのみ
+forever|Forever|永久保留|Бессрочно|無期限
 all|All|全部|Все|すべて
 empty|No records|暂无记录|Нет данных|データなし
 emptyShard|No owned rooms on this shard. Try another shard or explore the conflict radar.|这个分片没有主房，可以切换分片或查看战区。|Нет своих комнат. Смените шард или откройте сражения.|所有する部屋がありません。別のシャードを選択してください。
@@ -106,7 +114,7 @@ rock|Wall|地形墙|Скала|地形の壁
 swamp|Swamp|沼泽|Болото|沼地
 plain|Plain|平地|Равнина|平地
 unknownGround|Terrain unavailable|地形数据不可用|Рельеф недоступен|地形データなし
-live|Live room|房间实况|Комната|ルーム
+live|Open room in Screeps|在游戏中打开房间|Комната|ルーム
 rooms|Room comparison|房间表现|Комнаты|部屋の比較
 room|Room|房间|Комната|部屋
 homes|Owned|主房|Свои|所有
@@ -136,9 +144,15 @@ source|Source|能源节点|Источник|エネルギー源
 extension|Extension|扩展|Расширение|拡張
 lab|Lab|实验室|Лаборатория|ラボ
 wall|Rampart|护盾|Барьер|防壁
-previewRoom|Select a row to inspect a room. ↗ opens the live room. Stored energy combines storage and terminal.|点击行查看地图，↗ 打开实况。两仓能量合计 Storage 和 Terminal。|Выберите строку для просмотра. ↗ открывает комнату. Запас включает склад и терминал.|行を選択して地図を表示。↗ で実況。貯蔵量は倉庫とターミナルの合計。
+previewRoom|Select a row to inspect a room. ↗ opens Screeps. Stored energy combines storage and terminal.|点击行查看地图，↗ 在游戏中打开。两仓能量合计 Storage 和 Terminal。|Выберите строку для просмотра. ↗ открывает комнату. Запас включает склад и терминал.|行を選択して地図を表示。↗ で実況。貯蔵量は倉庫とターミナルの合計。
 skipped|Skipped|未计入|Пропущено|除外
 credits|Account credits|账户余额|Кредиты|クレジット
+powerTab|Power|Power|Power|Power
+periodNote|3-hour intervals. The dashed line marks the current interval.|每段 3 小时，虚线为未结束时段。|Интервал 3 ч. Пунктир обозначает текущий период.|3時間ごとに集計。破線は進行中。
+powerStock|Stored Power|两仓 Power|Запас Power|Power 在庫
+powerBuffer|Power in spawns|待处理 Power|Power в Power Spawn|処理待ち Power
+accountPower|Account Power|账号 Power|Power аккаунта|アカウント Power
+toNext|To next GPL|距下一级 GPL|До следующего GPL|次の GPL まで
 power|Power processed|已处理 Power|Обработано Power|処理 Power
 territories|Room rankings|房间数量榜|Владения|所有部屋ランキング
 ownership|Rooms by player|玩家房间排名|Комнаты игроков|プレイヤー別の部屋数
@@ -152,7 +166,7 @@ myActivity|My conflicts|我的交战|Мои бои|自分の戦闘
 involved|Related rooms|相关房间|Связанные комнаты|関連する部屋
 damageRank|Damage rank|伤害排名|Место по урону|ダメージ順位
 activityNote|Includes rooms where you dealt damage and clashes in your owned or reserved rooms. Rank uses your damage only.|统计自己造成伤害的房间及主房和预订外矿的交战。排名仅按自己造成的伤害计算。|Ваш урон и бои в ваших и зарезервированных комнатах. Место по личному урону.|自分が攻撃した部屋と所有・予約した部屋の戦闘を含みます。順位は自分のダメージのみで計算します。
-cacheTime|Local data lifetime|本地数据保留时间|Срок действия данных|キャッシュ有効期間
+cacheTime|Snapshot lifetime|快照有效期|Срок действия данных|キャッシュ有効期間
 cacheHint|Remembered accounts reuse local snapshots including financial data. Refresh manually anytime. Keep the last snapshot on network failure.|记住登录后可跨次启动复用本地快照，含账单视图。到期自动更新，可随时手动刷新。断网时保留上次快照。|До истечения срока доступны локальные данные и ручное обновление. При сбое остаётся последний снимок.|有効期間中はローカルデータを使用し、手動更新も可能です。通信失敗時は前回のデータを表示します。
 memoryOnly|Session only|仅本次会话|Только в сеансе|セッションのみ
 ranking|Damage ranking|房间伤害榜|Урон по комнатам|ダメージ順位
@@ -199,9 +213,6 @@ missing|Some prices unavailable|部分价格缺失|Не все цены дост
 average|Market average|市场均价|Средняя цена|市場平均
 purchase|Purchase + freight|采购含运费|Закупка с доставкой|購入と送料
 method|Shard transactions only. Craft costs use seven-day weighted purchases or market averages plus energy and freight. Raw sales deduct freight only. Missing values stay blank and are excluded from net rankings.|仅统计所选分片的交易。加工品按前 7 天采购加权价或行情估原料，加生产用能和运费。原料仅扣运费，成本不明时不计入净收益排名。|Сделки шарда. Для крафта учтены закупки за 7 дней или рынок, энергия и доставка. Для сырья только доставка. Неполные суммы исключены из рейтинга.|シャード別。加工原価は7日間の加重購入価格または市場平均に生産エネルギーと送料を加算。原料は送料のみ。欠損は純収入順位から除外。
-plan|Export plans|出口排产|Планы экспорта|出荷計画
-jobs|Read optional export plans from Memory.atlas.production|读取可选的 Memory.atlas.production 出口排产|Читать планы из Memory.atlas.production|Memory.atlas.production の出荷計画を取得
-planned|Planned quantities are excluded from sales.|计划数量不计入成交。|Планы не входят в продажи.|予定数量は売上に含まれません。
 licenses|Third-party notices|第三方许可|Сторонние лицензии|サードパーティーのライセンス
 notice|Unofficial read-only client|非官方 · 只读客户端|Неофициальный клиент для чтения|非公式・読み取り専用
 before|Previous|上一页|Назад|前へ
@@ -209,8 +220,6 @@ after|Next|下一页|Далее|次へ
 bought|Units bought|买入量|Куплено|購入数
 time|Time|成交时间|Время|時刻
 filter|Resource or room|资源或房间|Ресурс или комната|資源・部屋
-keep|Keep ledger on this device|在本机保留账单|Хранить операции на устройстве|取引履歴を端末に保存
-keepHint|Stores 37 days of transactions and prices for this shard. Turn off and save to erase.|保留该分片近 37 天的账单和价格。关闭并保存即可清除。|Операции и цены за 37 дней. Отключите и сохраните для удаления.|このシャードの37日分の取引と価格を保存。解除して保存すると削除。
 cacheError|Local data unavailable. Check free space.|本地数据不可用，请检查磁盘空间。|Локальный архив недоступен.|ローカル履歴を利用できません。
 remember|Remember me|记住登录状态|Запомнить меня|ログイン状態を保存
 rememberHint|Stored in Windows Credential Manager for this user.|令牌保存在当前用户的 Windows 凭据管理器中。|Токен хранится в диспетчере учётных данных Windows.|現在のユーザーの Windows 資格情報に保存します。

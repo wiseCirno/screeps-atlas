@@ -65,7 +65,7 @@ dd{margin:2px 0 10px;font:15px/1.25 var(--mono);color:var(--text)}dd:last-child{
 .readings{border:1px solid var(--line);border-radius:9px;margin-bottom:20px;gap:0;background:var(--card)}
 .readings div{padding:17px 23px;font-size:12px;color:var(--muted)}
 .readings div+div{border-left:1px solid var(--line)}
-.readings strong{display:block;font:600 22px/1.4 var(--mono);color:var(--text);margin:5px 0}
+.readings strong{display:block;overflow-wrap:anywhere;font:600 22px/1.4 var(--mono);color:var(--text);margin:5px 0}
 .record{padding:0;overflow:hidden}
 .record>.title{padding:15px 21px}
 .record .fine{padding:13px 20px;margin:0}
@@ -104,7 +104,6 @@ tbody tr{cursor:pointer}
 .replay,#status,#scope,#matches,.pageBar,#focus .title{font:13px/1.5 var(--sans);font-variant-numeric:tabular-nums}
 #status{color:var(--muted)}
 #roomWarning{margin:0 0 14px;font-size:13px;color:var(--buy)}
-.harvestBreakdown{display:block;color:var(--fg);font-variant-numeric:tabular-nums;margin-bottom:4px}
 .board td.position{font-size:14px}.board tr:nth-child(-n+3) .position{color:var(--accent)}
 .board b{font:600 14px var(--mono)}
 .player span{color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 4px;margin-left:6px;font-size:11px}
@@ -137,10 +136,11 @@ tbody tr{cursor:pointer}
 }
 @container (max-width:940px){
  .tiles,.readings{grid-template-columns:repeat(2,minmax(0,1fr))}
- .readings div:nth-child(3){border-left:none}
+ .readings div:nth-child(odd){border-left:none}
  .readings div:nth-child(n+3){border-top:1px solid var(--line)}
  .splitPanels,.battleLayout{display:block}
  .atlas{position:static;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+ .trends .title{flex-wrap:wrap}
  #mapwrap{justify-content:center}#roomStats{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:14px;max-width:310px}
  dd{margin:0;text-align:right}#roomFoot{justify-content:center}
  .tile{margin-bottom:0}.tiles{margin-bottom:14px}
@@ -258,21 +258,14 @@ button:disabled{opacity:.35}#today,#refresh,#pages button{font-size:13px;padding
 #metrics :where([data-slot=card]){padding:17px 19px}#metrics strong{display:block;font:600 clamp(17px,2vw,25px)/1.6 var(--mono);letter-spacing:-.5px}
 .gain{color:var(--mint)}.spend{color:var(--buy)}.minus{color:var(--error)}.violet{color:var(--violet)}
 .panels{grid-template-columns:minmax(0,1.85fr) minmax(305px,1fr)}
-#plans{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,186px),1fr))}
-.lot{padding:12px 14px;display:grid;gap:6px;background:var(--raised);border:1px solid var(--line);border-radius:9px;font:13px var(--mono)}
-.lot strong{font-size:15px;overflow-wrap:anywhere}
-.lot span{color:var(--muted)}
-.lot small{color:var(--mint);font:12px var(--mono);letter-spacing:0}
 .key,.switch,.tools{margin-left:auto}.controls .switch{margin:0}
 .title .switch button,.title #pages button{margin:0}
 #chart{display:flex;gap:5px;margin:13px 0 7px}
-#chart button{display:flex;flex:1;align-items:center;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;padding:6px 0;border:1px solid transparent;background:none;color:var(--muted);font:12px var(--mono)}
+#chart button{border-radius:9px;display:flex;flex:1;align-items:center;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;padding:6px 0;border:1px solid transparent;background:none;color:var(--muted);font:12px var(--mono)}
 #chart button[aria-pressed=true]{background:color-mix(in srgb,var(--mint) 15%,transparent);color:var(--mint)}
-#chart button:hover{background:var(--hover)}
 #chart .missing{opacity:.45}
 #chart.dense{gap:1px}#chart.dense button{font-size:10px}
 .hint{margin:10px 0 0;line-height:1.7}
-#plans:not(:empty){margin:17px 0 15px}
 .rankingBy{margin-left:auto;font-size:12px;min-height:30px}
 #leaders{margin-top:10px}
 .leader{display:flex;align-items:center;gap:12px;width:100%;padding:12px 3px;font:14px var(--mono);border:0;background:none;border-radius:0}
@@ -436,11 +429,15 @@ td button{color:var(--blue)}
 }
 
 @scope (.quoteBoard){
- .ticker,.tickerStrip,.loadStrip,.indicatorValues,.timeframes{display:flex;align-items:center;gap:8px}
+ .ticker,.loadStrip,.indicatorValues,.timeframes{display:flex;align-items:center;gap:8px}
  .ticker{margin-bottom:16px}
- .tickerStrip{flex:1;min-width:0;gap:7px}
- .tickerCell{flex:1;min-width:0;border-radius:9px;padding:8px 10px;background:var(--card);display:grid;gap:5px;text-align:left;box-shadow:inset 0 0 0 1px var(--line)}
- .tickerCell[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:inset 0 -2px var(--accent)}
+ .tickerStrip{flex:1;min-width:0;overflow:clip}
+ .tickerTrack{display:flex;justify-content:center;gap:8px}
+ .tapeControl{position:relative;margin-inline:4px}
+ .tapeControl>svg{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);pointer-events:none;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+ .tapeControl:has([aria-pressed=false])>svg{visibility:hidden}
+ .tickerCell{flex:0 0 calc((100% + 8px) / var(--count) - 8px);min-width:0;border-radius:9px;padding:8px 10px;background:var(--card);display:grid;gap:5px;text-align:left;box-shadow:inset 0 0 0 1px var(--line)}
+ .tickerCell[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:none}
  .tickerCell .resourceSymbol{font:600 13px var(--mono);min-width:0}
  .tickerCell span span,.tickerCell>span:last-child{min-width:0;text-overflow:ellipsis;overflow:hidden}
  .tickerCell>span:last-child{font:12px var(--mono)}
@@ -448,11 +445,12 @@ td button{color:var(--blue)}
  .timeframes{margin-top:12px;flex-wrap:wrap;gap:3px}
  .timeframes button{color:var(--muted);padding:5px 9px}
  .timeframes button[aria-pressed=true]{color:var(--text);background:var(--hover)}
+ .quoteLegend button{width:22px;height:22px}
  .quoteLegend{justify-content:start;gap:10px;font:11px var(--typeface)}
- .plotBody svg{width:100%;display:block;cursor:crosshair;overflow:visible}
- .mainStudy{height:172px}
- .lowerStudy{height:101px}
- .plotBody svg text{fill:var(--muted);font:11px var(--mono)}
+ .plotBody>svg{width:100%;display:block;cursor:crosshair;overflow:visible}
+ .mainStudy{height:185px}
+ .lowerStudy{height:108px}
+ .plotBody>svg text{fill:var(--muted);font:11px var(--mono)}
  .indicatorValues{font:11px/1.4 var(--mono);gap:12px;min-height:18px;margin:6px 0;flex-wrap:wrap}
  .dataSource{color:var(--muted);font:12px/1.5 var(--typeface);margin-top:10px}
  .plotWait{height:320px}
@@ -465,11 +463,8 @@ td button{color:var(--blue)}
  .loadStrip button svg{width:12px}
  .quotesList td button,.recommend td button{vertical-align:middle}
  @container (max-width:995px){
-   .tickerCell:nth-child(n+5){display:none}
    .quotePanels{grid-template-columns:minmax(0,1fr);gap:0}
    .levels>div{min-height:25px}
    .bookPair{margin-top:12px}
  }
- @container (max-width:810px){.tickerCell:nth-child(n+4){display:none}}
- @container (max-width:630px){.tickerCell:nth-child(n+3){display:none}}
 }

@@ -165,7 +165,6 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
             format!("game/room-overview?shard={shard}&room={text}&interval=180")
         }
         "terrain" if room(text) => format!("game/room-terrain?shard={shard}&room={text}&encoded=1"),
-        "production" => format!("user/memory?shard={shard}&path=atlas.production"),
         "recent" => format!("experimental/pvp?interval=45000&shard={shard}"),
         "map" => {
             let rooms = arg.as_array().ok_or("invalid")?;
@@ -477,6 +476,7 @@ mod tests {
         );
         assert!(route("map", "shard1", &json!(["W0N1", "E32S30"])).is_ok());
         assert!(route("map", "shard1", &json!(["W0N1", "../"])).is_err());
+        assert!(route("production", "shard2", &Value::Null).is_err());
         assert!(route("price", "shard2", &json!("x&token=1")).is_err());
         assert!(route("history", "shard3", &json!("E0N0"))
             .unwrap()

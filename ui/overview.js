@@ -1,4 +1,5 @@
 import {$,put,num,stamp,links} from './common.js'
+import {powerLevel} from './logic.js'
 import {t} from './i18n.js'
 export function mount(shard,setMapRoom){
 const {link,room}=links(shard)
@@ -7,7 +8,7 @@ let data,scope='',kind='energy',filter='all',sort='energyHarvested',desc=true,se
 const muted='#888',aqua='#4bcbb2',orange='#ff8045',blue='#609fff',violet='#b497ff'
 const labels={energyHarvested:t('harvest'),energyCreeps:t('spawn'),energyConstruction:t('repair'),energyControl:t('upgrade'),
   creepsProduced:t('made'),creepsLost:t('lost'),powerProcessed:t('power'),pvpDamage:t('damage'),expense:t('expense')}
-const colors={energyHarvested:aqua,energyConstruction:orange,energyCreeps:blue,energyControl:violet,expense:orange,creepsProduced:blue,creepsLost:orange}
+const colors={energyHarvested:aqua,energyConstruction:orange,energyCreeps:blue,energyControl:violet,expense:orange,creepsProduced:blue,creepsLost:orange,powerProcessed:'#e76464'}
 const sum=(rows,key)=>rows.reduce((n,r)=>n+r[key],0)
 const history=()=>scope?data.rooms.find(r=>r.name===scope).history:data.history
 function svg(parent,tag,attrs,text){
@@ -51,16 +52,11 @@ function trend(){
  const [title,keys]={
     energy:[t('balance'),['energyHarvested','expense']],
     creeps:[t('parts'),['creepsProduced','creepsLost']],
-    control:[t('upgrade'),['energyControl']]
+    control:[t('upgrade'),['energyControl']],
+    power:[t('power'),['powerProcessed']]
  }[kind]
  $('chartTitle').textContent=title
- const note=$('chartNote')
- note.replaceChildren()
- if(kind==='energy'&&!scope&&data.rooms.some(r=>!r.home)){
-   const subtotal=home=>data.rooms.reduce((n,r)=>n+(r.home===home?sum(r.history,'energyHarvested'):0),0)
-   put(note,'span',t('harvest')+' · '+t('homes')+' '+num(subtotal(true))+'  /  '+t('mines')+' '+num(subtotal(false)),'harvestBreakdown')
- }
- note.append(t('chartNote'))
+ $('chartNote').textContent=t(kind==='energy'?'chartNote':'periodNote')
  legend.replaceChildren()
  for(const key of keys){
    const item=put(legend,'span',labels[key]);item.style.setProperty('--curve',colors[key])
@@ -134,7 +130,7 @@ function cycle(delta){
  const i=data.rooms.findIndex(r=>r.name===selected)
  preview(data.rooms[(i+delta+data.rooms.length)%data.rooms.length].name)
 }
-const fields=[['name',t('room')],['level','RCL'],['energyHarvested',t('harvest')],['energyConstruction',t('repair')],['energyCreeps',t('spawn')],['energyControl',t('growth')],['creepsProduced',t('made')],['creepsLost',t('lost')],['energy',t('stock')],['creeps',t('creeps')]]
+const fields=[['name',t('room')],['level','RCL'],['energyHarvested',t('harvest')],['energyConstruction',t('repair')],['energyCreeps',t('spawn')],['energyControl',t('growth')],['creepsProduced',t('made')],['creepsLost',t('lost')],['powerProcessed',t('power')],['energy',t('stock')],['creeps',t('creeps')]]
 function table(){
  const head=$('columns'),body=$('rooms')
  head.replaceChildren();body.replaceChildren()
@@ -160,7 +156,7 @@ function table(){
      const td=put(row,'td')
      if(k==='name'){
        const b=put(td,'button',r.name,'viewRoom')
-       b.setAttribute('aria-label',t('live')+' '+r.name)
+       b.setAttribute('aria-label',t('room')+' '+r.name)
        link(put(td,'a','↗','go'),r.name).setAttribute('aria-label',t('live')+' '+r.name)
      }else if(k==='level'){
        put(td,'span',r.home?'RCL '+r.level:t('mines'),r.home?'role':'role remote')
@@ -171,21 +167,32 @@ function table(){
  if(!list.length)put(put(body,'tr'),'td',t('empty'),'nothing').colSpan=fields.length
  $('roomNote').textContent=t('previewRoom')+(data.skipped.length?' · '+t('skipped')+' '+data.skipped.join(', '):'')
 }
-function account(){
- const target=$('account'),a=data.account
+function readings(target,items){
  target.replaceChildren()
- const level=Math.floor(Math.pow(a.gcl/1e6,1/2.4))+1
- const start=Math.round((level-1)**2.4*1e6),end=Math.round(level**2.4*1e6)
- const progress=(a.gcl-start)/(end-start)
- const readings=[
-   ['GCL',level,num(progress*100,2)+'%'],
-   [t('credits'),num(a.credits/1e6,2)+' M','Cr'],
-   [t('power'),num(sum(data.history,'powerProcessed')),'Σ '+num(a.power)],
-   ['CPU',num(a.cpu),a.name]]
- for(const [title,val,note] of readings){
+ for(const [title,val,note] of items){
    const block=put(target,'div')
    put(block,'span',title);put(block,'strong',val);put(block,'span',note)
  }
+}
+function account(){
+ const a=data.account
+ const gpl=powerLevel(a.power)
+ const group=data.rooms.filter(r=>r.home&&(!scope||scope===r.name))
+ const total=k=>group.every(r=>Number.isFinite(r[k]))?num(sum(group,k)):'—'
+ readings($('powerStats'),[
+   ['GPL',gpl?gpl.level+' · '+num(gpl.progress/gpl.goal*100,1)+'%':'—',gpl?num(gpl.progress)+' / '+num(gpl.goal):'—'],
+   [t('power'),num(sum(history(),'powerProcessed')),t('interval')+' · '+num(history().at(-1).powerProcessed)],
+   [t('powerStock'),total('powerStock'),'Storage + Terminal'],
+   [t('powerBuffer'),total('powerBuffer'),'Power Spawn × '+total('powerSpawns')]
+ ])
+ const level=Math.floor(Math.pow(a.gcl/1e6,1/2.4))+1
+ const start=Math.round((level-1)**2.4*1e6),end=Math.round(level**2.4*1e6)
+ const progress=(a.gcl-start)/(end-start)
+ readings($('account'),[
+   ['GCL',level,num(progress*100,2)+'%'],
+   [t('credits'),num(a.credits/1e6,2)+' M','Cr'],
+   [t('accountPower'),num(a.power),gpl?t('toNext')+' '+num(gpl.remaining):'—'],
+   ['CPU',num(a.cpu),a.name]])
 }
 function render(s,name){
  data=s

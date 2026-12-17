@@ -198,7 +198,6 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .fontMenu [data-slot=command-item] small{display:block;color:var(--muted);font-size:11px}
 .fontFailure{padding:6px 10px;font-size:12px;color:var(--muted)}
 @media (forced-colors:active){:focus-visible{outline:2px solid Highlight!important}}
-.roomNames{width:min(46%,400px);flex-shrink:0}
 .colorEntry{border:1px solid var(--line);padding:6px 12px;gap:8px;flex-shrink:0}
 .colorEntry:focus-within{background:var(--hover);box-shadow:0 0 0 2px var(--line)}
 .colorEntry input:not([type=color]){width:70px;height:21px;outline:none;font:13px var(--mono);border:none;background:transparent;box-shadow:none;padding:0}
@@ -239,4 +238,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .resourceSymbol .resourceIcon:only-child{margin-right:0}
 :root:not(.dark) .resourceIcon{background:#282b33;border-radius:6px;padding:2px}
 .trendOption{display:inline-flex;align-items:center;gap:8px}
+.trendOption>span{display:inline-flex;align-items:center;gap:4px}
+.prefs .historyHint{font-size:13px;line-height:1.6;color:var(--muted);margin:4px 0 18px}
 .trendOption svg.lucide{color:var(--error);opacity:1;width:16px;height:16px;stroke-width:2.6}
+.trendOption svg.lucide.positive{color:var(--mint)}

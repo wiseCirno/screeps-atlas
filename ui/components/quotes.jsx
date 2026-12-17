@@ -1,7 +1,7 @@
 import {Resource} from './resource.jsx'
 import {PricePanel} from './price-panel.jsx'
 import {Play,Pause,ChevronLeft,ChevronRight,ChartNoAxesCombined,TrendingUp} from 'lucide-react'
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useLayoutEffect,useRef} from 'react'
 import {Card} from './ui/card'
 import {Button} from './ui/button'
 import {Input} from './ui/input'
@@ -18,21 +18,87 @@ const percent=n=>n==null?'—':(n>0?'+':'')+num(n,2)+'%'
 const fields={type:'resource',reference:'refPrice',latest:'avgDay',delta:'movePct',buyCount:'buyers',sellCount:'sellers',
   bid:'bid',ask:'ask',hi:'histHigh',lo:'histLow',volume:'tradeVol'}
 
-function Tape({list,active,choose,playing,toggle}){
+const interval=8000
+function reducedMotion(){
+  return document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+function Tape({list,active,choose,playing,toggle,advance}){
+  const strip=useRef(null),track=useRef(null),ring=useRef(null)
+  const previous=useRef(active.type),elapsed=useRef(0)
+  const [capacity,setCapacity]=useState(5)
   const pos=Math.max(0,list.findIndex(r=>r.type===active.type))
-  const at=offset=>list[(pos+offset+list.length)%list.length]
+  const at=offset=>list[((pos+offset)%list.length+list.length)%list.length]
+  const radius=Math.min(Math.floor((list.length-1)/2),(capacity-1)/2)
+  const count=radius*2+1
+  const next=at(1).type
+  const single=list.length<2
+  useLayoutEffect(()=>{
+    const update=()=>{
+      const w=strip.current.clientWidth
+      setCapacity(w>=860?5:w>=462?3:1)
+    }
+    const observer=new ResizeObserver(update)
+    observer.observe(strip.current);update()
+    return ()=>observer.disconnect()
+  },[])
+  useLayoutEffect(()=>{
+    if(previous.current===active.type)return
+    const before=list.findIndex(r=>r.type===previous.current)
+    previous.current=active.type
+    elapsed.current=0
+    if(before<0||reducedMotion())return
+    let step=pos-before
+    if(Math.abs(step)>list.length/2)step-=Math.sign(step)*list.length
+    const distance=Math.sign(step)*Math.min(2,Math.abs(step))*(strip.current.clientWidth+8)/count
+    const animation=track.current.animate([{transform:'translateX('+distance+'px)'},{transform:'translateX(0)'}],
+      {duration:380,easing:'cubic-bezier(.2,.75,.2,1)'})
+    return ()=>animation.cancel()
+  },[active.type,count])
+  useLayoutEffect(()=>{
+    const stroke=ring.current
+    let started=0,timer
+    const frame=()=>{
+      const time=elapsed.current+performance.now()-started
+      stroke.style.strokeDashoffset=100*(1-Math.min(time/interval,1))
+      if(time>=interval){elapsed.current=0;advance(next);return}
+      timer=setTimeout(frame,Math.min(interval-time,reducedMotion()?1000:33))
+    }
+    const pause=()=>{
+      clearTimeout(timer)
+      if(started)elapsed.current=Math.min(interval,elapsed.current+performance.now()-started)
+      started=0
+    }
+    const resume=()=>{
+      pause()
+      if(playing&&!single&&!document.hidden){started=performance.now();frame()}
+    }
+    stroke.style.strokeDashoffset=100*(1-elapsed.current/interval)
+    resume()
+    document.addEventListener('visibilitychange',resume)
+    return ()=>{pause();document.removeEventListener('visibilitychange',resume)}
+  },[playing,active.type,next,advance,single])
   return <div className="ticker">
-    <Button variant="ghost" size="icon-sm" aria-label={t('previousAsset')} onClick={()=>choose(at(-1).type)}><ChevronLeft/></Button>
-    <div className="tickerStrip">{list.slice(0,5).map((_,i)=>{
-      const r=at(i)
-      return <button key={r.type} className="tickerCell" aria-label={r.type} aria-pressed={i===0} onClick={()=>choose(r.type)}>
-        <Resource type={r.type}/><span>{format(r.latest??r.reference)} <b className={sign(r.delta)}>{percent(r.delta)}</b></span>
-      </button>
-    })}</div>
-    <Button variant="ghost" size="icon-sm" aria-label={t('nextAsset')} onClick={()=>choose(at(1).type)}><ChevronRight/></Button>
-    <Button variant="outline" size="icon-sm" aria-label={t(playing?'pauseTape':'playTape')} aria-pressed={playing} onClick={()=>toggle(!playing)}>
-      {playing?<Pause/>:<Play/>}
-    </Button>
+    <Button variant="ghost" size="icon-sm" disabled={single} aria-label={t('previousAsset')} onClick={()=>choose(at(-1).type)}><ChevronLeft/></Button>
+    <div className="tickerStrip" ref={strip}>
+      <div className="tickerTrack" ref={track} style={{'--count':count}}>
+        {Array.from({length:count+4},(_,i)=>{
+          const offset=i-radius-2,r=at(offset),outside=Math.abs(offset)>radius
+          return <button key={outside?'edge'+offset:r.type} className="tickerCell" aria-label={r.type} aria-pressed={offset===0}
+            aria-hidden={outside||undefined} inert={outside} onClick={()=>choose(r.type)}>
+            <Resource type={r.type}/><span>{format(r.latest??r.reference)} <b className={sign(r.delta)}>{percent(r.delta)}</b></span>
+          </button>
+        })}
+      </div>
+    </div>
+    <Button variant="ghost" size="icon-sm" disabled={single} aria-label={t('nextAsset')} onClick={()=>choose(next)}><ChevronRight/></Button>
+    <div className="tapeControl">
+      <Button variant="outline" size="icon-sm" disabled={single} aria-label={t(playing?'pauseTape':'playTape')} aria-pressed={playing} onClick={()=>toggle(!playing)}>
+        {playing?<Pause/>:<Play/>}
+      </Button>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect ref={ring} x="1" y="1" width="38" height="38" rx="10" pathLength="100" strokeDasharray="100" strokeDashoffset="100"/>
+      </svg>
+    </div>
   </div>
 }
 
@@ -88,7 +154,7 @@ function Picks({rows,homes,width,choose}){
       <TableHeader><TableRow>{['resource','quoteRoute','quoteReadAt','quoteQty','price','materials','freightCost','estimatedEdge'].map(k=>
         <TableHead key={k}>{t(k)}</TableHead>)}</TableRow></TableHeader>
       <TableBody>{picks.map(p=><TableRow key={p.type} onClick={()=>choose(p.type)}>
-        <TableCell><button aria-label={p.type}><Resource type={p.type} compact/></button><small>{t(p.stocked?'inStock':'toProduce')}</small></TableCell>
+        <TableCell><button aria-label={p.type}><Resource type={p.type}/></button><small>{t(p.stocked?'inStock':'toProduce')}</small></TableCell>
         <TableCell>{p.home} → {p.to}</TableCell><TableCell>{p.bookAt?stamp(p.bookAt):'—'}</TableCell><TableCell>{num(p.amount)}</TableCell>
         <TableCell>{format(p.price)}</TableCell><TableCell>{num(p.amount*p.basis,2)}</TableCell>
         <TableCell>{num(p.fee)} ⚡</TableCell><TableCell className="rise">+{num(p.margin,2)} Cr</TableCell>
@@ -115,15 +181,6 @@ export function Quotes({account,shard,snapshot,homes,busy}){
     if(!busy&&!account.demo&&symbols)bind(followMarket(account,shard,symbols.split(',')))
   },[at,account,shard,symbols,busy])
   const tapeList=list.length?list:rows
-  const queue=tapeList.map(r=>r.type).join(',')
-  useEffect(()=>{
-    if(!playing||!queue)return
-    const names=queue.split(',')
-    const timer=setInterval(()=>{
-      if(!document.hidden)select(current=>names[(names.indexOf(current??active?.type)+1)%names.length])
-    },8000)
-    return ()=>clearInterval(timer)
-  },[playing,queue,active?.type])
   const done=rows.filter(r=>r.buyCount!=null).length
   const choose=type=>{
     toggle(false);select(type)
@@ -133,7 +190,7 @@ export function Quotes({account,shard,snapshot,homes,busy}){
   }
   if(!active)return <Card>{t('empty')}</Card>
   return <div className="quoteBoard" data-rising={stored('rising')||'green'}>
-    <Tape list={tapeList} active={active} choose={choose} playing={playing} toggle={toggle}/>
+    <Tape list={tapeList} active={active} choose={choose} playing={playing} toggle={toggle} advance={select}/>
     <div className="quotePanels"><PricePanel data={active}/><Book data={active}/></div>
     <Queue feed={feed} rows={rows}/>
     <Picks rows={rows} homes={homes} width={width} choose={choose}/>
@@ -150,7 +207,7 @@ export function Quotes({account,shard,snapshot,homes,busy}){
           </button></TableHead>)}</TableRow></TableHeader>
         <TableBody>{shown.map(r=><TableRow key={r.type} className={r===active?'selected':''} onClick={()=>choose(r.type)}>
           {Object.keys(fields).map(k=><TableCell key={k} className={k==='delta'?sign(r.delta):''}>
-            {k==='type'?<button aria-label={r.type}><Resource type={r.type} compact/></button>:k==='delta'?percent(r.delta):format(r[k])}</TableCell>)}
+            {k==='type'?<button aria-label={r.type}><Resource type={r.type}/></button>:k==='delta'?percent(r.delta):format(r[k])}</TableCell>)}
         </TableRow>)}
         {!shown.length&&<TableRow><TableCell colSpan={11} className="nothing">{t('empty')}</TableCell></TableRow>}
         </TableBody></Table>

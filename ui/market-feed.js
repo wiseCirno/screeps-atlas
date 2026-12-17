@@ -1,3 +1,4 @@
+import {trimQuote} from './archive.js'
 import {orderBook,marketHistory} from './quotes.js'
 
 export const minute=60000
@@ -46,19 +47,19 @@ export function nextAllowance(quota,now,burst){
   const delay=(reset-now)/(quota.remaining-3)
   return now+(burst&&quota.remaining>10?1600:Math.max(2000,Math.ceil(delay)))
 }
-export function mergeDetail(row,kind,data,now){
+export function mergeDetail(row,kind,data,now,daysToKeep=0){
   if(kind==='orderbook'){
     const book=orderBook(data.list)
-    const samples=(row.samples||[]).filter(([at])=>at>=now-90*day)
+    const samples=[...(row.samples||[])]
     if(book.bid!=null&&book.ask!=null){
       const value=(book.bid+book.ask)/2
       samples.push([now,value])
     }
-    return {...row,...book,bookAt:now,samples:samples.slice(-2304)}
+    return trimQuote({...row,...book,bookAt:now,samples},daysToKeep,now)
   }
   const days=new Map((row.history||[]).map(p=>[p.date,p]))
   for(const p of marketHistory(data.stats).history)days.set(p.date,p)
-  const history=[...days.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-180)
+  const history=trimQuote({history:[...days.values()].sort((a,b)=>a.date.localeCompare(b.date))},daysToKeep,now).history
   const summary=marketHistory(history.map(p=>({...p,avgPrice:p.price})))
   return {...row,...summary,history,historyAt:now}
 }

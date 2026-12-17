@@ -509,7 +509,12 @@ function getBadgeColor(value) {
 const safePath=value=>typeof value==='string'&&value.length<16000&&/^[mMlLhHvVcCsSqQtTaAzZeE0-9.,+\s-]*$/.test(value)
 export function badgeIcon(info){
   if(!info)return null
-  const {type,param,flip}=info
+  if(typeof info==='string'){
+    try{info=JSON.parse(info)}catch{return null}
+    if(!info||typeof info!=='object')return null
+  }
+  const {param,flip}=info
+  const type=typeof info.type==='string'&&/^\d+$/.test(info.type)?Number(info.type):info.type
   let shape=type,rotation=0
   if(Number.isInteger(type)&&Object.hasOwn(BadgePaths,type)){
     shape=Object.create(BadgePaths[type])

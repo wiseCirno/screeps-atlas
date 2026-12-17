@@ -1,10 +1,10 @@
 import {t} from './i18n.js'
 import {num} from './common.js'
 import {Snapshots,lifetime} from './snapshots.js'
-import {overview,market,production,sharedMap} from './data.js'
+import {overview,market,ledgerView,sharedMap} from './data.js'
 import {createFeed,retainQuotes,mergeDetail} from './market-feed.js'
 import {quoteIndex} from './quotes.js'
-import {archive,compact,snapshotStore} from './archive.js'
+import {archive,compact,snapshotStore,readQuotes,writeQuotes,historyOptions} from './archive.js'
 import {demo} from './sample.js'
 
 const invoke=window.__TAURI__?.core?.invoke
@@ -47,6 +47,19 @@ export async function shardNames(account){
     }
   }
   account.profile.badge??=data?.badge
+  if(!account.profile.badge&&account.session&&data?.names?.length){
+    // Credential Manager stores identity only. Prefer the last verified view.
+    const shard=data.first||account.first||stored('shard.'+account.profile.id)||data.names[0]
+    const cached=policy(account).persist?await snapshotStore(account.profile.id+'.'+shard+'.overview','get').catch(()=>null):null
+    account.profile.badge=cached?.account?.badge
+    if(!account.profile.badge){
+      const profile=await request('read',{session:account.session,kind:'me',shard,arg:null}).catch(()=>null)
+      if(profile?.id===account.profile.id&&profile.badge){
+        account.profile.badge=profile.badge
+        account.initialProfile={at:Date.now(),profile}
+      }
+    }
+  }
   return data?.names||[]
 }
 export const request=(cmd,args)=>invoke?invoke(cmd,args):Promise.reject('unavailable')
@@ -54,6 +67,11 @@ export const desc=err=>t(['invalid','denied','network','limited','incomplete','u
 function gateway(account,s){
   const call=async(kind,arg=null)=>{
     if(auth!==account)throw 'cancelled'
+    if(kind==='me'&&account.initialProfile){
+      const initial=account.initialProfile
+      delete account.initialProfile
+      if(Date.now()-initial.at<60000)return initial.profile
+    }
     if(kind==='overview'&&account.initialOverview){
       const initial=account.initialOverview
       delete account.initialOverview
@@ -71,44 +89,84 @@ export function clearAccount(){
   stopMarket()
   cache.slots.clear();db.clear();terrain.clear()
 }
+const preferences=key=>historyOptions(JSON.parse(stored(key)||'{}'))
+// Entries from 0.2 predate badges. Keep the old view onscreen during its one-time refresh.
+const currentMap=data=>!data.owners||data.badgeVersion===1||Object.keys(data.badges||{}).length>0
+const currentOverview=data=>!data.account||Object.hasOwn(data.account,'badge')&&data.rooms.every(r=>r.powerStock!=null)
 export async function saveOptions(user,s,opt){
+  if(user.demo)return
   const key=user.profile.id+'.'+s
-  const prev=JSON.parse(stored(key)||'{}')
-  save(key,JSON.stringify(opt))
-  try{
-    if(!user.demo){
-      if(!opt.keep&&prev.keep)await archive(key,'delete')
-      else if(opt.keep&&db.has(key))await archive(key,'put',compact(db.get(key),s))
-    }
-  }catch(e){
-    save(key,JSON.stringify(prev));throw e
+  const prev=preferences(key)
+  if(opt.quotes!==prev.quotes){
+    stopMarket()
+    const data=cache.slot(key+'.quotes').data||await readQuotes(key,prev.quotes)||
+      await snapshotStore(key+'.quotes','get')
+    if(!opt.quotes||data)await writeQuotes(key,data,opt.quotes)
+    await cache.drop(key+'.quotes')
   }
-  if(String(opt.extras)!==String(prev.extras||[]))await cache.drop(key+'.overview')
-  if(opt.jobs!==!!prev.jobs||(!opt.keep&&prev.keep))await cache.drop(key+'.market')
+  if(opt.ledger!==prev.ledger){
+    const prior=db.get(key)||await archive(key,'get')
+    if(!opt.ledger)await archive(key,'delete')
+    else if(prior){
+      const next=compact(prior,s,Date.now(),opt.ledger)
+      if(opt.ledger===-1||prev.ledger!==-1&&prev.ledger<opt.ledger){
+        next.complete=false;next.page=1;next.at=0
+      }
+      await archive(key,'put',next)
+    }
+    db.delete(key)
+    await cache.drop(key+'.market')
+  }
+  save(key,JSON.stringify(opt))
+}
+
+function viewOptions(user,shard,section,force,loaded){
+  const key=user.profile.id+'.'+shard
+  const config={...policy(user,force),loaded}
+  const opt=preferences(key)
+  if(user.demo)return config
+  if(section==='overview')config.valid=currentOverview
+  if(section==='conflicts')config.valid=currentMap
+  // An explicit archive also supplies the last view in session-only mode.
+  // Do not duplicate unbounded history in the expiring snapshot database.
+  if(section==='quotes'&&opt.quotes){
+    config.persist=false
+    config.restore=()=>readQuotes(key,opt.quotes)
+  }
+  if(section==='market'&&opt.ledger){
+    config.persist=false
+    config.restore=async()=>{
+      const prior=await archive(key,'get')
+      if(auth!==user)throw 'cancelled'
+      if(!prior)return
+      const saved=compact(prior,shard,Date.now(),opt.ledger)
+      db.set(key,saved)
+      // Legacy ledgers have no last-sync time. Show them while revalidating.
+      return ledgerView({...saved,at:saved.at||0},shard,opt.ledger)
+    }
+  }
+  return config
 }
 
 export function mountBoard(user,shard,page,notify){
   if(feed&&feed.shard!==shard)stopMarket()
   auth=user
   const key=user.profile.id+'.'+shard
-  const opt=JSON.parse(stored(key)||'{}')
   const section=page==='territories'?'conflicts':page
   const view=key+'.'+section
   let alive=true,last
   const display=()=>{
     if(!alive||auth!==user)return
     const slot=cache.slot(view)
-    const next={homes:page==='quotes'?cache.slot(key+'.overview').data?.rooms:null,plans:user.demo||opt.jobs,snapshot:slot.data,busy:!!slot.pending,progress:slot.progress,error:slot.error}
+    const next={homes:page==='quotes'?cache.slot(key+'.overview').data?.rooms:null,snapshot:slot.data,busy:!!slot.pending,progress:slot.progress,error:slot.error}
     if(!last||Object.keys(next).some(k=>next[k]!==last[k]))notify(last=next)
   }
   const sync=force=>{
     if(!alive||auth!==user)return
     const slot=cache.slot(view)
     if(!slot.pending){
-      const config={...policy(user,force),loaded:display}
-      if(section==='overview')config.valid=data=>String(data.extras||[])===String(opt.extras||[])
-      if(section==='market')config.valid=data=>!!data.jobs===!!opt.jobs
-      cache.read(view,config,record=>load(record,user,shard,section,opt,force)).then(display,display)
+      const config=viewOptions(user,shard,section,force,display)
+      cache.read(view,config,record=>load(record,user,shard,section,force)).then(display,display)
     }
     display()
   }
@@ -118,8 +176,8 @@ export function mountBoard(user,shard,page,notify){
   sync(false)
   // A workspace switch can take us straight to Market without an Overview visit.
   if(page==='quotes'&&!cache.slot(key+'.overview').data){
-    const options={...policy(user),valid:data=>String(data.extras||[])===String(opt.extras||[]),loaded:display}
-    cache.read(key+'.overview',options,record=>load(record,user,shard,'overview',opt,false)).then(display,display)
+    const options=viewOptions(user,shard,'overview',false,display)
+    cache.read(key+'.overview',options,record=>load(record,user,shard,'overview',false)).then(display,display)
   }
   return {
     refresh:()=>sync(true),
@@ -130,7 +188,7 @@ export function mountBoard(user,shard,page,notify){
     }
   }
 }
-async function load(record,account,s,page,opt,force){
+async function load(record,account,s,page,force){
   const call=gateway(account,s)
   const progress=(n,total)=>{record.progress=num(n)+(total?' / '+num(total):'')}
   const key=account.profile.id+'.'+s
@@ -140,24 +198,27 @@ async function load(record,account,s,page,opt,force){
     target.progress=record.progress
   })
   if(page==='conflicts')return scan(record)
-  if(page==='quotes')return {...retainQuotes(await quoteIndex(call),record.data),force}
+  if(page==='quotes'){
+    const result={...retainQuotes(await quoteIndex(call),record.data),force}
+    const days=preferences(key).quotes
+    if(days&&auth===account&&cache.slots.get(key+'.quotes')===record){
+      await writeQuotes(key,result,days).catch(()=>{record.error='cacheError'})
+    }
+    return result
+  }
   if(page==='overview'){
     if(!terrain.has(key))terrain.set(key,{})
-    const map=()=>cache.read(key+'.conflicts',policy(account,force),scan)
-    const result=await overview(call,opt.extras,terrain.get(key),map,progress)
-    return {...result,extras:opt.extras||[]}
+    const map=()=>cache.read(key+'.conflicts',{...policy(account,force),valid:currentMap},scan)
+    return overview(call,terrain.get(key),map,progress)
   }
-  if(!db.has(key)){
-    const prior=opt.keep?await archive(key,'get'):null
-    if(auth!==account)throw 'cancelled'
-    db.set(key,prior||{rows:{},prices:{}})
+  const days=preferences(key).ledger
+  if(!db.has(key))db.set(key,{rows:{},prices:{}})
+  const ledger=db.get(key)
+  const result=await market(call,ledger,progress,force?0:(retention(account)||60)*60000,days)
+  if(days&&auth===account&&db.get(key)===ledger&&days===preferences(key).ledger){
+    await archive(key,'put',compact(ledger,s,Date.now(),days)).catch(()=>{record.error='cacheError'})
   }
-  const result=await market(call,db.get(key),progress,force?0:(retention(account)||60)*60000)
-  if(auth===account&&JSON.parse(stored(key)||'{}').keep){
-    await archive(key,'put',compact(db.get(key),s)).catch(()=>{record.error='cacheError'})
-  }
-  if(opt.jobs)result.plans=await production(call).catch(()=>null)
-  return {...result,jobs:!!opt.jobs}
+  return result
 }
 
 export function stopMarket(){
@@ -180,8 +241,13 @@ export function followMarket(user,shard,priority){
       saveDue:d=>save(quotaKey,JSON.stringify(d)),
       async commit(kind,type,data,time){
         if(!valid())return
-        slot.data={...slot.data,rows:slot.data.rows.map(r=>r.type===type?mergeDetail(r,kind,data,time):r)}
-        if(policy(user).persist)await snapshotStore(key,'put',slot.data).catch(()=>{slot.error='cacheError'})
+        const parent=user.profile.id+'.'+shard,days=preferences(parent).quotes
+        const row=slot.data.rows.find(r=>r.type===type)
+        if(!row)return
+        const changed=mergeDetail(row,kind,data,time,days)
+        slot.data={...slot.data,rows:slot.data.rows.map(r=>r===row?changed:r)}
+        if(days)await writeQuotes(parent,slot.data,days,changed).catch(()=>{slot.error='cacheError'})
+        else if(policy(user).persist)await snapshotStore(key,'put',slot.data).catch(()=>{slot.error='cacheError'})
       }
     })
     feed={...runner,slot,shard}

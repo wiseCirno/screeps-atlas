@@ -95,15 +95,6 @@ export function mount(shard,setDate,setSide){
     }
     if(!el.children.length)put(el,'p',t('empty'),'empty')
   }
-  function production(){
-    $('production').hidden=data.plans===undefined
-    const list=$('plans');list.replaceChildren()
-    for(const job of data.plans||[]){
-      const el=put(list,'div',null,'lot')
-      put(el,'span',job.room);prefixResource(put(el,'strong',job.product+' × '+num(job.amount)),job.product);put(el,'small',job.step)
-    }
-    $('planNote').textContent=t(data.plans===null?'unavailable':list.children.length?'planned':'empty')
-  }
   function products(){
     const groups=new Map()
     for(const r of current){
@@ -159,7 +150,7 @@ export function mount(shard,setDate,setSide){
     $('scope').textContent=[start===day.value?start:start+' — '+day.value,current.length+' · '+t('orders'),data.partial?t('partial'):'',data.missing?t('missing'):''].filter(Boolean).join('  /  ')
     $('prev').disabled=start<=day.min;$('next').disabled=day.value>=today
     setDate({value:day.value,min:first,max:today,period:String(period)})
-    metrics();history();leaders();production();products();trades()
+    metrics();history();leaders();products();trades()
   }
   function move(value){page=0;changeDate(value)}
   $('prev').onclick=()=>move(shift(day.value,-1))
@@ -177,6 +168,7 @@ export function mount(shard,setDate,setSide){
       const follow=!today||day.value===today
       data=snapshot;today=localDay(Date.now())
       day.min=shift(today,-29)
+      for(const row of data.rows)if(row.day<day.min)day.min=row.day
       changeDate(follow?today:day.value)
     }
   }
