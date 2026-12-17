@@ -1,6 +1,6 @@
 # Screeps Atlas
 
-[简体中文](README.zh-CN.md) · [Windows builds](../../releases)
+[简体中文](README.zh-CN.md) · [Windows builds](https://github.com/wiseCirno/screeps-atlas/releases/latest) · [Build status](https://github.com/wiseCirno/screeps-atlas/actions/workflows/release.yml)
 
 A read-only Tauri 2 desktop companion for Screeps World. Use **Explore sample data** for a synthetic, offline tour. The UI defaults to English and remembers your selection. It supports English, 简体中文, Русский and 日本語. Choose a shard, appearance, installed font and scale. This build targets Windows x64 with WebView2.
 
@@ -67,5 +67,18 @@ npm run build -- --bundles msi
 ```
 
 Windows builds appear in `src-tauri/target/release` and `bundle/msi`. The ignored Rust network test requires a dedicated `SCREEPS_TEST_TOKEN` environment variable. Do not commit this variable or any account files.
+
+## Publishing Windows builds
+
+Run the **Windows release** workflow manually to test a build. It saves an Actions artifact for seven days and leaves Releases untouched.
+
+For a public release, start on a clean, up-to-date `main` and run the following commands with repository write access.
+
+```sh
+npm version patch
+git push --follow-tags origin main
+```
+
+Use `minor` or `major` instead of `patch` when appropriate. The npm version hook updates the Rust and Tauri versions in the same commit. Pushing the resulting `vX.Y.Z` tag triggers tests and a Windows x64 build. A separate job verifies the checksums and publishes the portable EXE, both MSI languages and `SHA256SUMS.txt`. The workflow uses the repository token supplied by GitHub. It needs no game credentials.
 
 This independent companion is not affiliated with Screeps. Game formulas and recipe data use the [Screeps engine](https://github.com/screeps/engine) and [game constants](https://github.com/screeps/common).

@@ -1,6 +1,6 @@
 # Screeps Atlas
 
-[English](README.md) · [下载 Windows 版本](../../releases)
+[English](README.md) · [下载 Windows 版本](https://github.com/wiseCirno/screeps-atlas/releases/latest) · [构建状态](https://github.com/wiseCirno/screeps-atlas/actions/workflows/release.yml)
 
 面向 Screeps World 玩家的只读桌面看板。当前支持 Windows x64，需要 WebView2。安装包未签名，可选便携 EXE 或 MSI。进入后可以先点“查看示例数据”，示例数据完全在本机生成。
 
@@ -37,3 +37,16 @@
 启用「记住登录状态」后，按账号和分片在本机保存各页面最新快照，包括房间、行情、财务明细。快照在 WebView 本地数据库中，未额外加密。偏好设置可调整有效期，默认为一小时，保存后生效。可见页面到期自动同步，手动刷新可提前更新，读取失败保留上次快照。选择「仅本次会话」并保存、关闭记住登录或断开连接可清除该账号的页面快照。两类独立归档需分别关闭。
 
 接口可能变更或限流。开发与测试命令见[构建说明](README.md#development)。
+
+## 发布 Windows 版本
+
+在 [Windows release](https://github.com/wiseCirno/screeps-atlas/actions/workflows/release.yml) 手动运行可以验证构建。测试包保留 7 天，手动运行不会创建公开版本。
+
+正式发布时，在已同步且工作区干净的 `main` 分支执行以下命令。
+
+```sh
+npm version patch
+git push --follow-tags origin main
+```
+
+也可以把 `patch` 换成 `minor` 或 `major`。版本脚本会同步 Rust 和 Tauri 版本号。推送生成的 `vX.Y.Z` 标签后，GitHub Actions 会自动测试、构建，校验通过后将便携版 EXE、中英文 MSI 和 `SHA256SUMS.txt` 发布到 [Releases](https://github.com/wiseCirno/screeps-atlas/releases/latest)。无需配置 Screeps 令牌。
