@@ -1,5 +1,6 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {ArrowUpRight,ArrowLeft,ChevronRight,RefreshCw,Search,Box,Braces,Hash,X} from 'lucide-react'
+import {Secondary} from './secondary.jsx'
 import {IconButton} from './controls.jsx'
 import {stored,save} from '../app.js'
 import {t} from '../i18n.js'
@@ -11,7 +12,7 @@ function Article({entry,items,jump}){
   useLayoutEffect(()=>{
     body.current.replaceChildren(...content(entry.blocks,items,jump,{copy:t('copyCode'),copied:t('copied')}))
     body.current.parentElement.scrollTop=0
-  },[entry])
+  },[entry,document.documentElement.lang])
   return <article className="docArticle">
     <div className="docPath">
       {!entry.root&&<><button onClick={()=>jump(entry.group.id)}>{entry.group.label}</button><ChevronRight size={13}/></>}
@@ -30,7 +31,7 @@ function Article({entry,items,jump}){
   </article>
 }
 
-export default function Reference(){
+export default function Reference({paused,onBack}){
   const [data,set]=useState(null),[error,fail]=useState(false),[busy,wait]=useState(true)
   const [query,search]=useState(''),[trail,visit]=useState(()=>[stored('lastDoc')||'Game'])
   const input=useRef(null),list=useRef(null)
@@ -40,10 +41,13 @@ export default function Reference(){
   }
   useEffect(()=>{
     load(false)
+  },[])
+  useEffect(()=>{
+    if(paused)return
     const hotkey=e=>{if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();input.current?.focus();input.current?.select()}}
     window.addEventListener('keydown',hotkey)
     return ()=>window.removeEventListener('keydown',hotkey)
-  },[])
+  },[paused])
   const results=useMemo(()=>data?matches(data.items,query):[],[data,query])
   const entry=data&&(data.items.get(trail.at(-1))||data.items.get('Game'))
   const filtering=!!query.trim()
@@ -68,7 +72,21 @@ export default function Reference(){
       {item.root&&!filtering&&<small>{item.group.members.length||''}</small>}
     </button>
   }
-  return <div className="docs">
+  const sidebar=data&&<>
+      <label className="docFilter"><Search size={15}/>
+        <input ref={input} value={query} placeholder={t('searchDocs')} aria-label={t('searchDocs')}
+          onChange={e=>search(e.target.value)} onKeyDown={e=>{
+            if(e.key==='Escape')search('')
+            if(e.key==='Enter'&&!e.nativeEvent.isComposing&&results[0])jump(results[0].id)
+          }}/>
+        {query?<button onClick={()=>{search('');input.current.focus()}} aria-label={t('clearSearch')}><X size={14}/></button>:<kbd>Ctrl K</kbd>}
+      </label>
+      <nav aria-label={t('docs')} ref={list}>
+        {filtering?(results.length?results.map(row):<p>{t('empty')}</p>):data.groups.map(g=>
+          <div key={g.id}>{row(data.items.get(g.id))}{entry.group===g&&g.members.map(row)}</div>)}
+      </nav>
+  </>
+  return <Secondary kind="docs" sidebar={sidebar} onBack={onBack} paused={paused}>
     <div className="docTitle"><h1>{t('docs')}</h1>
       <small>{busy?t('loading'):data&&new Date(data.at).toLocaleDateString(document.documentElement.lang)}</small>
       <IconButton label={t('before')} icon={ArrowLeft} disabled={trail.length<2} onClick={back}/>
@@ -76,20 +94,6 @@ export default function Reference(){
     </div>
     {error&&<p role="alert">{t('docsUnavailable')} <a target="_blank" href={source} rel="noreferrer">{t('officialDocs')} ↗</a></p>}
     {!data&&busy&&<div className="docSkeleton animate-pulse"/>}
-    {data&&<div className="docWindow">
-      <aside><label className="docFilter"><Search size={15}/>
-        <input ref={input} value={query} placeholder={t('searchDocs')} aria-label={t('searchDocs')}
-          onChange={e=>search(e.target.value)} onKeyDown={e=>{
-            if(e.key==='Escape')search('')
-            if(e.key==='Enter'&&results[0])jump(results[0].id)
-          }}/>
-        {query?<button onClick={()=>{search('');input.current.focus()}} aria-label={t('clearSearch')}><X size={14}/></button>:<kbd>Ctrl K</kbd>}
-      </label>
-      <nav ref={list}>
-        {filtering?(results.length?results.map(row):<p>{t('empty')}</p>):data.groups.map(g=>
-          <div key={g.id}>{row(data.items.get(g.id))}{entry.group===g&&g.members.map(row)}</div>)}
-      </nav></aside>
-      <Article entry={entry} items={data.items} jump={jump}/>
-    </div>}
-  </div>
+    {data&&<Article entry={entry} items={data.items} jump={jump}/>}
+  </Secondary>
 }

@@ -1,3 +1,4 @@
+import {highlight} from './code-tokens.js'
 import {snapshotStore} from './archive.js'
 import {request} from './app.js'
 export const source='https://docs.screeps.com/api/'
@@ -87,7 +88,8 @@ export function content(blocks,items,jump,labels){
     if(n.nodeType===3)return document.createTextNode(n.nodeValue)
     if(n.nodeType!==1||n.namespaceURI!=='http://www.w3.org/1999/xhtml'||blocked.has(n.tagName))return ''
     if(n.tagName==='PRE'){
-      const wrap=make('div'),pre=make('pre',n.textContent),copy=make('button',labels.copy)
+      const wrap=make('div'),pre=make('pre'),copy=make('button',labels.copy)
+      highlight(n,pre)
       wrap.className='codeExample'
       copy.onclick=async()=>{
         try{await navigator.clipboard.writeText(pre.textContent);copy.textContent=labels.copied}

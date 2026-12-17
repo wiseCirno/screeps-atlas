@@ -85,8 +85,12 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
   display:flex;align-items:center
 }
 .frame{flex-shrink:0;height:46px;gap:7px;padding:0 12px 0 18px;user-select:none}
-.brand{font-size:14px;font-weight:620;letter-spacing:-.3px;gap:9px;padding-right:9px}
-.logo{width:22px;height:22px;pointer-events:none}
+.brand{font-size:16px;font-weight:600;letter-spacing:-.45px;gap:7px;padding-right:9px}
+.brand>*{pointer-events:none}
+.brand span{transform:translateY(-1px)}
+.wordmark{width:110px;height:19px;fill:var(--fg);flex-shrink:0}
+.wordmark .cls-2{fill:#3857df}
+.dark .wordmark .cls-2{fill:#7288ff}
 .grip{flex:1;align-self:stretch}
 .windowTools{align-self:stretch;margin:0 -12px 0 5px}
 .windowTools button{height:100%;width:46px;border-radius:0;color:var(--fg)}
@@ -112,7 +116,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .userInfo b{font-weight:570;max-width:130px}
 .userInfo small{color:var(--muted)}
 .userInfo i{display:inline-block;width:6px;height:6px;background:var(--mint);border-radius:50%;margin-right:6px}
-.avatar,.markTile,.tick{display:grid;place-items:center}
+.avatar,.tick{display:grid;place-items:center}
 .avatar{background:color-mix(in srgb,var(--accent) 22%,var(--chrome));color:var(--link);font-weight:bold;width:31px;height:31px;border-radius:50%}
 .miniRail{width:64px}
 .miniRail :is(.navItem span,.userInfo span+span){display:none}
@@ -148,8 +152,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 @keyframes pulseCap{0%,100%{fill:var(--accent)}50%{fill:color-mix(in srgb,var(--accent) 64%,white)}}
 .authPanel{overflow:auto;padding:36px 28px 0;align-items:center;background:var(--bg)}
 .gate{width:min(380px,100%);margin:auto}
-.markTile{width:48px;height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 2px 5px #0001;margin-bottom:22px}
-.markTile .logo{width:30px;height:30px}
+.markTile{width:50px;height:50px;margin-bottom:21px}
 .gate h1,.prefs h1{font-size:26px;line-height:1.34;font-weight:625;letter-spacing:-.5px}
 .gate p,.prefs p{color:var(--muted);line-height:1.65;margin-top:8px}
 .tokenLine,.optionRow{justify-content:space-between}
@@ -176,6 +179,58 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 @media(max-width:800px){.land{display:none}.connectPane{grid-template-columns:1fr}}
 @media(max-height:680px){.markTile{display:none}.authPanel{padding-top:18px}.notice{margin:14px 0}}
 
+/* Account menu */
+.deck{flex:1;min-height:0;position:relative}
+.deck>.shell{position:absolute;inset:0}
+.deck>.shell[inert]{visibility:hidden;pointer-events:none}
+.railBottom{min-width:0}
+.userInfo .avatar{flex:none}
+.identityName{min-width:0;flex:1}
+.identityName b{text-overflow:ellipsis;overflow:hidden;font-size:14px}
+.railBottom .userInfo{gap:9px}
+.userInfo svg:last-child{flex:none;color:var(--muted)}
+.miniRail .accountArrow{display:none}
+.railBottom p[role=alert]{font-size:12px;color:var(--error)}
+.accountMenu{background:var(--raised);color:var(--fg);width:242px;border-radius:15px;box-shadow:0 6px 27px #0002,0 1px 6px #0001;padding:7px;z-index:80;user-select:none;transform-origin:var(--radix-dropdown-menu-content-transform-origin)}
+.accountMenu[data-state=open]{animation:openMenu .14s ease-out}
+@keyframes openMenu{from{opacity:0;transform:translateY(4px) scale(.98)}}
+.accountMenu .userInfo{height:auto;display:flex;align-items:center;padding:8px 9px;cursor:default}
+.accountMenu .userInfo:hover{background:transparent}
+.accountMenu .identityName b{max-width:161px}
+.accountMenu [role=separator]{height:1px;background:var(--line);margin:5px 8px}
+.accountMenu [role=menuitem]{display:flex;align-items:center;cursor:pointer;gap:10px;min-height:36px;padding:7px 10px;border-radius:8px;outline:none;font-size:14px;line-height:1.4}
+.accountMenu [role=menuitem][data-highlighted],.userInfo[aria-current=page],.userInfo[data-state=open]{background:var(--hover)}
+.accountMenu [role=menuitem] svg{width:16px;height:16px}
+.accountMenu kbd{margin-left:auto;font:12px var(--typeface);color:var(--muted)}
+
+/* Secondary navigation */
+.secondary{--page-pad:clamp(22px,3vw,48px);animation:sectionIn .16s ease-out}
+@keyframes sectionIn{from{opacity:.4;transform:translateX(4px)}}
+.sectionRail,.secondaryMain{display:flex;flex-direction:column;min-width:0;min-height:0}
+.sectionRail{width:clamp(244px,21vw,300px);flex-shrink:0;align-self:stretch}
+.secondaryMain{overflow:hidden;scrollbar-gutter:auto}
+.backToApp{width:calc(100% - 22px);margin:4px 11px 13px;min-height:37px;height:auto;border-radius:9px;padding:6px 10px;justify-content:flex-start;gap:10px;white-space:normal;text-align:left}
+.mailTitle,.docTitle{padding:17px var(--page-pad);min-height:70px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mailTitle h1,.docTitle h1{font-size:22px;font-weight:620;line-height:1.35;margin-right:auto;letter-spacing:-.4px}
+.preferencesScroll{overflow:auto;height:100%;padding:clamp(24px,3.45vw,60px) var(--page-pad);scrollbar-gutter:stable}
+.preferencesScroll .prefs{animation:sectionIn .15s ease-out}
+.preferencesScroll .prefs>h1+.optionRow{margin-top:30px}
+.prefSearch{display:flex;align-items:center;color:var(--muted);gap:9px;background:var(--hover);margin:0 13px 12px;border-radius:20px;padding:9px 13px}
+.prefSearch input{min-width:0;flex:1;outline:none;font-size:13px;color:var(--fg)}
+.settingsNav{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:3px;padding:0 10px 14px}
+.settingsNav p{font-size:13px;color:var(--muted);font-weight:550;margin:18px 10px 5px}
+.settingsNav p:first-child{margin-top:7px}
+.settingsNav button{flex:none}
+.settingsNav .userInfo{padding-left:10px}
+.settingsNav .navItem{padding:7px 11px;min-height:37px;height:auto}
+.settingsNav [aria-current=page]:before{display:none}
+.settingsNav [aria-current=page] svg{color:inherit}
+@media(max-width:1000px){
+ .sectionRail{width:222px}
+ .preferences .optionRow{flex-wrap:wrap;gap:10px 15px}
+ .preferences .optionRow .rowText{flex:1 1 175px}
+ .preferences .optionRow>.picker{max-width:100%}
+}
 /* Preferences */
 .prefs{max-width:900px;margin:0 auto;padding-bottom:18px}
 .prefs h2{font-weight:600;font-size:16px;margin:36px 0 16px}

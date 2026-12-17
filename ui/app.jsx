@@ -1,17 +1,19 @@
-import {badgeIcon} from './badge.js'
-import {lazy,Suspense,memo,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {Logotype} from './components/logotype.jsx'
+import appIcon from '../src-tauri/icons/128x128.png'
+import {AccountMenu} from './components/account-menu.jsx'
+import {initialView,navigate,pages,shortcut} from './navigation.js'
+import {lazy,Suspense,memo,useReducer,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Settings2,Sun,Moon,Monitor,PanelLeft,Globe2,
+import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Sun,Moon,Monitor,PanelLeft,Globe2,
   Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
-  BookOpen,MessageSquareText,SwatchBook,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
+  BookOpen,MessageSquareText,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
 import {Label} from './components/ui/label'
 import {Input} from './components/ui/input'
-import {Separator} from './components/ui/separator'
 import {Picker,IconButton} from './components/controls.jsx'
 import {ExternalLinkGuard} from './components/external-link-guard.jsx'
-import {Appearance,Settings,tokenURL} from './preferences.jsx'
+import {Settings,tokenURL} from './preferences.jsx'
 import {Board} from './components/boards.jsx'
 import {stopMarket,shardNames,forgetViews,clearAccount,request,desc,stored,save} from './app.js'
 import {languages,t,setLocale} from './i18n.js'
@@ -37,18 +39,12 @@ const preset=()=>{
   return {...defaults,mode:modes.includes(stored('theme'))?stored('theme'):'system',
     scale:Number(stored('scale')||100),custom:stored('font')?{dark:{font:stored('font')},light:{font:stored('font')}}:{}}
 }
-function Mark(){
-  return <svg viewBox="0 0 32 32" className="logo" aria-hidden="true">
-    <path d="M16 2 31 28h-7L16 14 8 28H1Z" fill="currentColor"/>
-    <path d="m16 19 5 9H11Z" fill="var(--accent)"/>
-  </svg>
-}
 function Frame({lang,setLang,theme,setTheme,account,collapse,toggle,disabled}){
   const Icon=modeIcon[theme.mode]
   function cycle(){setTheme({...theme,mode:modes[(modes.indexOf(theme.mode)+1)%3]})}
   return <div className="frame" data-tauri-drag-region>
-    <div className="brand" data-tauri-drag-region><Mark/>Screeps Atlas</div>
-    {account&&<IconButton icon={PanelLeft} aria-pressed={collapse} label={t('collapse')} onClick={toggle}/>}
+    <div className="brand" data-tauri-drag-region><Logotype/><span>Atlas</span></div>
+    {account&&toggle&&<IconButton icon={PanelLeft} aria-pressed={collapse} label={t('collapse')} onClick={toggle}/>}
     <div className="grip" data-tauri-drag-region/>
     {!account&&<Picker name={t('language')} disabled={disabled} value={lang} items={languages} onChange={setLang} icon={Globe2} cls="language"/>}
     <IconButton icon={Icon} label={t('theme')+' · '+t(theme.mode)} onClick={cycle}/>
@@ -103,7 +99,7 @@ function Connect({begin,wait,error,previous,onRestore,onForget}){
   return <div className="connectPane">
     <Field/>
     <div className="authPanel"><form className={'gate '+motion} onSubmit={submit}>
-      <div className="markTile"><Mark/></div>
+      <img className="markTile" src={appIcon} alt="Screeps Atlas"/>
       <h1>{t('tag')}</h1><p>{t('guide')}</p>
       <div className="tokenLine">
         <Label htmlFor="token">{t('token')}</Label>
@@ -122,8 +118,7 @@ function Connect({begin,wait,error,previous,onRestore,onForget}){
     </form><span className="notice"><ShieldCheck size={14}/> {t('notice')} · v{__VERSION__}</span></div>
   </div>
 }
-function Side({user,badge,page,go,small}){
-  const avatar=badgeIcon(badge)
+function Side({user,badge,page,go,small,onLogout}){
   function item(key,Icon){
     return <Button variant="ghost" className="navItem" key={key} aria-label={t(key)}
       aria-current={page===key?'page':undefined} onClick={()=>go(key)}>
@@ -131,16 +126,8 @@ function Side({user,badge,page,go,small}){
     </Button>
   }
   return <aside className={small?'rail miniRail':'rail'}>
-    <div className="navGroup">{Object.entries(routes).map(([k,Icon])=>item(k,Icon))}</div>
-    <div className="navGroup railBottom">
-      {item('appearance',SwatchBook)}
-      {item('settings',Settings2)}
-      <Separator/>
-      <Button variant="ghost" className="userInfo" onClick={()=>go('settings')}>
-        <span className="avatar">{avatar?<img src={avatar} alt=""/>:user.profile.name.slice(0,1).toUpperCase()}</span>
-        <span><b>{user.profile.name}</b><small><i/>{t(user.demo?'demo':'liveAccount')}</small></span>
-      </Button>
-    </div>
+    <div className="navGroup">{pages.map(k=>item(k,routes[k]))}</div>
+    <AccountMenu user={user} badge={badge} go={go} onLogout={onLogout}/>
   </aside>
 }
 function Atlas(){
@@ -150,7 +137,9 @@ function Atlas(){
   const [user,setUser]=useState(null),[remembered,updateRemember]=useState(false)
   const [badge,showBadge]=useState(null)
   const [shards,setShards]=useState(shardsDefault),[shard,setShard]=useState('shard0')
-  const [page,go]=useState('overview'),[small,minimize]=useState(stored('small')==='1')
+  const [{page,tool,settings},go]=useReducer(navigate,initialView)
+  const secondary=!!(tool||settings)
+  const [small,minimize]=useState(stored('small')==='1')
   const [busy,waiting]=useState(desktop?'restore':false),[error,fail]=useState(''),[previous,retry]=useState(false)
   const [failedURL,linkError]=useState('')
   const [options,setOptions]=useState(()=>({tray:stored('tray')==='on',notify:stored('notify')!=='off'}))
@@ -183,13 +172,14 @@ function Atlas(){
     return ()=>{live=false}
   },[user,lang,options])
   useEffect(()=>{
-    function shortcut(e){
+    function onShortcut(e){
       if(!user||!e.ctrlKey||e.altKey||e.metaKey)return
-      const next=e.key===','?'settings':Object.keys(routes)[Number(e.key)-1]
+      if(document.querySelector('[role="dialog"][aria-modal=true], [role="menu"], [role="listbox"]'))return
+      const next=shortcut(e.key)
       if(next){e.preventDefault();go(next)}
     }
-    window.addEventListener('keydown',shortcut)
-    return ()=>window.removeEventListener('keydown',shortcut)
+    window.addEventListener('keydown',onShortcut)
+    return ()=>window.removeEventListener('keydown',onShortcut)
   },[user])
   async function begin({demo,token,remember,restore=false}){
     fail('');waiting(restore?'restore':'login')
@@ -221,20 +211,27 @@ function Atlas(){
   const onFailure=useCallback(url=>linkError(url),[])
   return <>
     <ExternalLinkGuard onFailure={onFailure}/>
-    <Frame lang={lang} setLang={langChanged} theme={theme} setTheme={changeTheme} account={user} collapse={small} toggle={toggle} disabled={!!busy}/>
+    <Frame lang={lang} setLang={langChanged} theme={theme} setTheme={changeTheme} account={user} collapse={small} toggle={secondary?null:toggle} disabled={!!busy}/>
     {failedURL&&<div className="linkError" role="alert"><AlertCircle size={16}/><span>{t('browser')}<br/><code>{failedURL}</code></span><IconButton icon={X} label={t('close')} onClick={()=>linkError('')}/></div>}
     {!user?<Connect begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/>:
-    <div className="shell">
-      <Side user={user} badge={badge} page={page} go={go} small={small}/>
-      <main ref={surface} className="surface" data-ui-scroll-container="">
-        <div key={page+shard} className={'canvas '+motion}>
-          {page==='docs'?<Suspense fallback={<LoaderCircle className="animate-spin"/>}><Reference/></Suspense>:
-            page==='chat'?<Suspense fallback={<LoaderCircle className="animate-spin"/>}><Chat account={user} shard={shard}/></Suspense>:
-            page==='appearance'?<Appearance lang={lang} theme={theme} values={values} change={changeTheme}/>:
-            page==='settings'?<Settings options={options} changeOption={changeOption} trayError={trayError} account={user} shards={shards} setShard={change} shard={shard} lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered} setRemembered={setRemember} connecting={!!busy}/>:
-            <Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard}/>}
-        </div>
-      </main>
+    <div className="deck">
+      <div className="shell dashboard" inert={secondary}>
+        <Side user={user} badge={badge} page={page} go={go} small={small} onLogout={forget}/>
+        <main ref={surface} className="surface" data-ui-scroll-container="">
+          <div key={page+shard} className={'canvas '+motion}>
+            <Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard} paused={secondary}/>
+          </div>
+        </main>
+      </div>
+      {tool&&<Suspense fallback={<LoaderCircle className="animate-spin"/>}>
+        {tool==='docs'?<Reference paused={!!settings} onBack={()=>go('back')}/>:
+          <Chat account={user} shard={shard} paused={!!settings} onBack={()=>go('back')}/>}
+      </Suspense>}
+      {settings&&<Settings key={shard+settings} initial={settings} onBack={()=>go('back')} badge={badge}
+        theme={theme} values={values} change={changeTheme} options={options} changeOption={changeOption}
+        trayError={trayError} account={user} shards={shards} setShard={change} shard={shard}
+        lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered}
+        setRemembered={setRemember} connecting={!!busy}/>}
     </div>}
   </>
 }

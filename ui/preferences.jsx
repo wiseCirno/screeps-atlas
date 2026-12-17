@@ -1,7 +1,7 @@
 import {MarkGithubIcon} from '@primer/octicons-react'
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
-import {ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
+import {Bell,ChevronRight,CircleUserRound,Database,Info,Search,Settings2,Sun,ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
 import {FontPicker} from './components/font-picker.jsx'
 import {Picker,Row} from './components/controls.jsx'
 import {Button} from './components/ui/button'
@@ -9,7 +9,9 @@ import {Input} from './components/ui/input'
 import {Label} from './components/ui/label'
 import {Switch} from './components/ui/switch'
 import {Tabs,TabsList,TabsTrigger} from './components/ui/tabs'
-import {Separator} from './components/ui/separator'
+import {Identity} from './components/account-menu.jsx'
+import {Secondary} from './components/secondary.jsx'
+import {filterSettings} from './navigation.js'
 import {t,languages} from './i18n.js'
 import {defaults,palettes,modes,validColor} from './theme.js'
 import {historyOptions,retentionDays} from './archive.js'
@@ -27,7 +29,7 @@ function Color({name,value,onChange}){
       onBlur={()=>setText(value)} onKeyDown={e=>{if(e.key==='Enter')e.target.blur()}}/>
   </div>
 }
-export function Appearance({theme,values,change,lang}){
+function Appearance({theme,values,change,lang}){
   const {mode}=values
   const patch=changes=>change({...theme,...changes})
   const tweak=(key,value)=>patch({custom:{...theme.custom,[mode]:{...theme.custom[mode],[key]:value}}})
@@ -72,7 +74,7 @@ function About(){
     catch(error){set({error:String(error)})}
   }
   return <>
-    <h2>{t('about')}</h2>
+    <h1>{t('about')}</h1>
     <Row name={'Screeps Atlas · v'+__VERSION__} hint={<span role="status">{
       status?.newer?<a className="textLink" href={status.url} target="_blank" rel="noreferrer">{t('newVersion')} v{status.version}<ArrowUpRight size={14}/></a>:
       status?.error?(status.error==='limited'?t('limited'):t('updateFailed')):
@@ -88,7 +90,47 @@ function About(){
   </>
 }
 
-export function Settings({options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
+const groups=[
+  {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
+  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','tray']},
+  {key:'appearance',icon:Sun,fields:['mode','palette','font','size','motion','accent','bg','fg','personalize']},
+  {key:'notifications',icon:Bell,fields:['notify','sendKey','chat']},
+  {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
+  {key:'about',icon:Info,fields:['checkUpdate','licenses','GitHub']}
+]
+function PreferencesNav({active,select,account,badge}){
+  const [query,setQuery]=useState('')
+  const hits=filterSettings(groups,query,t)
+  const choose=key=>{select(key);setQuery('')}
+  return <>
+    <label className="prefSearch">
+      <Search size={15}/>
+      <input type="search" placeholder={t('searchSettings')} aria-label={t('searchSettings')}
+        value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{
+          if(e.key==='Escape')setQuery('')
+          if(e.key==='Enter'&&!e.nativeEvent.isComposing&&hits.length)choose(hits[0].key)
+        }}/>
+    </label>
+    <nav className="settingsNav" aria-label={t('settings')}>
+      {!hits.length&&<p>{t('empty')}</p>}
+      {hits.some(row=>row.key==='account')&&<>
+        <p>{t('account')}</p>
+        <Button variant="ghost" className="userInfo" aria-label={account.profile.name}
+          aria-current={active==='account'?'page':undefined} onClick={()=>choose('account')}>
+          <Identity user={account} badge={badge}/><ChevronRight size={15}/>
+        </Button>
+      </>}
+      {hits.some(row=>row.key!=='account')&&<p>{t('settings')}</p>}
+      {hits.filter(row=>row.key!=='account').map(({key,icon:Icon})=>
+        <Button key={key} variant="ghost" className="navItem" aria-current={active===key?'page':undefined} onClick={()=>choose(key)}>
+          <Icon size={17}/><span>{t(key)}</span>
+        </Button>)}
+    </nav>
+  </>
+}
+
+export function Settings({initial,onBack,theme,values,change,badge,options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
+  const [active,select]=useState(initial)
   const [workspace,choose]=useState(stored('workspace.'+account.profile.id)||'auto')
   const [sendKey,setKey]=useState(stored('sendKey')==='enter'?'enter':'ctrl')
   const [rising,setRising]=useState(stored('rising')||'green')
@@ -106,46 +148,66 @@ export function Settings({options,changeOption,trayError,account,shards,setShard
     await saveOptions(account,shard,history)
     await configureCache(account,minutes)
   })
-  return <div className="prefs">
-    <h1>{t('settings')}</h1>
-    <h2>{t('account')}</h2>
-    <Row name={account.profile.name} hint={account.demo?t('demo'):remembered?t('liveAccount'):t('localOnly')}>
-      <Button disabled={busy||connecting} variant="outline" onClick={()=>run(onLogout)}><LogOut/>{t('signout')}</Button>
-    </Row>
-    {!account.demo&&<Row name={t('remember')} hint={t('rememberHint')}>
-      <Switch checked={remembered} disabled={busy} aria-label={t('remember')} onCheckedChange={enabled=>run(async()=>{
-        await request('remember_login',{session:account.session,enabled});setRemembered(enabled)
-        if(!enabled)await forgetViews(account)
-      })}/>
-    </Row>}
-    <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
-    <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<Trend redUp={false}/>,red:<Trend redUp/>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
-    <Row name={t('sendKey')} hint={t('keyHint')}><Picker name={t('sendKey')} value={sendKey} items={{ctrl:'Ctrl + Enter',enter:'Enter'}} onChange={value=>{save('sendKey',value);setKey(value)}}/></Row>
-    {['tray','notify'].map(key=><Row key={key} name={t(key)} hint={t(key+'Hint')}>
-      <Switch checked={options[key]} aria-label={t(key)} onCheckedChange={v=>changeOption(key,v)}/>
-    </Row>)}
-    {trayError&&<p className="error" role="alert">{t('trayError')}</p>}
-    <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
-    <Row name={t('workspace')} hint={t('defaultShard')}>
-      <Picker name={t('shard')} value={shards.includes(workspace)?workspace:'auto'}
-        items={{auto:t('autoShard')+' · '+account.first,...Object.fromEntries(shards.map(k=>[k,k]))}}
-        onChange={s=>{choose(s);setShard(s)}}/>
-    </Row>
-    <h2>{t('localHistory')}</h2>
-    {['ledger','quotes'].map(key=>{
-      const name=t(key==='ledger'?'ledgerRetention':'quoteRetention')
-      return <Row key={key} name={name} hint={t(key==='ledger'?'ledgerHint':'quoteHint')}>
-        <Picker disabled={busy||account.demo} name={name} value={history[key]} items={durations}
-          onChange={value=>{changeHistory({...history,[key]:Number(value)});message('')}}/>
-      </Row>
-    })}
-    <p className="historyHint">{shard} · {t('historyHint')}</p>
-    <Separator/>
-    <div className="prefsActions"><Button onClick={store} disabled={busy}>{t('save')}</Button>
-      <span role="status">{msg==='saved'?t(msg):msg?desc(msg):''}</span>
-      <a className="textLink" href={tokenURL} target="_blank" rel="noreferrer">{t('getToken')}<ArrowUpRight size={14}/></a>
+  const sidebar=<PreferencesNav active={active} select={key=>{select(key);message('')}} account={account} badge={badge}/>
+  return <Secondary kind="preferences" onBack={onBack} sidebar={sidebar}>
+    <div className="preferencesScroll" key={active}>
+      {active==='appearance'?<Appearance theme={theme} change={change} values={values} lang={lang}/>:<div className="prefs">
+        {active==='general'&&<>
+          <h1>{t('general')}</h1><p>{t('generalHint')}</p>
+          <h2>{t('settings')}</h2>
+          <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
+          <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<Trend redUp={false}/>,red:<Trend redUp/>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
+          <Row name={t('workspace')} hint={t('defaultShard')}>
+            <Picker name={t('shard')} value={shards.includes(workspace)?workspace:'auto'}
+              items={{auto:t('autoShard')+' · '+account.first,...Object.fromEntries(shards.map(k=>[k,k]))}}
+              onChange={s=>{choose(s);setShard(s)}}/>
+          </Row>
+          <Row name={t('tray')} hint={t('trayHint')}>
+            <Switch checked={options.tray} aria-label={t('tray')} onCheckedChange={v=>changeOption('tray',v)}/>
+          </Row>
+          {trayError&&<p className="error" role="alert">{t('trayError')}</p>}
+        </>}
+        {active==='account'&&<>
+          <h1>{t('account')}</h1>
+          <Row name={account.profile.name} hint={account.demo?t('demo'):remembered?t('liveAccount'):t('localOnly')}>
+            <Button disabled={busy||connecting} variant="outline" onClick={()=>run(onLogout)}><LogOut/>{t('signout')}</Button>
+          </Row>
+          {!account.demo&&<Row name={t('remember')} hint={t('rememberHint')}>
+            <Switch checked={remembered} disabled={busy} aria-label={t('remember')} onCheckedChange={enabled=>run(async()=>{
+              await request('remember_login',{session:account.session,enabled});setRemembered(enabled)
+              if(!enabled)await forgetViews(account)
+            })}/>
+          </Row>}
+          <div className="prefsActions">
+            <a className="textLink" href={tokenURL} target="_blank" rel="noreferrer">{t('getToken')}<ArrowUpRight size={14}/></a>
+          </div>
+        </>}
+        {active==='notifications'&&<>
+          <h1>{t('notifications')}</h1>
+          <Row name={t('notify')} hint={t('notifyHint')}>
+            <Switch checked={options.notify} aria-label={t('notify')} onCheckedChange={v=>changeOption('notify',v)}/>
+          </Row>
+          <Row name={t('sendKey')} hint={t('keyHint')}><Picker name={t('sendKey')} value={sendKey} items={{ctrl:'Ctrl + Enter',enter:'Enter'}} onChange={value=>{save('sendKey',value);setKey(value)}}/></Row>
+        </>}
+        {active==='localHistory'&&<>
+          <h1>{t('localHistory')}</h1>
+          <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
+          {['ledger','quotes'].map(key=>{
+            const name=t(key==='ledger'?'ledgerRetention':'quoteRetention')
+            return <Row key={key} name={name} hint={t(key==='ledger'?'ledgerHint':'quoteHint')}>
+              <Picker disabled={busy||account.demo} name={name} value={history[key]} items={durations}
+                onChange={value=>{changeHistory({...history,[key]:Number(value)});message('')}}/>
+            </Row>
+          })}
+          <p className="historyHint">{shard} · {t('historyHint')}</p>
+          <div className="prefsActions"><Button onClick={store} disabled={busy}>{t('save')}</Button></div>
+        </>}
+        {active==='about'&&<>
+          <About/>
+          <details className="notices"><summary>Screeps Atlas {__VERSION__} · {t('licenses')}</summary><pre>{notices}</pre></details>
+        </>}
+        {msg&&<p role="status">{msg==='saved'?t(msg):desc(msg)}</p>}
+      </div>}
     </div>
-    <About/>
-    <details className="notices"><summary>Screeps Atlas {__VERSION__} · {t('licenses')}</summary><pre>{notices}</pre></details>
-  </div>
+  </Secondary>
 }

@@ -1,29 +1,28 @@
-.canvas:has(.docs){height:100%;min-height:420px}
-.docs{height:100%;display:flex;flex-direction:column;gap:16px}
-.docTitle,.docPath,.docFilter,.docPath a,.docWindow nav button{display:flex;align-items:center;gap:9px}
-.docTitle h1{font-weight:620;font-size:24px;margin-right:auto}
-.docTitle small,.docFilter kbd,.docItem,.docWindow nav small,.docPath,.docCpu{color:var(--muted);font-size:12px}
-.docWindow,.docSkeleton{display:grid;flex:1;min-height:0;overflow:hidden;grid-template-columns:clamp(202px,22vw,298px) minmax(0,1fr);border-radius:12px;border:1px solid var(--line);background:var(--card)}
-.docWindow aside{display:flex;min-width:0;min-height:0;flex-direction:column;background:var(--bg);border-right:1px solid var(--line)}
-.docFilter{background:var(--raised);margin:13px 11px 9px;border-radius:8px;color:var(--muted);padding:9px}
+.docs .sectionRail{width:clamp(260px,23vw,338px)}
+.docTitle,.docPath,.docFilter,.docPath a,.docs nav button{display:flex;align-items:center;gap:9px}
+.docTitle small,.docFilter kbd,.docItem,.docs nav small,.docPath,.docCpu{color:var(--muted);font-size:12px}
+.docSkeleton{flex:1;background:var(--hover);margin:var(--page-pad);border-radius:10px}
+.docs .secondaryMain>p{padding:13px var(--page-pad);font-size:13px;color:var(--muted)}
+.docs .secondaryMain>p a{color:var(--link)}
+.docFilter{background:var(--hover);margin:0 13px 10px;border-radius:20px;color:var(--muted);padding:10px 13px}
 .docFilter input{flex:1;min-width:0;font-size:13px;color:var(--fg);outline:none}
 .docFilter kbd{font-size:10px}
-.docWindow nav,.docArticle{overflow:auto;scrollbar-gutter:stable}
-.docWindow nav{padding:2px 6px 16px 10px}
-.docWindow nav button{font-size:13px;width:100%;padding:7px 8px;text-align:left;border-radius:7px}
-.docWindow nav span,.docGrid button{overflow-wrap:anywhere;white-space:normal}
-.docWindow nav span{min-width:0}
-.docWindow nav small{margin-left:auto}
-.docWindow nav svg{flex-shrink:0}
-.docWindow nav button:hover,.docGrid button:hover,.docPath button:hover{background:var(--hover);color:var(--fg)}
-.docWindow nav [aria-current]{background:color-mix(in srgb,var(--accent) 17%,transparent);color:var(--link)}
+.docs nav,.docArticle{overflow:auto;scrollbar-gutter:stable}
+.docs nav{flex:1;min-height:0;padding:2px 6px 16px 10px}
+.docs nav button{font-size:13px;width:100%;padding:7px 8px;text-align:left;border-radius:7px}
+.docs nav span,.docGrid button{overflow-wrap:anywhere;white-space:normal}
+.docs nav span{min-width:0}
+.docs nav small{margin-left:auto}
+.docs nav svg{flex-shrink:0}
+.docs nav button:hover,.docGrid button:hover,.docPath button:hover{background:var(--hover);color:var(--fg)}
+.docs nav [aria-current]{background:color-mix(in srgb,var(--accent) 17%,transparent);color:var(--link)}
 .docGroup{font-weight:530}
-.docWindow nav .docItem{font-family:var(--mono);font-size:12px}
-.docWindow nav div .docItem{padding-left:24px}
-.docArticle{padding:clamp(18px,2.6vw,42px);font-size:14px;line-height:1.72;overflow-wrap:anywhere;user-select:text}
+.docs nav .docItem{font-family:var(--mono);font-size:12px}
+.docs nav div .docItem{padding-left:24px}
+.docArticle{flex:1;min-height:0;padding:22px max(var(--page-pad),calc((100% - 940px)/2)) 60px;font-size:14px;line-height:1.72;overflow-wrap:anywhere;user-select:text}
 .docPath{flex-wrap:wrap;gap:5px}
 .docPath a{margin-left:auto;gap:4px}
-.docPath a,.docBody button,.docs>p a,.docType,.signature b{color:var(--link)}
+.docPath a,.docBody button,.docType,.signature b{color:var(--link)}
 .docArticle h2{font:600 clamp(21px,2vw,28px)/1.4 var(--mono);margin:14px 0}
 .docCpu{margin:10px 0}
 .docBody h3,.docBody h4{font-size:16px;font-weight:600;margin:24px 0 8px}
@@ -37,12 +36,20 @@
 .docBody code,.docType{font:13px var(--mono);padding:3px 5px}
 .codeExample,.signature{position:relative;border-radius:9px;line-height:1.6;font:13px/1.7 var(--mono)}
 .signature{padding:12px 16px;color:var(--muted)}
-.codeExample pre{color:var(--fg);white-space:pre;overflow:auto;padding:35px 18px 14px;max-height:420px}
+.codeExample pre{color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;overflow:auto;padding:36px 18px 16px;max-height:420px}
+.syntax-keyword,.syntax-operator{color:var(--violet)}
+.syntax-keyword{font-weight:600}
+.syntax-comment{color:var(--muted);font-style:italic}
+.syntax-string{color:var(--mint)}
+.syntax-function{color:var(--blue)}
+.syntax-property{color:var(--link)}
+.syntax-constant,.syntax-number{color:var(--buy)}
+.syntax-punctuation{color:color-mix(in srgb,var(--fg) 80%,var(--bg))}
 .codeExample button{position:absolute;right:12px;top:7px;font-size:12px}
 .docGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px;margin-top:18px}
 .docGrid button{padding:8px 11px;background:var(--bg);border-radius:7px;text-align:left;font:12px var(--mono)}
 .syncDocs svg{animation:spin 1s linear infinite}
 @media(max-width:1080px){
  .docFilter kbd{display:none}
- .docWindow nav div .docItem{padding-left:12px;gap:6px;font-size:11.5px}
+ .docs nav div .docItem{padding-left:12px;gap:6px;font-size:11.5px}
 }

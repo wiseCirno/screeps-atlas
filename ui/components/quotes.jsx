@@ -164,7 +164,7 @@ function Picks({rows,homes,width,choose}){
   </Card>
 }
 
-export function Quotes({account,shard,snapshot,homes,busy}){
+export function Quotes({account,shard,snapshot,homes,busy,paused}){
   const {at,rows,width}=snapshot
   const [search,query]=useState(''),[page,go]=useState(0),[selected,select]=useState(null)
   const [sort,order]=useState(null),[feed,bind]=useState(null)
@@ -193,7 +193,7 @@ export function Quotes({account,shard,snapshot,homes,busy}){
   }
   if(!active)return <Card>{t('empty')}</Card>
   return <div className="quoteBoard">
-    <Tape list={tapeList} active={active} choose={choose} playing={playing} held={held} toggle={toggle} advance={select}/>
+    <Tape list={tapeList} active={active} choose={choose} playing={playing} held={paused||held} toggle={toggle} advance={select}/>
     <div className="quotePanels"><PricePanel data={active} hold={hold}/><Book data={active}/></div>
     <Queue feed={feed} rows={rows}/>
     <Picks rows={rows} homes={homes} width={width} choose={choose}/>

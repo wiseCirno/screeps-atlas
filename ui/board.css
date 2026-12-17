@@ -2,12 +2,18 @@
 .workspace[data-rising=red]{--up:var(--error);--down:var(--mint)}
 @scope (.workspace){
 .holdings{display:grid;grid-template-columns:1.55fr repeat(3,1fr) repeat(2,1.13fr);margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:11px;overflow:hidden}
-.holdings div{display:grid;padding:15px 17px;align-content:start;gap:5px}
+.holdings div{display:grid;grid-template-rows:auto auto;align-content:center;justify-items:center;gap:6px;min-width:0;padding:17px 12px;text-align:center}
+.holdings:not(.funds){grid-template-rows:auto auto;row-gap:6px}
+.holdings:not(.funds)>div{grid-row:span 2;grid-template-rows:subgrid;align-items:center}
+.holdings:not(.funds) span{justify-content:center;align-self:end}
+.holdings:not(.funds) strong{align-self:start}
 .holdings div+div{border-left:1px solid var(--line)}
 .holdings span{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:12px}
 .holdings span svg{flex:none;color:var(--link)}
 .holdings strong{font:600 17px/1.35 var(--mono);color:var(--fg);overflow-wrap:anywhere;user-select:text}
-.holdings small{color:var(--muted);font:11px var(--mono);margin-top:-3px}
+.holdings small{font:11px/1.4 var(--mono);color:var(--muted);letter-spacing:0;white-space:nowrap}
+.holdings .rankCaption{display:flex;flex-wrap:wrap;gap:3px 7px}
+.holdings .rankCaption span{gap:6px}
 .holdings.funds{display:block}
 .holdings.funds div{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:13px 18px}
 .holdings.funds strong,.holdings div:first-child strong{color:var(--link)}
@@ -16,9 +22,7 @@
  .holdings div:nth-child(n+4){border-top:1px solid var(--line)}
  .holdings div:nth-child(4){border-left:none}
  .holdings div{padding:12px 14px}
- .holdings small{display:inline-block;grid-area:2 / 1;align-self:center;justify-self:end}
- .holdings div strong{grid-area:2 / 1}
- .holdings div:has(small) strong{padding-right:63px}
+
 }
 @media(max-width:840px){
  .holdings{grid-template-columns:1.4fr 1fr}

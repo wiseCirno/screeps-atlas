@@ -218,21 +218,25 @@ function Holdings({profile:p,ranks,finance}){
   ]
   return <section className={'holdings'+(finance?' funds':'')} aria-label={t('account')}>
     {rows.slice(0,finance?1:6).map(([Icon,label,value],i)=><div key={label}>
-      <span><Icon size={14}/>{label}</span><strong>{value}</strong>
-      {i>3&&ranks?.season&&<small>{ranks.season}</small>}
+      <span className={i>3?'rankCaption':undefined}>
+        <span><Icon size={14}/>{label}</span>
+        {i>3&&ranks?.season&&<small>{ranks.season}</small>}
+      </span>
+      <strong>{value}</strong>
     </div>)}
   </section>
 }
 
-export function Board({account,page,shard,showBadge}){
+export function Board({account,page,shard,showBadge,paused}){
   const controller=useRef(null)
   const [{snapshot,homes,busy,progress,error,profile,ranks},setStatus]=useState({busy:true})
   const [scope,select]=useState('all')
   useLayoutEffect(()=>{
+    if(paused)return
     const active=mountBoard(account,shard,page,setStatus)
     controller.current=active
     return ()=>active.destroy()
-  },[account,shard,page])
+  },[account,shard,page,paused])
   useLayoutEffect(()=>{
     const badge=snapshot?.account?.badge||snapshot?.badges?.[account.profile.name]
     if(badge)showBadge(badge)
@@ -262,7 +266,7 @@ export function Board({account,page,shard,showBadge}){
     {snapshot?.discoveryFailed&&<p id="roomWarning" role="status">{t('discoveryFailed')}</p>}
     <div id="content" aria-busy={busy}>
       {snapshot?(rooms?.length===0?<Card className="loading">{t('emptyShard')}</Card>:
-        <Page homes={homes} busy={busy} account={account} shard={shard} room={room} snapshot={snapshot}/>):busy?<Pending page={page}/>:null}
+        <Page paused={paused} homes={homes} busy={busy} account={account} shard={shard} room={room} snapshot={snapshot}/>):busy?<Pending page={page}/>:null}
     </div>
   </div>
 }

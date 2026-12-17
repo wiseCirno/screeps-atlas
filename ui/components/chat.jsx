@@ -3,6 +3,7 @@ import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import breaks from 'remark-breaks'
 import {MessageSquareText,RefreshCw,Send,Search,Eye,PenLine,LoaderCircle} from 'lucide-react'
+import {Secondary} from './secondary.jsx'
 import {Button} from './ui/button'
 import {Input} from './ui/input'
 import {IconButton} from './controls.jsx'
@@ -116,25 +117,21 @@ function Thread({box,state}){
   </section>
 }
 
-export default function Chat({account,shard}){
+export default function Chat({account,shard,onBack,paused}){
   const box=forAccount(account,shard)
   const state=useSyncExternalStore(box.subscribe,box.snapshot)
   const [name,type]=useState('')
   const {busy,searching,sending,active,peers,inboxError,searchError}=state
   useEffect(()=>{
+    if(paused)return
     const refresh=()=>{if(!document.hidden)box.refresh()}
     refresh()
     const timer=setInterval(refresh,30000)
     document.addEventListener('visibilitychange',refresh)
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
-  },[box])
-  return <div className="mailbox">
-    <div className="mailTitle"><h1>{t('chat')}</h1>
-      <small>{t(account.demo?'demoChat':'mailSync')}</small>
-      <IconButton label={t('refresh')} icon={RefreshCw} cls={busy?'syncInbox':''} disabled={busy||sending} onClick={box.refresh}/>
-    </div>
-    <div className="mailWindow">
-      <aside className="peers">
+  },[box,paused])
+  const sidebar=(
+      <div className="peers">
         <form onSubmit={async e=>{e.preventDefault();if(await box.find(name))type('')}}>
           <Input type="search" maxLength={64} value={name} disabled={searching||sending} placeholder={t('findPlayer')}
             aria-label={t('findPlayer')} onChange={e=>type(e.target.value)}/>
@@ -155,8 +152,14 @@ export default function Chat({account,shard}){
             {box.unread(peer)&&<i aria-label={t('unread')}/>}
           </button>)}
         </div>
-      </aside>
-      {active?<Thread key={active.id} state={state} box={box}/>:<div className="chatEmpty"><MessageSquareText size={30}/>{t('newChat')}</div>}
+      </div>
+  )
+  return <Secondary kind="mailbox" sidebar={sidebar} onBack={onBack} paused={paused}>
+    <div className="mailTitle"><h1>{t('chat')}</h1>
+      <small>{t(account.demo?'demoChat':'mailSync')}</small>
+      <IconButton label={t('refresh')} icon={RefreshCw} cls={busy?'syncInbox':''} disabled={busy||sending} onClick={box.refresh}/>
     </div>
-  </div>
+    {active?<Thread key={active.id} state={state} box={box}/>:
+      <div className="chatEmpty"><MessageSquareText size={30}/>{t('newChat')}</div>}
+  </Secondary>
 }

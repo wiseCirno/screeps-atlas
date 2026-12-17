@@ -55,7 +55,13 @@ quoteQty|Quantity|数量|Количество|数量|數量|Quantité|수량|Can
 freightCost|Freight|运费|Доставка|送料|運費|Transport|운송비|Transporte
 quoteRoute|Route|运输路线|Маршрут|輸送経路|運輸路線|Trajet|운송 경로|Ruta
 statsUnavailable|History unavailable|暂无历史数据|История недоступна|履歴なし|暫無歷史資料|Historique indisponible|기록을 사용할 수 없습니다|Historial no disponible
-settings|Preferences|偏好设置|Настройки|設定|偏好設定|Préférences|환경 설정|Preferencias
+settings|Settings|设置|Настройки|設定|設定|Paramètres|설정|Ajustes
+personalize|Personalization|个性化|Персонализация|パーソナライズ|個人化|Personnalisation|개인 설정|Personalización
+backToApp|Back to app|返回应用|Назад в приложение|アプリに戻る|返回應用程式|Retour à l’application|앱으로 돌아가기|Volver a la aplicación
+general|General|常规|Общие|一般|一般|Général|일반|General
+notifications|Messages & notifications|私信与通知|Сообщения и уведомления|メッセージと通知|私訊與通知|Messages et notifications|메시지 및 알림|Mensajes y notificaciones
+searchSettings|Search settings|搜索设置|Поиск настроек|設定を検索|搜尋設定|Rechercher un réglage|설정 검색|Buscar ajustes
+generalHint|Choose the language, workspace and desktop behavior.|设置应用语言、工作区和窗口行为。|Язык, рабочая область и поведение окна.|言語、ワークスペース、ウィンドウの動作を設定します。|設定語言、工作區和視窗行為。|Choisissez la langue, l’espace de travail et le comportement de la fenêtre.|언어, 작업 공간, 창 동작을 설정하세요.|Elige el idioma, el espacio de trabajo y el comportamiento de la ventana.
 system|System|跟随系统|Системная|システム|跟隨系統|Système|시스템|Sistema
 dark|Dark|深色|Тёмная|ダーク|深色|Sombre|어둡게|Oscuro
 light|Light|浅色|Светлая|ライト|淺色|Clair|밝게|Claro
@@ -72,7 +78,7 @@ defaultShard|Automatically select the first shard with an owned room, or choose 
 autoShard|Automatic|自动|Авто|自動|自動|Automatique|자동|Automático
 shard|Shard|分片|Шард|シャード|分片|Shard|샤드|Shard
 account|Account|账号|Аккаунт|アカウント|帳號|Compte|계정|Cuenta
-signout|Disconnect|断开连接|Отключить|ログアウト|登出|Déconnexion|로그아웃|Desconectar
+signout|Sign out|退出登录|Выйти|ログアウト|登出|Déconnexion|로그아웃|Cerrar sesión
 connect|Connect account|连接账号|Подключить аккаунт|アカウントを接続|連線帳號|Se connecter|계정 연결|Conectar cuenta
 tag|Connect to Screeps|连接 Screeps|Ваша панель Screeps World|Screeps World ダッシュボード|連線 Screeps|Connexion à Screeps|Screeps에 연결|Conectar a Screeps
 guide|Create a dedicated auth token on Screeps to connect your account.|在 Screeps 官网创建专用授权令牌，连接你的游戏账号。|Создайте отдельный токен в Screeps для подключения аккаунта.|Screeps 公式サイトで専用の認証トークンを作成します。|在 Screeps 官網建立專用授權權杖，連線你的遊戲帳號。|Créez un jeton dédié sur Screeps pour connecter votre compte.|계정을 연결하려면 Screeps에서 전용 인증 토큰을 만드세요.|Crea un token específico en Screeps para conectar tu cuenta.
