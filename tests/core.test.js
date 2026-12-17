@@ -81,7 +81,7 @@ test('opt-in archive retains only the chosen shard, drops old records and unexpe
   assert.ok(!('unexpected' in stored))
 })
 
-test('Codex follows the OS, retaining separate per-mode changes',async()=>{
+test('The default theme follows the OS, retaining separate per-mode changes',async()=>{
   const {colors,defaults,validColor}=await import('../ui/theme.js')
   assert.deepEqual(colors(defaults,false),{mode:'light',accent:'#CA7554',bg:'#F8F6F1',fg:'#38342E',font:'system-ui'})
   assert.deepEqual(colors(defaults,true),{mode:'dark',accent:'#CA7554',bg:'#1E1D1B',fg:'#E8E4DC',font:'system-ui'})
@@ -111,6 +111,7 @@ test('a refresh keeps the previous snapshot and late data never populates a diff
   let fails=false
   const invoke=async(cmd,{kind,shard})=>{
     if(fails)throw 'network'
+    if(kind==='me')return {id:'test',name:'Test'}
     return kind==='time'?{time:shard==='shard2'?123:456}:{}
   }
   globalThis.window={__TAURI__:{core:{invoke}}}

@@ -1,4 +1,5 @@
 import {t} from './i18n.js'
+import {standings} from './account.js'
 import {num} from './common.js'
 import {Snapshots,lifetime} from './snapshots.js'
 import {overview,market,ledgerView,sharedMap} from './data.js'
@@ -64,14 +65,20 @@ export async function shardNames(account){
 }
 export const request=(cmd,args)=>invoke?invoke(cmd,args):Promise.reject('unavailable')
 export const desc=err=>t(['invalid','denied','network','limited','incomplete','unavailable','cacheError','vault','browser'].includes(String(err))?String(err):'unavailable')
-function gateway(account,s){
+function gateway(account,s,force=false){
   const call=async(kind,arg=null)=>{
     if(auth!==account)throw 'cancelled'
-    if(kind==='me'&&account.initialProfile){
-      const initial=account.initialProfile
+    if(kind==='me')return cache.read(account.profile.id+'.profile',policy(account,force),async()=>{
+      if(!force&&account.initialProfile&&Date.now()-account.initialProfile.at<60000){
+        const {profile,at}=account.initialProfile
+        delete account.initialProfile
+        return {...profile,at}
+      }
       delete account.initialProfile
-      if(Date.now()-initial.at<60000)return initial.profile
-    }
+      const profile=await invoke('read',{session:account.session,shard:s,kind,arg})
+      if(auth!==account||profile.id!==account.profile.id)throw 'cancelled'
+      return {...profile,at:Date.now()}
+    })
     if(kind==='overview'&&account.initialOverview){
       const initial=account.initialOverview
       delete account.initialOverview
@@ -165,16 +172,28 @@ export function mountBoard(user,shard,page,notify){
   const key=user.profile.id+'.'+shard
   const section=page==='territories'?'conflicts':page
   const view=key+'.'+section
+  const profileKey=user.profile.id+'.profile',rankKey=user.profile.id+'.ranks'
+  const showAccount=user.session!=null&&!user.demo&&(page==='overview'||page==='market')
   let alive=true,last
   const display=()=>{
     if(!alive||auth!==user)return
     const slot=cache.slot(view)
-    const next={homes:page==='quotes'?cache.slot(key+'.overview').data?.rooms:null,snapshot:slot.data,busy:!!slot.pending,progress:slot.progress,error:slot.error}
+    const next={
+      profile:cache.slot(profileKey).data,ranks:cache.slot(rankKey).data,
+      homes:page==='quotes'?cache.slot(key+'.overview').data?.rooms:null,
+      snapshot:slot.data,busy:!!slot.pending,progress:slot.progress,error:slot.error
+    }
     if(!last||Object.keys(next).some(k=>next[k]!==last[k]))notify(last=next)
   }
   const sync=force=>{
     if(!alive||auth!==user)return
     const slot=cache.slot(view)
+    if(showAccount){
+      const call=gateway(user,shard,force)
+      call('me').then(display,display)
+      if(page==='overview')cache.read(rankKey,{...policy(user,force),loaded:display},
+        ()=>standings(call,user.profile.name)).then(display,display)
+    }
     if(!slot.pending){
       const config=viewOptions(user,shard,section,force,display)
       cache.read(view,config,record=>load(record,user,shard,section,force)).then(display,display)
@@ -200,7 +219,7 @@ export function mountBoard(user,shard,page,notify){
   }
 }
 async function load(record,account,s,page,force){
-  const call=gateway(account,s)
+  const call=gateway(account,s,force)
   const progress=(n,total)=>{record.progress=num(n)+(total?' / '+num(total):'')}
   const key=account.profile.id+'.'+s
   if(account.demo)return demo(page,s)

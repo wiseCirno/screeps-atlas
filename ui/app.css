@@ -205,6 +205,10 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .colorEntry input:not([type=color]){width:70px;height:21px;outline:none;font:13px var(--mono);border:none;background:transparent;box-shadow:none;padding:0}
 .optionRow>.picker:is(:hover,[data-state=open]){background:var(--hover)}
 .navItem svg.lucide{width:18px;height:18px}
+.navItem span{white-space:normal;line-height:1.22;text-align:left;overflow-wrap:anywhere}
+@media(max-width:1080px){
+ .rail:not(.miniRail) .navItem{gap:8px;padding-inline:8px;font-size:13px}
+}
 .navItem[aria-current],.userInfo:hover{color:var(--fg)}
 .swatch,.swatch input{display:block;border-radius:50%;width:18px;height:18px;cursor:pointer}
 .swatch{border:1px solid var(--edge);overflow:hidden}

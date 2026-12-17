@@ -2,6 +2,9 @@ import {marketHistory,orderBook} from './quotes.js'
 import {rankOwners} from './data.js'
 // Synthetic data only. No requests or account identifiers are needed for the tour.
 import {combine,rank,statement} from './logic.js'
+export const sampleProfile={name:'Sandbox',cpu:80,gcl:36814200,power:12500,
+  credits:24356123.125,cpuUnlock:12,pixel:3780,accessKey:5}
+export const sampleRanks={power:152,world:64,season:new Date().toISOString().slice(0,7)}
 export function demo(page,shard){
   const at=Date.now(),bin=10800000,index=Number(shard.slice(-1))
   const tick=42008000+index*50000
@@ -89,5 +92,5 @@ export function demo(page,shard){
     return {name,home,level,history,buildings,terrain,powerStock:home?i*320:0,powerBuffer:level===8?65:0,powerSpawns:level===8?1:0,stock:home?{energy:150000,oxidant:1500}:null,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
       shield:home?4000000+rand(3200000):null,creeps:rand(14)+3,sites:rand(7),mineral:['K','U','L','X'][i]}
   })
-  return {at,tick,rooms,history:combine(rooms),skipped:[],account:{name:'Sandbox',cpu:80,gcl:36814200,power:12500,credits:24356123}}
+  return {at,tick,rooms,history:combine(rooms),skipped:[],account:sampleProfile}
 }

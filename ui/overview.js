@@ -210,7 +210,7 @@ function account(){
  const progress=(a.gcl-start)/(end-start)
  readings($('account'),[
    ['GCL',level,num(progress*100,2)+'%'],
-   [t('credits'),num(a.credits/1e6,2)+' M','Cr'],
+   [t('nextGcl'),num(end-a.gcl),'GCL '+(level+1)],
    [t('accountPower'),num(a.power),gpl?t('toNext')+' '+num(gpl.remaining):'—'],
    ['CPU',num(a.cpu),a.name]])
 }

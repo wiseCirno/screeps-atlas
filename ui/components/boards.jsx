@@ -1,5 +1,5 @@
 import {useMemo,useLayoutEffect,useRef,useState,lazy,Suspense} from 'react'
-import {Clock3,ChevronLeft,ChevronRight,CalendarDays,RefreshCw} from 'lucide-react'
+import {Wallet,Ticket,Grid2X2,KeyRound,Trophy,Zap,Clock3,ChevronLeft,ChevronRight,CalendarDays,RefreshCw} from 'lucide-react'
 import {Card} from './ui/card'
 import {Skeleton} from './ui/skeleton'
 import {Table,TableHeader,TableBody,TableHead,TableRow} from './ui/table'
@@ -9,6 +9,7 @@ import {Button} from './ui/button'
 import {Input} from './ui/input'
 import {Quotes} from './quotes.jsx'
 import {Territories,Personal} from './territories.jsx'
+import {sampleProfile,sampleRanks} from '../sample.js'
 import {myActivity} from '../data.js'
 import {RoomMap} from './room-viewer.jsx'
 import {Picker} from './controls.jsx'
@@ -205,9 +206,27 @@ function Market(props){
 }
 const views={overview:Overview,market:Market,conflicts:Conflicts,quotes:Quotes,territories:Territories}
 
+function Holdings({profile:p,ranks,finance}){
+  const rank=key=>ranks?.[key]?'#'+num(ranks[key]):'—'
+  const rows=[
+    [Wallet,t('credits'),num(p?.credits,3)+' Cr'],
+    [Ticket,t('cpuUnlock'),num(p?.cpuUnlock)],
+    [Grid2X2,t('pixels'),num(p?.pixel)],
+    [KeyRound,t('accessKeys'),p?.unlimitedKeys?'∞ · '+num(p?.accessKey):num(p?.accessKey)],
+    [Trophy,t('expansionRank'),rank('world')],
+    [Zap,t('powerRank'),rank('power')]
+  ]
+  return <section className={'holdings'+(finance?' funds':'')} aria-label={t('account')}>
+    {rows.slice(0,finance?1:6).map(([Icon,label,value],i)=><div key={label}>
+      <span><Icon size={14}/>{label}</span><strong>{value}</strong>
+      {i>3&&ranks?.season&&<small>{ranks.season}</small>}
+    </div>)}
+  </section>
+}
+
 export function Board({account,page,shard,showBadge}){
   const controller=useRef(null)
-  const [{snapshot,homes,busy,progress,error},setStatus]=useState({busy:true})
+  const [{snapshot,homes,busy,progress,error,profile,ranks},setStatus]=useState({busy:true})
   const [scope,select]=useState('all')
   useLayoutEffect(()=>{
     const active=mountBoard(account,shard,page,setStatus)
@@ -236,6 +255,9 @@ export function Board({account,page,shard,showBadge}){
           aria-label={t('refresh')} onClick={()=>controller.current.refresh()}><RefreshCw/></Button>
       </div>
     </div>
+    {(page==='market'||page==='overview')&&<Holdings finance={page==='market'}
+      profile={account.demo?sampleProfile:profile||snapshot?.account||account.profile}
+      ranks={account.demo?sampleRanks:ranks}/>}
     {error&&<div id="message" className="error" role="alert">{desc(error)}</div>}
     {snapshot?.discoveryFailed&&<p id="roomWarning" role="status">{t('discoveryFailed')}</p>}
     <div id="content" aria-busy={busy}>

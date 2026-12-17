@@ -1,292 +1,318 @@
-export const languages={'en':'English','zh-CN':'简体中文','ru':'Русский','ja':'日本語'}
-export const messages=Object.fromEntries(`overview|Overview|概览|Обзор|概要
-conflicts|PvP rankings|PvP 排行榜|Рейтинг PvP|PvPランキング
-market|Financial statistics|财务统计|Финансы|財務統計
-quotes|Market|市场|Рынок|マーケット
-marketColor|Market colors|行情涨跌颜色|Цвета рынка|相場の配色
-marketWatch|Quotes|物资行情|Котировки|相場一覧
-recommend|Recommended sales|推荐出售的物资|Рекомендации к продаже|売却候補
-avgDay|Daily average|日均成交价|Средняя за день|日次平均
-movePct|Change|涨跌幅|Изменение|騰落率
-refPrice|Index price|参考价|Индекс|参考価格
-buyers|Buy orders|买单数|Покупка|買い注文数
-sellers|Sell orders|卖单数|Продажа|売り注文数
-bid|Best bid|最高买价|Лучшая покупка|最高買値
-ask|Best ask|最低卖价|Лучшая продажа|最低売値
-histHigh|High|区间高点|Максимум|高値
-histLow|Low|区间低点|Минимум|安値
-tradeVol|Volume|成交量|Объём|出来高
-demand|Bid size|求购量|Спрос|買い数量
-supply|Ask size|在售量|Предложение|売り数量
-orderbook|Order book|买卖盘口|Стакан|注文板
-historyWindow|Last 15 days · Daily average and volume|近 15 天 · 日均成交价与成交量|15 дней · Средняя цена и объём|直近15日 · 日次平均と出来高
-loadedBooks|Order books loaded|已读盘口|Стаканы загружены|取得済み注文板
-quoteGuide|Books and history load in the background. Prices and availability can change. The table compares daily averages over up to 15 trading days.|后台按额度逐步读取每种资源的盘口和历史。表格高低点取最近 15 个有成交记录的日均价，实际下单前请核对最新挂单。|Заявки и история загружаются в фоне. Таблица сравнивает средние цены за 15 торговых дней.|板と履歴を順次取得。表の高値・安値は直近15取引日の日次平均から算出。
-previousAsset|Previous resource|上一种物资|Предыдущий ресурс|前の資源
-nextAsset|Next resource|下一种物资|Следующий ресурс|次の資源
-playTape|Start rotation|开始轮播|Запустить показ|自動切替を開始
-pauseTape|Pause rotation|暂停轮播|Остановить показ|自動切替を停止
-historyCount|History|历史|История|履歴
-pauseFeed|Pause loading|暂停采集|Пауза|取得を停止
-resumeFeed|Resume loading|继续采集|Продолжить|取得を再開
-nextRead|Next request in|下次请求|До запроса|次の取得
-dailyLine|Daily average|日均走势|Средняя|日次平均
-weekK|Weekly candles|周 K|Неделя|週足
-dayK|Daily candles|日 K|День|日足
-intraday|Samples|分时采样|Замеры|時系列
-sampleCount|Samples|采样数|Замеры|標本数
-overlay|Price overlay|主图指标|Индикатор цены|主指標
-study|Technical indicator|副图指标|Индикатор|補助指標
-none|None|无|Нет|なし
-midNote|Local bid/ask midpoint samples. No trade volume. One sample gives a flat candle.|本机最优买卖价中点采样，无成交量。单次采样显示为横线。|Замеры середины спреда без объёма. Одна точка даёт плоскую свечу.|板の仲値を端末で記録。出来高なし。1点は横線になります。
-weekNote|Weekly OHLC from daily average prices, starting Monday UTC.|周 K 取每周日均成交价的开、高、低、收，按 UTC 周一分组。|Свечи из средних дневных цен, с понедельника UTC.|日次平均から週足を集計。UTC月曜始まり。
-dayNote|Daily averages. Hover for prices, click to pin or use the arrow keys.|日均成交价。悬停查看价格，点击固定，左右键切换。|Средние цены за день. Наведите для просмотра, нажмите для фиксации или используйте стрелки.|日次の平均取引価格。カーソルを合わせて価格を表示し、クリックで固定、左右キーで移動。
-warmup|Short history. Indicators are warming up.|历史较短，指标预热中。|Короткая история. Индикаторы прогреваются.|履歴が短く、指標は初期値です。
-awaitSamples|Waiting for a two-sided order book.|等待读取同时有买单和卖单的盘口。|Ожидаются заявки обеих сторон.|売りと買いの板を待っています。
-noSales|No positive opportunities in loaded bids.|已读取的买单里暂未发现有正收益的机会。|Нет выгодных заявок.|取得済みの買い注文には売却候補がありません。
-needHome|Sync an overview with an active terminal for estimates.|同步带有可用 Terminal 的概览后可估算。|Для расчёта обновите обзор с терминалом.|稼働中のターミナルを含む概要を同期してください。
-sellGuide|Loaded bids only · up to 1,000 units. Deducts freight and indexed inputs or the raw material’s index price. Check reserves before selling.|仅比较已读取的买单，每批最多 1,000 单位。扣除运费和按参考价估算的原料成本，原料直接出售则与参考价比较。出售前请核对储备。|До 1 000 единиц из загруженных заявок. Учтены доставка и стоимость сырья по индексу. Проверьте резервы.|取得済みの注文で最大1,000単位。送料と原料参考額を控除。売却前に在庫を確認してください。
-inStock|In stock|有库存|В наличии|在庫あり
-toProduce|Needs stock|需备货|Нужен запас|在庫不足
-estimatedEdge|Est. spread|预计差额|Разница|推定差額
-materials|Input cost|原料估值|Сырьё|原料費
-quoteReadAt|Book as of|盘口时间|Время заявок|板の取得時刻
-quoteQty|Quantity|数量|Количество|数量
-freightCost|Freight|运费|Доставка|送料
-quoteRoute|Route|运输路线|Маршрут|輸送経路
-statsUnavailable|History unavailable|暂无历史数据|История недоступна|履歴なし
-settings|Preferences|偏好设置|Настройки|設定
-system|System|跟随系统|Системная|システム
-dark|Dark|深色|Тёмная|ダーク
-light|Light|浅色|Светлая|ライト
-theme|Appearance|外观|Оформление|外観
-language|Language|语言|Язык|言語
-font|Font family|界面字体|Шрифт|フォント
-custom|Choose a font installed on this device.|选择这台电脑上已安装的字体。|Выберите установленный шрифт.|このデバイスのフォントを選択します。
-systemFont|System default|系统默认|Системный шрифт|システム標準
-fontSearch|Search fonts|搜索字体名称|Найти шрифт|フォントを検索
-noFonts|No matching fonts|未找到匹配的字体|Шрифты не найдены|該当するフォントがありません
-fontError|Could not load the font list.|无法读取字体列表。|Не удалось загрузить шрифты.|フォント一覧を取得できませんでした。
-size|Text scale|界面缩放|Масштаб|表示倍率
-defaultShard|Automatically select the first shard with an owned room, or choose a shard.|自动选择第一个拥有主房的分片，也可手动指定。|Автоматически выбрать первый шард с владениями или указать вручную.|所有部屋のある最初のシャードを自動選択、または手動で指定します。
-autoShard|Automatic|自动|Авто|自動
-shard|Shard|分片|Шард|シャード
-account|Account|账号|Аккаунт|アカウント
-signout|Disconnect|断开连接|Отключить|ログアウト
-connect|Connect account|连接账号|Подключить аккаунт|アカウントを接続
-tag|Connect to Screeps|连接 Screeps|Ваша панель Screeps World|Screeps World ダッシュボード
-guide|Create a dedicated auth token on Screeps to connect your account.|在 Screeps 官网创建专用授权令牌，连接你的游戏账号。|Создайте отдельный токен в Screeps для подключения аккаунта.|Screeps 公式サイトで専用の認証トークンを作成します。
-getToken|Get token|获取令牌|Создать токен в Screeps|公式サイトでトークンを作成
-pasteToken|Paste your token|粘贴授权令牌|Вставьте токен|トークンを貼り付け
-token|Auth token|授权令牌|Токен|認証トークン
-preview|Explore sample data|查看示例数据|Пример данных|サンプルを見る
-demo|Demo|演示数据|Демо|デモ
-refresh|Refresh|刷新|Обновить|更新
-local|Local time|本地时间|Местное время|現地時間
-back|Back|返回|Назад|戻る
-apply|Apply|应用|Применить|適用
-network|Could not reach Screeps. Check your connection.|无法连接 Screeps，请检查网络。|Нет связи с Screeps.|Screeps に接続できません。
-limited|API rate limit reached. Try again later.|接口限流，请稍后重试。|Лимит запросов. Повторите позже.|リクエスト上限に達しました。
-invalid|Check the input format.|请检查输入格式。|Проверьте формат.|入力形式を確認してください。
-incomplete|Incomplete snapshot. Retry after the period changes.|快照不完整，请稍后重试。|Неполные данные. Повторите позже.|データが不完全です。再試行してください。
-unavailable|Data unavailable. Check your token permissions.|数据不可用，请检查令牌权限。|Нет данных. Проверьте права токена.|データがありません。権限を確認してください。
-denied|Invalid token or missing permission.|令牌无效或权限不足。|Неверный токен или нет доступа.|トークンまたは権限を確認してください。
-loading|Updating|正在同步|Обновление|同期中
-discoveryFailed|Map ownership unavailable. Only verified home rooms are included.|暂时无法读取地图归属，当前仅统计已核验的主房。|Данные карты недоступны. Учтены только подтверждённые свои комнаты.|マップ情報を取得できません。確認済みの所有部屋のみ集計しています。
-redGain|Red up|红涨|Рост красным|上昇は赤
-redLoss|Red down|红跌|Спад красным|下落は赤
-greenGain|Green up|绿涨|Рост зелёным|上昇は緑
-greenLoss|Green down|绿跌|Спад зелёным|下落は緑
-localHistory|Local history|本地历史记录|Локальная история|ローカル履歴
-ledgerRetention|Ledger retention|账单保留时间|Срок хранения операций|取引履歴の保存期間
-quoteRetention|Market retention|市场行情保留时间|Срок хранения котировок|相場の保存期間
-ledgerHint|Transactions and prices used for cost estimates.|保留交易流水及核算成本所需的价格。|Операции и цены для расчёта затрат.|取引明細と原価計算に必要な価格を保存します。
-quoteHint|Daily averages, sampled prices and the latest order book.|保留日均价、盘口中点采样和最新买卖盘。|Средние цены, замеры и последний стакан.|日次平均、仲値のサンプル、直近の注文板を保存します。
-historyHint|Archives stay on this device after sign-out. Saving a shorter period trims older records. Snapshot only clears that archive.|历史记录仅保存在本机，退出登录后仍保留。缩短期限并保存会清理较早记录，选「仅快照」并保存会清除对应归档。|Архивы остаются на устройстве после выхода. Сокращение срока удалит старые записи. «Только снимок» очищает архив при сохранении.|履歴はログアウト後も端末に残ります。保存期間を短くすると古い記録が削除され、「スナップショットのみ」で該当の履歴を消去します。
-snapshotOnly|Snapshot only|仅快照|Только снимок|スナップショットのみ
-forever|Forever|永久保留|Бессрочно|無期限
-all|All|全部|Все|すべて
-empty|No records|暂无记录|Нет данных|データなし
-emptyShard|No owned rooms on this shard. Try another shard or explore the conflict radar.|这个分片没有主房，可以切换分片或查看战区。|Нет своих комнат. Смените шард или откройте сражения.|所有する部屋がありません。別のシャードを選択してください。
-expandRoom|Enlarge room map|放大房间地图|Увеличить карту комнаты|ルームの地図を拡大
-mapInspect|Click a tile to inspect it|点击格子查看坐标和对象|Нажмите на клетку для просмотра|マスをクリックして詳細を表示
-rock|Wall|地形墙|Скала|地形の壁
-swamp|Swamp|沼泽|Болото|沼地
-plain|Plain|平地|Равнина|平地
-unknownGround|Terrain unavailable|地形数据不可用|Рельеф недоступен|地形データなし
-live|Open room in Screeps|在游戏中打开房间|Комната|ルーム
-rooms|Room comparison|房间表现|Комнаты|部屋の比較
-room|Room|房间|Комната|部屋
-homes|Owned|主房|Свои|所有
-mines|Reserved|外矿|Резерв|予約
-energy|Energy|能量|Энергия|エネルギー
-harvest|Energy harvested|能量采集|Добыто энергии|エネルギー採取
-repair|Build & repair|建造与维修|Стройка и ремонт|建設・修理
-spawn|Spawning|孵化耗能|Создание крипов|生成コスト
-upgrade|Controller upgrades|控制器升级|Улучшения|制御装置の強化
-parts|Body parts|身体部件|Части тела|パーツ
-growth|Upgrading|升级|Развитие|強化
-made|Parts spawned|孵化部件|Создано частей|生成パーツ
-lost|Parts lost|损失部件|Потеряно частей|損失パーツ
-expense|Energy used|三项耗能|Расход|消費
-balance|Energy flow|能量收支|Баланс энергии|エネルギー収支
-interval|Current|本时段|Сейчас|現在
-chartNote|3h buckets. Dashed lines show the partial period. Usage includes building, repairs, spawning and upgrades.|每段 3 小时，虚线为未结束时段。耗能含建修、孵化和升级。|Периоды по 3 ч. Пунктир — текущий период. Расход на стройку, ремонт, крипов и улучшения.|3時間ごとに集計。破線は進行中。消費は建設、修理、生成、強化の合計。
-controller|Controller|控制器|Контроллер|コントローラー
-progress|Progress|升级进度|Прогресс|進捗
-creeps|Creeps|驻房单位|Крипы|クリープ
-mineral|Mineral|矿物|Минерал|鉱物
-shield|Min. rampart|最低护盾|Мин. барьер|最小防壁
-stock|Stored energy|两仓能量|Запас энергии|貯蔵エネルギー
-sites|Sites|工地|Стройки|建設中
-road|Roads|道路|Дороги|道路
-source|Source|能源节点|Источник|エネルギー源
-extension|Extension|扩展|Расширение|拡張
-lab|Lab|实验室|Лаборатория|ラボ
-wall|Rampart|护盾|Барьер|防壁
-previewRoom|Select a row to inspect a room. ↗ opens Screeps. Stored energy combines storage and terminal.|点击行查看地图，↗ 在游戏中打开。两仓能量合计 Storage 和 Terminal。|Выберите строку для просмотра. ↗ открывает комнату. Запас включает склад и терминал.|行を選択して地図を表示。↗ で実況。貯蔵量は倉庫とターミナルの合計。
-skipped|Skipped|未计入|Пропущено|除外
-credits|Account credits|账户余额|Кредиты|クレジット
-powerTab|Power|Power|Power|Power
-periodNote|3-hour intervals. The dashed line marks the current interval.|每段 3 小时，虚线为未结束时段。|Интервал 3 ч. Пунктир обозначает текущий период.|3時間ごとに集計。破線は進行中。
-powerStock|Stored Power|两仓 Power|Запас Power|Power 在庫
-powerBuffer|Power in spawns|待处理 Power|Power в Power Spawn|処理待ち Power
-accountPower|Account Power|账号 Power|Power аккаунта|アカウント Power
-toNext|To next GPL|距下一级 GPL|До следующего GPL|次の GPL まで
-power|Power processed|已处理 Power|Обработано Power|処理 Power
-territories|Room rankings|房间数量榜|Владения|所有部屋ランキング
-ownership|Rooms by player|玩家房间排名|Комнаты игроков|プレイヤー別の部屋数
-distribution|Room distribution|房间分布|Карта владений|部屋の分布
-territoryNote|Only owned rooms count toward rank. Equal totals share a rank. Select a player or a map cell to see their rooms.|按主房数量排名，同数并列，外矿单列。点击玩家或地图格子查看房间分布。|Учитываются только владения. При равенстве место общее. Выберите игрока или клетку карты.|所有部屋数が同じ場合は同順位。プレイヤーかマップを選択すると分布を表示します。
-player|Player|玩家|Игрок|プレイヤー
-you|You|我|Вы|自分
-myRank|My rank|我的排名|Моё место|自分の順位
-myDamage|My damage|我的伤害|Мой урон|自分のダメージ
-myActivity|My conflicts|我的交战|Мои бои|自分の戦闘
-involved|Related rooms|相关房间|Связанные комнаты|関連する部屋
-damageRank|Damage rank|伤害排名|Место по урону|ダメージ順位
-activityNote|Includes rooms where you dealt damage and clashes in your owned or reserved rooms. Rank uses your damage only.|统计自己造成伤害的房间及主房和预订外矿的交战。排名仅按自己造成的伤害计算。|Ваш урон и бои в ваших и зарезервированных комнатах. Место по личному урону.|自分が攻撃した部屋と所有・予約した部屋の戦闘を含みます。順位は自分のダメージのみで計算します。
-cacheTime|Snapshot lifetime|快照有效期|Срок действия данных|キャッシュ有効期間
-cacheHint|Remembered accounts reuse local snapshots including financial data. Refresh manually anytime. Keep the last snapshot on network failure.|记住登录后可跨次启动复用本地快照，含账单视图。到期自动更新，可随时手动刷新。断网时保留上次快照。|До истечения срока доступны локальные данные и ручное обновление. При сбое остаётся последний снимок.|有効期間中はローカルデータを使用し、手動更新も可能です。通信失敗時は前回のデータを表示します。
-memoryOnly|Session only|仅本次会话|Только в сеансе|セッションのみ
-ranking|Damage ranking|房间伤害榜|Урон по комнатам|ダメージ順位
-multi|Multiple players|多人造成伤害|Несколько игроков|複数プレイヤー
-find|Room or player|房间或玩家|Комната или игрок|部屋・プレイヤー
-players|Contributors|伤害贡献者|Игроки|プレイヤー
-damage|PvP damage|累计伤害|Урон PvP|累計ダメージ
-recent|Last clash|最近交战|Последний бой|直近の戦闘
-replay|Replay|回放|Повтор|リプレイ
-ago|ticks ago|tick 前|тиков назад|tick 前
-heat|Conflict map|冲突分布|Карта боёв|戦闘分布
-low|Low|低|Мин.|低
-high|High|高|Макс.|高
-scanned|Scanned|已扫描|Проверено|調査済み
-hot|Combat rooms|交战房间|Комнат в бою|戦闘部屋
-peak|Peak damage|最高单房伤害|Макс. урон|最大ダメージ
-battleNote|Room names open live play. Select a time to replay the last reported PvP tick. Damage alone does not establish sides or winners.|点击房间名查看实况，点击最近交战回放对应 tick。按房间汇总伤害，无法推断敌我与胜负。|Название открывает комнату, время — повтор последнего боя. Урон не определяет победителя.|部屋名で実況、時刻で直近の戦闘を再生。ダメージだけでは勝敗を判定できません。
-buy|Purchases|采购支出|Покупки|購入
-sell|Sales|销售收入|Продажи|売上
-other|Other|其他|Прочее|その他
-net|Net cash flow|现金净额|Баланс|純収支
-margin|Est. craft margin|加工毛利估算|Прибыль от крафта|加工粗利の推定
-daily|Daily volume|每日成交|По дням|日別取引
-history|Daily breakdown|每日收支|Дневной отчёт|日別明細
-top|Top resources|物资前三名|Лучшие ресурсы|資源トップ3
-profit|Net proceeds|售出净收益|Чистый доход|販売純収入
-qty|Units sold|销量|Продано|販売数量
-resource|Resource|资源|Ресурс|資源
-performance|By resource|品种表现|По ресурсам|資源別
-orders|Transactions|交易流水|Транзакции|取引履歴
-date|Date|日期|Дата|日付
-direction|Direction|方向|Тип|種類
-quantity|Quantity|数量|Кол-во|数量
-price|Price|单价|Цена|単価
-change|Cash flow|账户变动|Изменение|増減
-freight|Freight|运费|Доставка|送料
-cost|Inputs|原料及生产|Сырьё|材料費
-unit|Per unit|单位收益|За шт.|単位収益
-product|Crafted|加工品|Продукты|加工品
-raw|Raw & other|原料及其他|Сырьё|原料など
-today|Today|今天|Сегодня|今日
-partial|Partial history. Refresh to continue backfilling.|正在分批回填历史，可刷新继续。|Часть истории. Обновите для загрузки.|一部履歴のみ。更新で続きを取得。
-missing|Some prices unavailable|部分价格缺失|Не все цены доступны|一部の価格なし
-average|Market average|市场均价|Средняя цена|市場平均
-purchase|Purchase + freight|采购含运费|Закупка с доставкой|購入と送料
-method|Shard transactions only. Craft costs use seven-day weighted purchases or market averages plus energy and freight. Raw sales deduct freight only. Missing values stay blank and are excluded from net rankings.|仅统计所选分片的交易。加工品按前 7 天采购加权价或行情估原料，加生产用能和运费。原料仅扣运费，成本不明时不计入净收益排名。|Сделки шарда. Для крафта учтены закупки за 7 дней или рынок, энергия и доставка. Для сырья только доставка. Неполные суммы исключены из рейтинга.|シャード別。加工原価は7日間の加重購入価格または市場平均に生産エネルギーと送料を加算。原料は送料のみ。欠損は純収入順位から除外。
-licenses|Third-party notices|第三方许可|Сторонние лицензии|サードパーティーのライセンス
-notice|Unofficial companion for Screeps World|非官方 Screeps World 客户端|Неофициальный клиент Screeps World|非公式 Screeps World クライアント
-chat|Messages|私信|Сообщения|メッセージ
-findPlayer|Exact player name|输入完整玩家名|Точное имя игрока|プレイヤー名を入力
-newChat|Start a conversation|发起会话|Начать диалог|会話を開始
-unread|Unread|未读|Не прочитано|未読
-firstMessage|Send the first message|发送第一条消息|Отправьте первое сообщение|最初のメッセージを送信
-messageHint|Write a message in Markdown…|输入消息，支持 Markdown…|Напишите сообщение в Markdown…|メッセージを入力（Markdown 対応）…
-compose|Message|消息正文|Текст сообщения|メッセージ本文
-image|Image|图片|Изображение|画像
-editMessage|Edit|编辑|Править|編集
-previewMessage|Preview|预览|Просмотр|プレビュー
-send|Send|发送|Отправить|送信
-lineBreak|Shift + Enter for a new line|Shift + Enter 换行|Shift + Enter для новой строки|Shift + Enter で改行
-mailSync|Account inbox · refreshes every 30 s|账号私信 · 每 30 秒刷新|Личные сообщения · обновление каждые 30 с|アカウント共通 · 30 秒ごとに更新
-demoChat|Demo · messages stay here|演示模式 · 消息仅在本地显示|Демо · сообщения остаются здесь|デモ · 実際には送信されません
-notFound|Enter another player's exact name.|请输入其他玩家的完整名称。|Укажите точное имя другого игрока.|他のプレイヤーの名前を正確に入力してください。
-chatPermission|Messages unavailable. Check your token permissions for user/messages and user/find.|私信不可用，请检查令牌的 user/messages 和 user/find 权限。|Сообщения недоступны. Проверьте разрешения токена для user/messages и user/find.|メッセージを利用できません。トークンの user/messages と user/find の権限を確認してください。
-sendUnknown|Delivery unconfirmed. Refresh the conversation before trying again.|无法确认是否送达，请先刷新会话再决定是否重发。|Доставка не подтверждена. Обновите диалог перед повтором.|送信を確認できません。再送の前に会話を更新してください。
-sendKey|Send message with|发送私信快捷键|Клавиши отправки|送信キー
-keyHint|Shift + Enter always inserts a new line.|Shift + Enter 始终换行。|Shift + Enter всегда вставляет новую строку.|Shift + Enter で常に改行します。
-about|About|关于|О приложении|このアプリについて
-checkUpdate|Check for updates|检查更新|Проверить обновления|更新を確認
-checking|Checking GitHub…|正在检查 GitHub…|Проверяем GitHub…|GitHub を確認中…
-currentVersion|You're up to date.|已是最新版本。|Установлена последняя версия.|最新バージョンです。
-newVersion|Download|下载新版本|Скачать|ダウンロード
-checkHint|Check GitHub Releases for a newer version.|从 GitHub Releases 检查新版本。|Проверить новую версию на GitHub Releases.|GitHub Releases で新しいバージョンを確認します。
-updateFailed|Unable to check GitHub. Try again later.|暂时无法连接 GitHub，请稍后重试。|Не удалось проверить GitHub. Повторите позже.|GitHub に接続できません。後でもう一度お試しください。
-before|Previous|上一页|Назад|前へ
-after|Next|下一页|Далее|次へ
-bought|Units bought|买入量|Куплено|購入数
-time|Time|成交时间|Время|時刻
-filter|Resource or room|资源或房间|Ресурс или комната|資源・部屋
-cacheError|Local data unavailable. Check free space.|本地数据不可用，请检查磁盘空间。|Локальный архив недоступен.|ローカル履歴を利用できません。
-remember|Remember me|记住登录状态|Запомнить меня|ログイン状態を保存
-rememberHint|Stored in Windows Credential Manager for this user.|令牌保存在当前用户的 Windows 凭据管理器中。|Токен хранится в диспетчере учётных данных Windows.|現在のユーザーの Windows 資格情報に保存します。
-restoring|Restoring session…|正在恢复登录…|Восстановление сеанса…|ログインを復元中…
-restoreFailed|Could not restore the previous session.|上次登录暂时无法恢复。|Не удалось восстановить сеанс.|ログインを復元できません。
-forget|Forget saved login|清除已保存的登录|Удалить сохранённый вход|保存したログインを消去
-browser|Could not open the browser. Copy the address below.|无法打开默认浏览器，请复制下方地址。|Не удалось открыть браузер. Скопируйте ссылку.|ブラウザーを開けません。下のアドレスをコピーしてください。
-vault|Windows Credential Manager is unavailable. Check Windows settings or try a session without saving.|无法访问 Windows 凭据管理器，请检查系统设置，或尝试不保存登录。|Проверьте доступ к диспетчеру учётных данных Windows.|Windows 資格情報マネージャーの設定を確認してください。
-workspace|Workspace|工作区|Рабочая область|ワークスペース
-appearance|Appearance|外观|Оформление|外観
-visual|Visual style|视觉风格|Стиль|スタイル
-mode|Color mode|颜色模式|Цветовой режим|カラーモード
-modeHint|Choose light, dark or match Windows.|使用浅色或深色模式，或跟随系统设置。|Светлый, тёмный или системный режим.|ライト、ダーク、またはシステムに合わせます。
-palette|Theme|主题|Тема|テーマ
-paletteHint|Choose a preset, then adjust colors and type.|先选择一个预设，再调整颜色和字体。|Выберите тему и настройте цвета и шрифт.|プリセットから色とフォントを調整します。
-accent|Accent|强调色|Акцент|アクセント
-accentHint|Highlights and selected controls|高亮显示和选中控件的颜色|Цвет выделения и элементов|選択中の項目やボタンの色
-bg|Background|背景|Фон|背景
-bgHint|Main window and panel surfaces|应用内容与面板的背景色|Фон окна и панелей|画面とパネルの背景色
-fg|Foreground|前景|Текст|前景
-fgHint|Primary text and icons|主要文本与图标颜色|Основной текст и значки|主な文字とアイコン
-reset|Restore defaults|重置为默认设置|Сбросить|初期設定に戻す
-motion|Interface animations|界面动效|Анимации|アニメーション
-motionHint|Animate panels and controls when your system allows.|切换面板和控件时使用动效，尊重系统的减弱动画设置。|Анимация панелей с учётом системных настроек.|システムの視差効果設定に従います。
-appearanceHint|Customize the colors and typography of Atlas.|选择应用的颜色和字体。|Настройте цвета и шрифты Atlas.|色とフォントを設定します。
-saved|Saved|已保存|Сохранено|保存済み
-hide|Hide token|隐藏令牌|Скрыть токен|トークンを隠す
-show|Show token|显示令牌|Показать токен|トークンを表示
-minimize|Minimize|最小化|Свернуть|最小化
-maximize|Maximize or restore|最大化或还原|Развернуть или восстановить|最大化・元に戻す
-close|Close|关闭|Закрыть|閉じる
-collapse|Toggle sidebar|切换侧栏|Боковая панель|サイドバーの切り替え
-keyboard|Keyboard shortcuts|键盘快捷键|Горячие клавиши|キーボードショートカット
-liveAccount|Connected|已连接|Подключено|接続済み
-localOnly|Session only|仅本次会话|До выхода|セッションのみ
-allRooms|All rooms|全部房间|Все комнаты|全部屋
-lastDay|24h view|过去 24 小时|За 24 ч|過去 24 時間
-details|Details|明细|Подробности|詳細
-save|Save|保存|Сохранить|保存
-retry|Retry|重试|Повторить|再試行
-cache|Snapshot|快照|Снимок|スナップショット`.split('\n').map(row=>{
+export const languages={'en':'English','zh-CN':'简体中文','ru':'Русский','ja':'日本語','zh-TW':'繁體中文',fr:'Français',ko:'한국어',es:'Español'}
+export const messages=Object.fromEntries(`overview|Overview|概览|Обзор|概要|概覽|Vue d’ensemble|개요|Resumen
+conflicts|PvP rankings|PvP 排行榜|Рейтинг PvP|PvPランキング|PvP 排行榜|Classement PvP|PvP 순위|Clasificación PvP
+market|Financial statistics|财务统计|Финансы|財務統計|財務統計|Finances|재무 통계|Finanzas
+quotes|Market|市场|Рынок|マーケット|市場|Marché|시장|Mercado
+marketColor|Market colors|行情涨跌颜色|Цвета рынка|相場の配色|行情漲跌顏色|Couleurs du marché|시세 색상|Colores del mercado
+marketWatch|Quotes|物资行情|Котировки|相場一覧|物資行情|Cours|시세|Cotizaciones
+recommend|Recommended sales|推荐出售的物资|Рекомендации к продаже|売却候補|推薦出售的物資|Ventes conseillées|추천 판매 자원|Ventas recomendadas
+avgDay|Daily average|日均成交价|Средняя за день|日次平均|日均成交價|Moyenne du jour|일평균|Media diaria
+movePct|Change|涨跌幅|Изменение|騰落率|漲跌幅|Variation|등락률|Variación
+refPrice|Index price|参考价|Индекс|参考価格|參考價|Prix de référence|기준가|Precio de referencia
+buyers|Buy orders|买单数|Покупка|買い注文数|買單數|Ordres d’achat|매수 주문|Órdenes de compra
+sellers|Sell orders|卖单数|Продажа|売り注文数|賣單數|Ordres de vente|매도 주문|Órdenes de venta
+bid|Best bid|最高买价|Лучшая покупка|最高買値|最高買價|Meilleur achat|최고 매수가|Mejor compra
+ask|Best ask|最低卖价|Лучшая продажа|最低売値|最低賣價|Meilleure vente|최저 매도가|Mejor venta
+histHigh|High|区间高点|Максимум|高値|區間高點|Haut|고가|Máximo
+histLow|Low|区间低点|Минимум|安値|區間低點|Bas|저가|Mínimo
+tradeVol|Volume|成交量|Объём|出来高|成交量|Volume|거래량|Volumen
+demand|Bid size|求购量|Спрос|買い数量|求購量|Demande|매수 잔량|Demanda
+supply|Ask size|在售量|Предложение|売り数量|在售量|Offre|매도 잔량|Oferta
+orderbook|Order book|买卖盘口|Стакан|注文板|買賣盤口|Carnet d’ordres|호가창|Libro de órdenes
+historyWindow|Last 15 days · Daily average and volume|近 15 天 · 日均成交价与成交量|15 дней · Средняя цена и объём|直近15日 · 日次平均と出来高|近 15 天 · 日均成交價與成交量|15 derniers jours · Moyenne et volume quotidiens|최근 15일 · 일평균 가격 및 거래량|Últimos 15 días · Media diaria y volumen
+loadedBooks|Order books loaded|已读盘口|Стаканы загружены|取得済み注文板|已讀盤口|Carnets chargés|불러온 호가창|Libros cargados
+quoteGuide|Books and history load in the background. Prices and availability can change. The table compares daily averages over up to 15 trading days.|后台按额度逐步读取每种资源的盘口和历史。表格高低点取最近 15 个有成交记录的日均价，实际下单前请核对最新挂单。|Заявки и история загружаются в фоне. Таблица сравнивает средние цены за 15 торговых дней.|板と履歴を順次取得。表の高値・安値は直近15取引日の日次平均から算出。|後臺按額度逐步讀取每種資源的盤口和歷史。表格高低點取最近 15 個有成交記錄的日均價，實際下單前請核對最新掛單。|Les carnets et l’historique se chargent en arrière-plan. Les prix et les quantités peuvent changer. Les moyennes couvrent jusqu’à 15 jours de cotation.|호가와 내역을 백그라운드에서 불러옵니다. 가격과 수량은 변동될 수 있습니다. 표에는 최대 15거래일의 일평균 가격이 표시됩니다.|Los libros y el historial se cargan en segundo plano. Los precios y la disponibilidad pueden variar. Se comparan hasta 15 días de negociación.
+previousAsset|Previous resource|上一种物资|Предыдущий ресурс|前の資源|上一種物資|Ressource précédente|이전 자원|Recurso anterior
+nextAsset|Next resource|下一种物资|Следующий ресурс|次の資源|下一種物資|Ressource suivante|다음 자원|Recurso siguiente
+playTape|Start rotation|开始轮播|Запустить показ|自動切替を開始|開始輪播|Démarrer le défilement|자동 순환 시작|Iniciar carrusel
+pauseTape|Pause rotation|暂停轮播|Остановить показ|自動切替を停止|暫停輪播|Suspendre le défilement|자동 순환 일시 정지|Pausar carrusel
+historyCount|History|历史|История|履歴|歷史|Historique|기록|Historial
+pauseFeed|Pause loading|暂停采集|Пауза|取得を停止|暫停採集|Suspendre le chargement|불러오기 일시 정지|Pausar carga
+resumeFeed|Resume loading|继续采集|Продолжить|取得を再開|繼續採集|Reprendre le chargement|다시 불러오기|Reanudar carga
+nextRead|Next request in|下次请求|До запроса|次の取得|下次請求|Prochaine requête dans|다음 요청까지|Próxima solicitud en
+dailyLine|Daily average|日均走势|Средняя|日次平均|日均走勢|Moyenne quotidienne|일평균|Media diaria
+weekK|Weekly candles|周 K|Неделя|週足|週 K|Bougies hebdo|주봉|Velas semanales
+dayK|Daily candles|日 K|День|日足|日 K|Bougies par jour|일봉|Velas diarias
+intraday|Samples|分时采样|Замеры|時系列|分時取樣|Échantillons|표본|Muestras
+sampleCount|Samples|采样数|Замеры|標本数|取樣數|Échantillons|표본 수|Muestras
+overlay|Price overlay|主图指标|Индикатор цены|主指標|主圖指標|Superposition|가격 오버레이|Superposición
+study|Technical indicator|副图指标|Индикатор|補助指標|副圖指標|Indicateur technique|기술 지표|Indicador técnico
+none|None|无|Нет|なし|無|Aucun|없음|Ninguno
+midNote|Local bid/ask midpoint samples. No trade volume. One sample gives a flat candle.|本机最优买卖价中点采样，无成交量。单次采样显示为横线。|Замеры середины спреда без объёма. Одна точка даёт плоскую свечу.|板の仲値を端末で記録。出来高なし。1点は横線になります。|本機最優買賣價中點取樣，無成交量。單次取樣顯示為橫線。|Milieux des fourchettes locales, sans volume. Un échantillon donne une bougie plate.|로컬 매수·매도 중간가 표본입니다. 거래량은 없으며 표본이 하나면 봉이 평평합니다.|Puntos medios locales de compra y venta, sin volumen. Una muestra da una vela plana.
+weekNote|Weekly OHLC from daily average prices, starting Monday UTC.|周 K 取每周日均成交价的开、高、低、收，按 UTC 周一分组。|Свечи из средних дневных цен, с понедельника UTC.|日次平均から週足を集計。UTC月曜始まり。|周 K 取每週日均成交價的開、高、低、收，按 UTC 週一分組。|Bougies hebdomadaires issues des moyennes quotidiennes, à partir du lundi UTC.|일평균 가격으로 계산한 주봉입니다. 월요일 UTC 기준입니다.|Velas semanales a partir de medias diarias desde el lunes UTC.
+dayNote|Daily averages. Hover for prices, click to pin or use the arrow keys.|日均成交价。悬停查看价格，点击固定，左右键切换。|Средние цены за день. Наведите для просмотра, нажмите для фиксации или используйте стрелки.|日次の平均取引価格。カーソルを合わせて価格を表示し、クリックで固定、左右キーで移動。|日均成交價。懸停檢視價格，點選固定，左右鍵切換。|Moyennes quotidiennes. Survolez pour lire le prix, cliquez pour le fixer ou utilisez les flèches.|일평균 가격입니다. 마우스를 올려 확인하고 클릭으로 고정하거나 방향키를 사용하세요.|Medias diarias. Pasa el ratón para ver el precio, haz clic para fijarlo o usa las flechas.
+warmup|Short history. Indicators are warming up.|历史较短，指标预热中。|Короткая история. Индикаторы прогреваются.|履歴が短く、指標は初期値です。|歷史較短，指標預熱中。|Historique court. Indicateurs en cours de calcul.|기록이 짧아 지표 계산에 더 많은 자료가 필요합니다.|Historial breve. Los indicadores necesitan más datos.
+awaitSamples|Waiting for a two-sided order book.|等待读取同时有买单和卖单的盘口。|Ожидаются заявки обеих сторон.|売りと買いの板を待っています。|等待讀取同時有買單和賣單的盤口。|En attente d’ordres des deux côtés.|매수·매도 호가를 기다리는 중입니다.|Esperando órdenes de compra y venta.
+noSales|No positive opportunities in loaded bids.|已读取的买单里暂未发现有正收益的机会。|Нет выгодных заявок.|取得済みの買い注文には売却候補がありません。|已讀取的買單裡暫未發現有正收益的機會。|Aucune offre chargée n’est rentable.|불러온 매수 주문 중 수익이 나는 주문이 없습니다.|Ninguna oferta de compra cargada resulta rentable.
+needHome|Sync an overview with an active terminal for estimates.|同步带有可用 Terminal 的概览后可估算。|Для расчёта обновите обзор с терминалом.|稼働中のターミナルを含む概要を同期してください。|同步帶有可用 Terminal 的概覽後可估算。|Actualisez la vue d’ensemble avec un terminal actif pour obtenir des estimations.|활성 터미널이 있는 개요를 동기화하면 예상 수익을 볼 수 있습니다.|Sincroniza el resumen con una terminal activa para ver las estimaciones.
+sellGuide|Loaded bids only · up to 1,000 units. Deducts freight and indexed inputs or the raw material’s index price. Check reserves before selling.|仅比较已读取的买单，每批最多 1,000 单位。扣除运费和按参考价估算的原料成本，原料直接出售则与参考价比较。出售前请核对储备。|До 1 000 единиц из загруженных заявок. Учтены доставка и стоимость сырья по индексу. Проверьте резервы.|取得済みの注文で最大1,000単位。送料と原料参考額を控除。売却前に在庫を確認してください。|僅比較已讀取的買單，每批最多 1,000 單位。扣除運費和按參考價估算的原料成本，原料直接出售則與參考價比較。出售前請核對儲備。|Offres chargées uniquement, 1 000 unités au plus. Le transport et la valeur de référence des intrants ou de la matière brute sont déduits. Vérifiez vos réserves.|불러온 매수 주문만 최대 1,000개까지 계산합니다. 운송비와 원료 기준가를 차감합니다. 판매 전에 비축량을 확인하세요.|Solo ofertas cargadas, hasta 1.000 unidades. Se descuentan el transporte y el coste de referencia de los insumos o la materia prima. Comprueba tus reservas.
+inStock|In stock|有库存|В наличии|在庫あり|有庫存|En stock|재고 있음|En stock
+toProduce|Needs stock|需备货|Нужен запас|在庫不足|需備貨|À produire|생산 필요|Por producir
+estimatedEdge|Est. spread|预计差额|Разница|推定差額|預計差額|Marge estimée|예상 차익|Margen estimado
+materials|Input cost|原料估值|Сырьё|原料費|原料估值|Coût des intrants|재료비|Coste de insumos
+quoteReadAt|Book as of|盘口时间|Время заявок|板の取得時刻|盤口時間|Carnet à|호가 기준 시각|Libro a las
+quoteQty|Quantity|数量|Количество|数量|數量|Quantité|수량|Cantidad
+freightCost|Freight|运费|Доставка|送料|運費|Transport|운송비|Transporte
+quoteRoute|Route|运输路线|Маршрут|輸送経路|運輸路線|Trajet|운송 경로|Ruta
+statsUnavailable|History unavailable|暂无历史数据|История недоступна|履歴なし|暫無歷史資料|Historique indisponible|기록을 사용할 수 없습니다|Historial no disponible
+settings|Preferences|偏好设置|Настройки|設定|偏好設定|Préférences|환경 설정|Preferencias
+system|System|跟随系统|Системная|システム|跟隨系統|Système|시스템|Sistema
+dark|Dark|深色|Тёмная|ダーク|深色|Sombre|어둡게|Oscuro
+light|Light|浅色|Светлая|ライト|淺色|Clair|밝게|Claro
+theme|Appearance|外观|Оформление|外観|外觀|Apparence|모양|Apariencia
+language|Language|语言|Язык|言語|語言|Langue|언어|Idioma
+font|Font family|界面字体|Шрифт|フォント|介面字型|Police|글꼴|Fuente
+custom|Choose a font installed on this device.|选择这台电脑上已安装的字体。|Выберите установленный шрифт.|このデバイスのフォントを選択します。|選擇這臺電腦上已安裝的字型。|Choisissez une police installée sur cet appareil.|이 기기에 설치된 글꼴을 선택하세요.|Elige una fuente instalada en este equipo.
+systemFont|System default|系统默认|Системный шрифт|システム標準|系統預設|Police système|시스템 기본값|Predeterminada
+fontSearch|Search fonts|搜索字体名称|Найти шрифт|フォントを検索|搜尋字型名稱|Rechercher une police|글꼴 검색|Buscar fuentes
+noFonts|No matching fonts|未找到匹配的字体|Шрифты не найдены|該当するフォントがありません|未找到匹配的字型|Aucune police trouvée|일치하는 글꼴 없음|Sin coincidencias
+fontError|Could not load the font list.|无法读取字体列表。|Не удалось загрузить шрифты.|フォント一覧を取得できませんでした。|無法讀取字型列表。|Liste des polices indisponible.|글꼴 목록을 불러올 수 없습니다.|No se pudo cargar la lista de fuentes.
+size|Text scale|界面缩放|Масштаб|表示倍率|介面縮放|Taille du texte|텍스트 배율|Escala de texto
+defaultShard|Automatically select the first shard with an owned room, or choose a shard.|自动选择第一个拥有主房的分片，也可手动指定。|Автоматически выбрать первый шард с владениями или указать вручную.|所有部屋のある最初のシャードを自動選択、または手動で指定します。|自動選用第一個擁有主房的分片，或手動指定。|Sélection automatique du premier shard avec une salle contrôlée ou choix manuel.|소유한 방이 있는 첫 샤드를 자동 선택하거나 직접 지정합니다.|Elige automáticamente el primer shard con una sala propia o selecciona uno.
+autoShard|Automatic|自动|Авто|自動|自動|Automatique|자동|Automático
+shard|Shard|分片|Шард|シャード|分片|Shard|샤드|Shard
+account|Account|账号|Аккаунт|アカウント|帳號|Compte|계정|Cuenta
+signout|Disconnect|断开连接|Отключить|ログアウト|登出|Déconnexion|로그아웃|Desconectar
+connect|Connect account|连接账号|Подключить аккаунт|アカウントを接続|連線帳號|Se connecter|계정 연결|Conectar cuenta
+tag|Connect to Screeps|连接 Screeps|Ваша панель Screeps World|Screeps World ダッシュボード|連線 Screeps|Connexion à Screeps|Screeps에 연결|Conectar a Screeps
+guide|Create a dedicated auth token on Screeps to connect your account.|在 Screeps 官网创建专用授权令牌，连接你的游戏账号。|Создайте отдельный токен в Screeps для подключения аккаунта.|Screeps 公式サイトで専用の認証トークンを作成します。|在 Screeps 官網建立專用授權權杖，連線你的遊戲帳號。|Créez un jeton dédié sur Screeps pour connecter votre compte.|계정을 연결하려면 Screeps에서 전용 인증 토큰을 만드세요.|Crea un token específico en Screeps para conectar tu cuenta.
+getToken|Get token|获取令牌|Создать токен в Screeps|公式サイトでトークンを作成|取得權杖|Obtenir un jeton|토큰 받기|Obtener token
+pasteToken|Paste your token|粘贴授权令牌|Вставьте токен|トークンを貼り付け|貼上授權權杖|Collez votre jeton|토큰 붙여넣기|Pega tu token
+token|Auth token|授权令牌|Токен|認証トークン|授權權杖|Jeton d’accès|인증 토큰|Token de acceso
+preview|Explore sample data|查看示例数据|Пример данных|サンプルを見る|查看示範資料|Essayer la démo|예제 데이터 보기|Ver datos de ejemplo
+demo|Demo|演示数据|Демо|デモ|示範資料|Démo|데모|Demostración
+refresh|Refresh|刷新|Обновить|更新|重新整理|Actualiser|새로 고침|Actualizar
+local|Local time|本地时间|Местное время|現地時間|本地時間|Heure locale|현지 시각|Hora local
+back|Back|返回|Назад|戻る|返回|Retour|뒤로|Volver
+apply|Apply|应用|Применить|適用|套用|Appliquer|적용|Aplicar
+network|Could not reach Screeps. Check your connection.|无法连接 Screeps，请检查网络。|Нет связи с Screeps.|Screeps に接続できません。|無法連線 Screeps，請檢查網路。|Screeps est inaccessible. Vérifiez votre connexion.|Screeps에 연결할 수 없습니다. 네트워크 연결을 확인하세요.|No se pudo acceder a Screeps. Comprueba tu conexión.
+limited|API rate limit reached. Try again later.|接口限流，请稍后重试。|Лимит запросов. Повторите позже.|リクエスト上限に達しました。|介面限流，請稍後重試。|Limite de requêtes atteinte. Réessayez plus tard.|API 요청 한도에 도달했습니다. 나중에 다시 시도하세요.|Se alcanzó el límite de la API. Inténtalo más tarde.
+invalid|Check the input format.|请检查输入格式。|Проверьте формат.|入力形式を確認してください。|請檢查輸入格式。|Vérifiez le format de saisie.|입력 형식을 확인하세요.|Comprueba el formato de entrada.
+incomplete|Incomplete snapshot. Retry after the period changes.|快照不完整，请稍后重试。|Неполные данные. Повторите позже.|データが不完全です。再試行してください。|快照不完整，請稍後重試。|Instantané incomplet. Réessayez à la période suivante.|불완전한 스냅샷입니다. 다음 기간에 다시 시도하세요.|Captura incompleta. Vuelve a intentarlo en el siguiente periodo.
+unavailable|Data unavailable. Check your token permissions.|数据不可用，请检查令牌权限。|Нет данных. Проверьте права токена.|データがありません。権限を確認してください。|資料不可用，請檢查權杖許可權。|Données indisponibles. Vérifiez les droits du jeton.|데이터를 사용할 수 없습니다. 토큰 권한을 확인하세요.|Datos no disponibles. Comprueba los permisos del token.
+denied|Invalid token or missing permission.|令牌无效或权限不足。|Неверный токен или нет доступа.|トークンまたは権限を確認してください。|權杖無效或許可權不足。|Jeton incorrect ou droits insuffisants.|토큰이 잘못되었거나 권한이 부족합니다.|Token no válido o sin permiso.
+loading|Updating|正在同步|Обновление|同期中|正在同步|Actualisation|업데이트 중|Actualizando
+discoveryFailed|Map ownership unavailable. Only verified home rooms are included.|暂时无法读取地图归属，当前仅统计已核验的主房。|Данные карты недоступны. Учтены только подтверждённые свои комнаты.|マップ情報を取得できません。確認済みの所有部屋のみ集計しています。|暫時無法讀取地圖歸屬，當前僅統計已核驗的主房。|Propriétaires indisponibles. Seules les salles contrôlées vérifiées sont incluses.|소유 정보를 확인할 수 없어 검증된 기지만 포함합니다.|No hay datos de propiedad. Solo se incluyen salas propias verificadas.
+redGain|Red up|红涨|Рост красным|上昇は赤|紅漲|Rouge en hausse|빨강 상승|Rojo al alza
+redLoss|Red down|红跌|Спад красным|下落は赤|紅跌|Rouge en baisse|빨강 하락|Rojo a la baja
+greenGain|Green up|绿涨|Рост зелёным|上昇は緑|綠漲|Vert en hausse|초록 상승|Verde al alza
+greenLoss|Green down|绿跌|Спад зелёным|下落は緑|綠跌|Vert en baisse|초록 하락|Verde a la baja
+localHistory|Local history|本地历史记录|Локальная история|ローカル履歴|本地歷史記錄|Historique local|로컬 기록|Historial local
+ledgerRetention|Ledger retention|账单保留时间|Срок хранения операций|取引履歴の保存期間|帳單保留時間|Conservation du registre|거래 내역 보관|Conservar transacciones
+quoteRetention|Market retention|市场行情保留时间|Срок хранения котировок|相場の保存期間|市場行情保留時間|Conservation des cours|시세 보관|Conservar cotizaciones
+ledgerHint|Transactions and prices used for cost estimates.|保留交易流水及核算成本所需的价格。|Операции и цены для расчёта затрат.|取引明細と原価計算に必要な価格を保存します。|保留交易流水及核算成本所需的價格。|Transactions et prix utilisés pour estimer les coûts.|비용 계산에 사용하는 거래 내역과 가격입니다.|Transacciones y precios para estimar costes.
+quoteHint|Daily averages, sampled prices and the latest order book.|保留日均价、盘口中点采样和最新买卖盘。|Средние цены, замеры и последний стакан.|日次平均、仲値のサンプル、直近の注文板を保存します。|保留日均價、盤口中點取樣和最新買賣盤。|Moyennes quotidiennes, prix relevés et dernier carnet.|일평균 가격, 가격 표본 및 최신 호가창입니다.|Medias diarias, muestras de precios y último libro.
+historyHint|Archives stay on this device after sign-out. Saving a shorter period trims older records. Snapshot only clears that archive.|历史记录仅保存在本机，退出登录后仍保留。缩短期限并保存会清理较早记录，选「仅快照」并保存会清除对应归档。|Архивы остаются на устройстве после выхода. Сокращение срока удалит старые записи. «Только снимок» очищает архив при сохранении.|履歴はログアウト後も端末に残ります。保存期間を短くすると古い記録が削除され、「スナップショットのみ」で該当の履歴を消去します。|歷史記錄僅儲存在本機，退出登入後仍保留。縮短期限並儲存會清理較早記錄，選「僅快照」並儲存會清除對應歸檔。|Les archives restent sur cet appareil après déconnexion. Réduire la durée efface les anciennes données. Le mode instantané seul efface l’archive.|로그아웃 후에도 이 기기에 남습니다. 보관 기간을 줄이면 오래된 기록이 삭제됩니다. 스냅샷만 선택하면 해당 기록이 삭제됩니다.|Los archivos permanecen tras desconectar. Reducir el periodo borra datos antiguos. El modo de solo captura elimina el archivo.
+snapshotOnly|Snapshot only|仅快照|Только снимок|スナップショットのみ|僅快照|Instantané seul|스냅샷만|Solo captura
+forever|Forever|永久保留|Бессрочно|無期限|永久保留|Indéfiniment|영구 보관|Siempre
+all|All|全部|Все|すべて|全部|Tout|전체|Todo
+empty|No records|暂无记录|Нет данных|データなし|暫無記錄|Aucune donnée|기록 없음|Sin registros
+emptyShard|No owned rooms on this shard. Try another shard or explore the conflict radar.|这个分片没有主房，可以切换分片或查看战区。|Нет своих комнат. Смените шард или откройте сражения.|所有する部屋がありません。別のシャードを選択してください。|這個分片沒有主房，可以切換分片或檢視戰區。|Aucune salle contrôlée. Changez de shard ou consultez le classement PvP.|소유한 방이 없습니다. 다른 샤드나 PvP 순위를 살펴보세요.|No tienes salas en este shard. Prueba otro o consulta la clasificación PvP.
+expandRoom|Enlarge room map|放大房间地图|Увеличить карту комнаты|ルームの地図を拡大|放大房間地圖|Agrandir la carte|방 지도 확대|Ampliar mapa
+mapInspect|Click a tile to inspect it|点击格子查看坐标和对象|Нажмите на клетку для просмотра|マスをクリックして詳細を表示|點選格子檢視座標和物件|Cliquez sur une case pour l’inspecter|타일을 클릭해 확인하세요|Haz clic en una casilla para inspeccionarla
+rock|Wall|地形墙|Скала|地形の壁|地形牆|Mur|벽|Muro
+swamp|Swamp|沼泽|Болото|沼地|沼澤|Marais|늪|Pantano
+plain|Plain|平地|Равнина|平地|平地|Plaine|평지|Llanura
+unknownGround|Terrain unavailable|地形数据不可用|Рельеф недоступен|地形データなし|地形資料不可用|Terrain indisponible|지형 정보 없음|Terreno no disponible
+live|Open room in Screeps|在游戏中打开房间|Комната|ルーム|在遊戲中開啟房間|Ouvrir dans Screeps|Screeps에서 방 열기|Abrir sala en Screeps
+rooms|Room comparison|房间表现|Комнаты|部屋の比較|房間表現|Comparaison des salles|방별 실적|Comparar salas
+room|Room|房间|Комната|部屋|房間|Salle|방|Sala
+homes|Owned|主房|Свои|所有|主房|Contrôlées|소유|Propias
+mines|Reserved|外矿|Резерв|予約|外礦|Réservées|외부 채굴지|Reservadas
+energy|Energy|能量|Энергия|エネルギー|能量|Énergie|에너지|Energía
+harvest|Energy harvested|能量采集|Добыто энергии|エネルギー採取|能量採集|Énergie récoltée|에너지 채취량|Energía extraída
+repair|Build & repair|建造与维修|Стройка и ремонт|建設・修理|建造與維修|Construction et réparation|건설 및 수리|Construcción y reparación
+spawn|Spawning|孵化耗能|Создание крипов|生成コスト|孵化耗能|Création|생성|Creación
+upgrade|Controller upgrades|控制器升级|Улучшения|制御装置の強化|控制器升級|Améliorations du contrôleur|컨트롤러 업그레이드|Mejoras del controlador
+parts|Body parts|身体部件|Части тела|パーツ|身體部件|Composants|신체 부위|Partes del cuerpo
+growth|Upgrading|升级|Развитие|強化|升級|Amélioration|업그레이드|Mejoras
+made|Parts spawned|孵化部件|Создано частей|生成パーツ|孵化部件|Composants créés|생성 부위|Partes creadas
+lost|Parts lost|损失部件|Потеряно частей|損失パーツ|損失部件|Composants perdus|손실 부위|Partes perdidas
+expense|Energy used|三项耗能|Расход|消費|三項耗能|Énergie consommée|에너지 사용량|Energía consumida
+balance|Energy flow|能量收支|Баланс энергии|エネルギー収支|能量收支|Bilan énergétique|에너지 수지|Balance energético
+interval|Current|本时段|Сейчас|現在|本時段|En cours|현재|Actual
+chartNote|3h buckets. Dashed lines show the partial period. Usage includes building, repairs, spawning and upgrades.|每段 3 小时，虚线为未结束时段。耗能含建修、孵化和升级。|Периоды по 3 ч. Пунктир — текущий период. Расход на стройку, ремонт, крипов и улучшения.|3時間ごとに集計。破線は進行中。消費は建設、修理、生成、強化の合計。|每段 3 小時，虛線為未結束時段。耗能含建修、孵化和升級。|Intervalles de 3 h. Les pointillés indiquent la période en cours. Inclut construction, réparation, création et amélioration.|3시간 간격입니다. 점선은 진행 중인 기간입니다. 소비량에 건설, 수리, 생성 및 업그레이드가 포함됩니다.|Intervalos de 3 h. Las líneas discontinuas indican el periodo actual. Incluye construcción, reparación, creación y mejoras.
+controller|Controller|控制器|Контроллер|コントローラー|控制器|Contrôleur|컨트롤러|Controlador
+progress|Progress|升级进度|Прогресс|進捗|升級進度|Progression|진행률|Progreso
+creeps|Creeps|驻房单位|Крипы|クリープ|駐房單位|Creeps|크립|Creeps
+mineral|Mineral|矿物|Минерал|鉱物|礦物|Minerai|광물|Mineral
+shield|Min. rampart|最低护盾|Мин. барьер|最小防壁|最低護盾|Rempart min.|최소 방벽 내구도|Defensa mínima
+stock|Stored energy|两仓能量|Запас энергии|貯蔵エネルギー|兩倉能量|Énergie stockée|저장 에너지|Energía almacenada
+sites|Sites|工地|Стройки|建設中|工地|Chantiers|건설 현장|Obras
+road|Roads|道路|Дороги|道路|道路|Routes|도로|Carreteras
+source|Source|能源节点|Источник|エネルギー源|能源節點|Source|에너지원|Fuente
+extension|Extension|扩展|Расширение|拡張|擴充套件|Extension|확장 시설|Extensión
+lab|Lab|实验室|Лаборатория|ラボ|實驗室|Laboratoire|연구소|Laboratorio
+wall|Rampart|护盾|Барьер|防壁|護盾|Rempart|방벽|Barrera
+previewRoom|Select a row to inspect a room. ↗ opens Screeps. Stored energy combines storage and terminal.|点击行查看地图，↗ 在游戏中打开。两仓能量合计 Storage 和 Terminal。|Выберите строку для просмотра. ↗ открывает комнату. Запас включает склад и терминал.|行を選択して地図を表示。↗ で実況。貯蔵量は倉庫とターミナルの合計。|點選行檢視地圖，↗ 在遊戲中開啟。兩倉能量合計 Storage 和 Terminal。|Sélectionnez une ligne pour voir la salle. ↗ ouvre Screeps. L’énergie stockée inclut entrepôt et terminal.|행을 선택하면 방이 표시됩니다. ↗로 Screeps를 엽니다. 저장 에너지는 창고와 터미널의 합계입니다.|Selecciona una fila para ver la sala. ↗ abre Screeps. Se suma la energía del almacén y la terminal.
+skipped|Skipped|未计入|Пропущено|除外|未計入|Ignorées|건너뜀|Omitidas
+credits|Account credits|账户余额|Кредиты|クレジット|帳戶餘額|Solde du compte|계정 잔액|Saldo de la cuenta
+powerTab|Power|Power|Power|Power|Power|Power|Power|Power
+periodNote|3-hour intervals. The dashed line marks the current interval.|每段 3 小时，虚线为未结束时段。|Интервал 3 ч. Пунктир обозначает текущий период.|3時間ごとに集計。破線は進行中。|每段 3 小時，虛線為未結束時段。|Intervalles de 3 h. La ligne pointillée marque l’intervalle actuel.|3시간 간격이며 점선은 현재 구간입니다.|Intervalos de 3 h. La línea discontinua indica el intervalo actual.
+powerStock|Stored Power|两仓 Power|Запас Power|Power 在庫|兩倉 Power|Power stocké|저장된 Power|Power almacenado
+powerBuffer|Power in spawns|待处理 Power|Power в Power Spawn|処理待ち Power|待處理 Power|Power en attente|생성기 내 Power|Power en generadores
+accountPower|Account Power|账号 Power|Power аккаунта|アカウント Power|帳號 Power|Power du compte|계정 Power|Power de la cuenta
+toNext|To next GPL|距下一级 GPL|До следующего GPL|次の GPL まで|距下一級 GPL|Prochain GPL|다음 GPL까지|Siguiente GPL
+power|Power processed|已处理 Power|Обработано Power|処理 Power|已處理 Power|Power traité|처리한 Power|Power procesado
+territories|Room rankings|房间数量榜|Владения|所有部屋ランキング|房間數量榜|Classement des salles|방 수 순위|Ranking de salas
+ownership|Rooms by player|玩家房间排名|Комнаты игроков|プレイヤー別の部屋数|玩家房間排名|Salles par joueur|플레이어별 방|Salas por jugador
+distribution|Room distribution|房间分布|Карта владений|部屋の分布|房間分佈|Répartition des salles|방 분포|Distribución de salas
+territoryNote|Only owned rooms count toward rank. Equal totals share a rank. Select a player or a map cell to see their rooms.|按主房数量排名，同数并列，外矿单列。点击玩家或地图格子查看房间分布。|Учитываются только владения. При равенстве место общее. Выберите игрока или клетку карты.|所有部屋数が同じ場合は同順位。プレイヤーかマップを選択すると分布を表示します。|按主房數量排名，同數並列，外礦單列。點選玩家或地圖格子檢視房間分佈。|Seules les salles contrôlées comptent. Les ex æquo partagent le même rang. Choisissez un joueur ou une case pour voir ses salles.|소유한 방만 집계하며 동점자는 같은 순위입니다. 플레이어나 지도 칸을 선택해 방을 확인하세요.|Solo cuentan las salas propias. En caso de empate se comparte puesto. Selecciona un jugador o una casilla para ver sus salas.
+player|Player|玩家|Игрок|プレイヤー|玩家|Joueur|플레이어|Jugador
+you|You|我|Вы|自分|我|Vous|나|Tú
+myRank|My rank|我的排名|Моё место|自分の順位|我的排名|Mon rang|내 순위|Mi puesto
+myDamage|My damage|我的伤害|Мой урон|自分のダメージ|我的傷害|Mes dégâts|내 피해량|Mi daño
+myActivity|My conflicts|我的交战|Мои бои|自分の戦闘|我的交戰|Mes combats|내 교전|Mis combates
+involved|Related rooms|相关房间|Связанные комнаты|関連する部屋|相關房間|Salles concernées|관련 방|Salas relacionadas
+damageRank|Damage rank|伤害排名|Место по урону|ダメージ順位|傷害排名|Rang de dégâts|피해량 순위|Puesto por daño
+activityNote|Includes rooms where you dealt damage and clashes in your owned or reserved rooms. Rank uses your damage only.|统计自己造成伤害的房间及主房和预订外矿的交战。排名仅按自己造成的伤害计算。|Ваш урон и бои в ваших и зарезервированных комнатах. Место по личному урону.|自分が攻撃した部屋と所有・予約した部屋の戦闘を含みます。順位は自分のダメージのみで計算します。|統計自己造成傷害的房間及主房和預訂外礦的交戰。排名僅按自己造成的傷害計算。|Inclut les salles où vous avez infligé des dégâts et les combats dans vos salles contrôlées ou réservées. Seuls vos dégâts déterminent votre rang.|피해를 입힌 방과 소유 또는 예약한 방의 전투를 포함합니다. 순위는 자신이 입힌 피해만 반영합니다.|Incluye salas donde causaste daño y combates en tus salas propias o reservadas. Solo tu daño cuenta para el puesto.
+cacheTime|Snapshot lifetime|快照有效期|Срок действия данных|キャッシュ有効期間|快照保留時間|Durée des instantanés|스냅샷 유지 시간|Duración de capturas
+cacheHint|Remembered accounts reuse local snapshots including financial data. Refresh manually anytime. Keep the last snapshot on network failure.|记住登录后可跨次启动复用本地快照，含账单视图。到期自动更新，可随时手动刷新。断网时保留上次快照。|До истечения срока доступны локальные данные и ручное обновление. При сбое остаётся последний снимок.|有効期間中はローカルデータを使用し、手動更新も可能です。通信失敗時は前回のデータを表示します。|記住登入後可跨次啟動複用本地快照，含帳單檢視。到期自動更新，可隨時手動重新整理。斷網時保留上次快照。|Les comptes mémorisés utilisent les instantanés locaux, finances comprises. Actualisez à tout moment. En cas de panne, le dernier est conservé.|로그인 상태를 저장하면 재무 데이터를 포함해 로컬 스냅샷을 재사용합니다. 언제든 새로 고칠 수 있으며 연결 오류 시 마지막 자료를 유지합니다.|Las cuentas recordadas reutilizan capturas locales, incluidas las finanzas. Actualiza cuando quieras. Si falla la red se conserva la última.
+memoryOnly|Session only|仅本次会话|Только в сеансе|セッションのみ|僅本次會話|Session uniquement|현재 세션만|Solo sesión
+ranking|Damage ranking|房间伤害榜|Урон по комнатам|ダメージ順位|房間傷害榜|Classement par dégâts|피해량 순위|Clasificación por daño
+multi|Multiple players|多人造成伤害|Несколько игроков|複数プレイヤー|多人造成傷害|Plusieurs joueurs|여러 플레이어|Varios jugadores
+find|Room or player|房间或玩家|Комната или игрок|部屋・プレイヤー|房間或玩家|Salle ou joueur|방 또는 플레이어|Sala o jugador
+players|Contributors|伤害贡献者|Игроки|プレイヤー|傷害貢獻者|Participants|참여자|Participantes
+damage|PvP damage|累计伤害|Урон PvP|累計ダメージ|累計傷害|Dégâts PvP|PvP 피해량|Daño PvP
+recent|Last clash|最近交战|Последний бой|直近の戦闘|最近交戰|Dernier combat|최근 교전|Último combate
+replay|Replay|回放|Повтор|リプレイ|回放|Revoir|다시 보기|Repetición
+ago|ticks ago|tick 前|тиков назад|tick 前|tick 前|ticks passés|틱 전|ticks atrás
+heat|Conflict map|冲突分布|Карта боёв|戦闘分布|衝突分佈|Carte des combats|교전 지도|Mapa de combates
+low|Low|低|Мин.|低|低|Faible|낮음|Bajo
+high|High|高|Макс.|高|高|Élevé|높음|Alto
+scanned|Scanned|已扫描|Проверено|調査済み|已掃描|Analysées|스캔 완료|Analizadas
+hot|Combat rooms|交战房间|Комнат в бою|戦闘部屋|交戰房間|Salles en combat|교전 중인 방|Salas en combate
+peak|Peak damage|最高单房伤害|Макс. урон|最大ダメージ|最高單房傷害|Dégâts max.|최대 피해량|Daño máximo
+battleNote|Room names open live play. Select a time to replay the last reported PvP tick. Damage alone does not establish sides or winners.|点击房间名查看实况，点击最近交战回放对应 tick。按房间汇总伤害，无法推断敌我与胜负。|Название открывает комнату, время — повтор последнего боя. Урон не определяет победителя.|部屋名で実況、時刻で直近の戦闘を再生。ダメージだけでは勝敗を判定できません。|點選房間名檢視實況，點選最近交戰回放對應 tick。按房間彙總傷害，無法推斷敵我與勝負。|Le nom ouvre la salle. L’heure lance la dernière action PvP signalée. Les dégâts seuls ne déterminent ni les camps ni le vainqueur.|방 이름을 누르면 현재 방을 엽니다. 시간을 누르면 최근 PvP 틱을 재생합니다. 피해량만으로 진영이나 승패를 알 수 없습니다.|El nombre abre la sala. Selecciona la hora para reproducir el último tick PvP registrado. El daño no determina los bandos ni el ganador.
+buy|Purchases|采购支出|Покупки|購入|採購支出|Achats|구매|Compras
+sell|Sales|销售收入|Продажи|売上|銷售收入|Ventes|판매|Ventas
+other|Other|其他|Прочее|その他|其他|Autre|기타|Otro
+net|Net cash flow|现金净额|Баланс|純収支|現金淨額|Flux net|순현금 흐름|Flujo neto
+margin|Est. craft margin|加工毛利估算|Прибыль от крафта|加工粗利の推定|加工毛利估算|Marge de production estimée|예상 가공 이익|Margen de producción estimado
+daily|Daily volume|每日成交|По дням|日別取引|每日成交|Volume quotidien|일별 거래|Volumen diario
+history|Daily breakdown|每日收支|Дневной отчёт|日別明細|每日收支|Détail par jour|일별 상세|Desglose diario
+top|Top resources|物资前三名|Лучшие ресурсы|資源トップ3|物資前三名|Meilleures ressources|상위 자원|Recursos principales
+profit|Net proceeds|售出净收益|Чистый доход|販売純収入|售出淨收益|Produit net|순수익|Ingresos netos
+qty|Units sold|销量|Продано|販売数量|銷量|Unités vendues|판매 수량|Unidades vendidas
+resource|Resource|资源|Ресурс|資源|資源|Ressource|자원|Recurso
+performance|By resource|品种表现|По ресурсам|資源別|品種表現|Par ressource|자원별 실적|Por recurso
+orders|Transactions|交易流水|Транзакции|取引履歴|交易流水|Transactions|거래 내역|Transacciones
+date|Date|日期|Дата|日付|日期|Date|날짜|Fecha
+direction|Direction|方向|Тип|種類|方向|Sens|방향|Dirección
+quantity|Quantity|数量|Кол-во|数量|數量|Quantité|수량|Cantidad
+price|Price|单价|Цена|単価|單價|Prix|단가|Precio
+change|Cash flow|账户变动|Изменение|増減|帳戶變動|Flux|잔액 변동|Flujo de caja
+freight|Freight|运费|Доставка|送料|運費|Transport|운송비|Transporte
+cost|Inputs|原料及生产|Сырьё|材料費|原料及生產|Intrants|원료|Insumos
+unit|Per unit|单位收益|За шт.|単位収益|單位收益|Par unité|단위당|Por unidad
+product|Crafted|加工品|Продукты|加工品|加工品|Transformées|가공품|Elaborados
+raw|Raw & other|原料及其他|Сырьё|原料など|原料及其他|Brutes et autres|원료 및 기타|Materias primas y otros
+today|Today|今天|Сегодня|今日|今天|Aujourd’hui|오늘|Hoy
+partial|Partial history. Refresh to continue backfilling.|正在分批回填历史，可刷新继续。|Часть истории. Обновите для загрузки.|一部履歴のみ。更新で続きを取得。|正在分批迴填歷史，可重新整理繼續。|Historique incomplet. Actualisez pour charger la suite.|일부 기록만 있습니다. 새로 고치면 이전 기록을 불러옵니다.|Historial parcial. Actualiza para seguir cargando.
+missing|Some prices unavailable|部分价格缺失|Не все цены доступны|一部の価格なし|部分價格缺失|Certains prix manquent|일부 가격 없음|Faltan algunos precios
+average|Market average|市场均价|Средняя цена|市場平均|市場均價|Moyenne du marché|시장 평균|Media del mercado
+purchase|Purchase + freight|采购含运费|Закупка с доставкой|購入と送料|採購含運費|Achat + transport|구매가 + 운송비|Compra + transporte
+method|Shard transactions only. Craft costs use seven-day weighted purchases or market averages plus energy and freight. Raw sales deduct freight only. Missing values stay blank and are excluded from net rankings.|仅统计所选分片的交易。加工品按前 7 天采购加权价或行情估原料，加生产用能和运费。原料仅扣运费，成本不明时不计入净收益排名。|Сделки шарда. Для крафта учтены закупки за 7 дней или рынок, энергия и доставка. Для сырья только доставка. Неполные суммы исключены из рейтинга.|シャード別。加工原価は7日間の加重購入価格または市場平均に生産エネルギーと送料を加算。原料は送料のみ。欠損は純収入順位から除外。|僅統計所選分片的交易。加工品按前 7 天採購加權價或行情估原料，加生產用能和運費。原料僅扣運費，成本不明時不計入淨收益排名。|Transactions de ce shard uniquement. Le coût de production utilise les achats pondérés sur 7 jours ou les moyennes du marché, plus énergie et transport. Pour les matières brutes, seul le transport est déduit. Les valeurs manquantes sont exclues du classement net.|현재 샤드의 거래만 집계합니다. 가공 비용은 7일 가중 평균 구매가 또는 시장 평균가에 에너지와 운송비를 더합니다. 원료 판매는 운송비만 차감합니다. 미확인 값은 비워 두며 순수익 순위에서 제외합니다.|Solo transacciones del shard. El coste de fabricación usa compras ponderadas de 7 días o medias del mercado más energía y transporte. Para las materias primas solo se resta el transporte. Se excluyen los valores desconocidos del ranking neto.
+licenses|Third-party notices|第三方许可|Сторонние лицензии|サードパーティーのライセンス|第三方許可|Licences tierces|타사 라이선스|Licencias de terceros
+notice|Unofficial companion for Screeps World|非官方 Screeps World 客户端|Неофициальный клиент Screeps World|非公式 Screeps World クライアント|非官方 Screeps World 客戶端|Compagnon non officiel de Screeps World|Screeps World 비공식 도우미|Aplicación no oficial de Screeps World
+chat|Messages|私信|Сообщения|メッセージ|私訊|Messages|메시지|Mensajes
+findPlayer|Exact player name|输入完整玩家名|Точное имя игрока|プレイヤー名を入力|輸入完整玩家名|Nom exact du joueur|정확한 플레이어 이름|Nombre exacto
+newChat|Start a conversation|发起会话|Начать диалог|会話を開始|發起會話|Nouvelle conversation|새 대화|Nueva conversación
+unread|Unread|未读|Не прочитано|未読|未讀|Non lu|읽지 않음|Sin leer
+firstMessage|Send the first message|发送第一条消息|Отправьте первое сообщение|最初のメッセージを送信|傳送第一條訊息|Envoyez le premier message|첫 메시지를 보내세요|Envía el primer mensaje
+messageHint|Write a message in Markdown…|输入消息，支持 Markdown…|Напишите сообщение в Markdown…|メッセージを入力（Markdown 対応）…|輸入訊息，支援 Markdown…|Écrire en Markdown…|Markdown으로 메시지 작성…|Escribe un mensaje en Markdown…
+compose|Message|消息正文|Текст сообщения|メッセージ本文|訊息內容|Message|메시지|Mensaje
+image|Image|图片|Изображение|画像|圖片|Image|이미지|Imagen
+editMessage|Edit|编辑|Править|編集|編輯|Modifier|편집|Editar
+previewMessage|Preview|预览|Просмотр|プレビュー|預覽|Aperçu|미리 보기|Vista previa
+send|Send|发送|Отправить|送信|傳送|Envoyer|보내기|Enviar
+lineBreak|Shift + Enter for a new line|Shift + Enter 换行|Shift + Enter для новой строки|Shift + Enter で改行|Shift + Enter 換行|Maj + Entrée pour une nouvelle ligne|Shift + Enter로 줄 바꿈|Mayús + Enter para salto de línea
+mailSync|Account inbox · refreshes every 30 s|账号私信 · 每 30 秒刷新|Личные сообщения · обновление каждые 30 с|アカウント共通 · 30 秒ごとに更新|帳號私訊 · 每 30 秒重新整理|Messagerie du compte · toutes les 30 s|계정 메시지 · 30초마다 갱신|Bandeja de la cuenta · cada 30 s
+demoChat|Demo · messages stay here|演示模式 · 消息仅在本地显示|Демо · сообщения остаются здесь|デモ · 実際には送信されません|示範模式 · 訊息僅在本地顯示|Démo · messages locaux|데모 · 로컬 메시지|Demo · mensajes locales
+notFound|Enter another player's exact name.|请输入其他玩家的完整名称。|Укажите точное имя другого игрока.|他のプレイヤーの名前を正確に入力してください。|請輸入其他玩家的完整名稱。|Saisissez le nom exact d’un autre joueur.|다른 플레이어의 정확한 이름을 입력하세요.|Escribe el nombre exacto de otro jugador.
+chatPermission|Messages unavailable. Check your token permissions for user/messages and user/find.|私信不可用，请检查令牌的 user/messages 和 user/find 权限。|Сообщения недоступны. Проверьте разрешения токена для user/messages и user/find.|メッセージを利用できません。トークンの user/messages と user/find の権限を確認してください。|私訊不可用，請檢查權杖的 user/messages 和 user/find 許可權。|Messages indisponibles. Vérifiez les droits du jeton pour user/messages et user/find.|메시지에 접근할 수 없습니다. user/messages 및 user/find 토큰 권한을 확인하세요.|Mensajes no disponibles. Comprueba los permisos del token para user/messages y user/find.
+sendUnknown|Delivery unconfirmed. Refresh the conversation before trying again.|无法确认是否送达，请先刷新会话再决定是否重发。|Доставка не подтверждена. Обновите диалог перед повтором.|送信を確認できません。再送の前に会話を更新してください。|無法確認是否送達，請先重新整理會話再決定是否重發。|Envoi non confirmé. Actualisez avant de réessayer.|전송 여부를 확인할 수 없습니다. 재시도 전에 대화를 새로 고치세요.|Envío sin confirmar. Actualiza la conversación antes de reintentar.
+sendKey|Send message with|发送私信快捷键|Клавиши отправки|送信キー|傳送私訊快捷鍵|Raccourci d’envoi|메시지 전송 키|Tecla de envío
+keyHint|Shift + Enter always inserts a new line.|Shift + Enter 始终换行。|Shift + Enter всегда вставляет новую строку.|Shift + Enter で常に改行します。|Shift + Enter 始終換行。|Maj + Entrée insère toujours une nouvelle ligne.|Shift + Enter는 항상 줄을 바꿉니다.|Mayús + Enter siempre inserta una línea nueva.
+about|About|关于|О приложении|このアプリについて|關於|À propos|정보|Acerca de
+checkUpdate|Check for updates|检查更新|Проверить обновления|更新を確認|檢查更新|Rechercher des mises à jour|업데이트 확인|Buscar actualizaciones
+checking|Checking GitHub…|正在检查 GitHub…|Проверяем GitHub…|GitHub を確認中…|正在檢查 GitHub…|Vérification sur GitHub…|GitHub 확인 중…|Consultando GitHub…
+currentVersion|You're up to date.|已是最新版本。|Установлена последняя версия.|最新バージョンです。|已是最新版本。|Votre version est à jour.|최신 버전입니다.|Tienes la última versión.
+newVersion|Download|下载新版本|Скачать|ダウンロード|下載新版本|Télécharger|다운로드|Descargar
+checkHint|Check GitHub Releases for a newer version.|从 GitHub Releases 检查新版本。|Проверить новую версию на GitHub Releases.|GitHub Releases で新しいバージョンを確認します。|從 GitHub Releases 檢查新版本。|Rechercher une version plus récente sur GitHub Releases.|GitHub Releases에서 최신 버전을 확인합니다.|Busca versiones nuevas en GitHub Releases.
+updateFailed|Unable to check GitHub. Try again later.|暂时无法连接 GitHub，请稍后重试。|Не удалось проверить GitHub. Повторите позже.|GitHub に接続できません。後でもう一度お試しください。|暫時無法連線 GitHub，請稍後重試。|GitHub inaccessible. Réessayez plus tard.|GitHub에 연결할 수 없습니다. 나중에 다시 시도하세요.|No se pudo consultar GitHub. Inténtalo más tarde.
+before|Previous|上一页|Назад|前へ|上一頁|Précédent|이전|Anterior
+after|Next|下一页|Далее|次へ|下一頁|Suivant|다음|Siguiente
+bought|Units bought|买入量|Куплено|購入数|買入量|Unités achetées|구매 수량|Unidades compradas
+time|Time|成交时间|Время|時刻|成交時間|Heure|시각|Hora
+filter|Resource or room|资源或房间|Ресурс или комната|資源・部屋|資源或房間|Ressource ou salle|자원 또는 방|Recurso o sala
+cacheError|Local data unavailable. Check free space.|本地数据不可用，请检查磁盘空间。|Локальный архив недоступен.|ローカル履歴を利用できません。|本地資料不可用，請檢查磁碟空間。|Données locales indisponibles. Vérifiez l’espace libre.|로컬 데이터 오류입니다. 여유 공간을 확인하세요.|Datos locales no disponibles. Comprueba el espacio libre.
+remember|Remember me|记住登录状态|Запомнить меня|ログイン状態を保存|記住登入狀態|Rester connecté|로그인 유지|Recordar sesión
+rememberHint|Stored in Windows Credential Manager for this user.|令牌保存在当前用户的 Windows 凭据管理器中。|Токен хранится в диспетчере учётных данных Windows.|現在のユーザーの Windows 資格情報に保存します。|權杖儲存在當前使用者的 Windows 憑據管理器中。|Enregistré dans le Gestionnaire d’identifiants Windows de cet utilisateur.|현재 사용자의 Windows 자격 증명 관리자에 저장합니다.|Guardado en el Administrador de credenciales de Windows del usuario.
+restoring|Restoring session…|正在恢复登录…|Восстановление сеанса…|ログインを復元中…|正在恢復登入…|Restauration de la session…|세션 복원 중…|Restaurando sesión…
+restoreFailed|Could not restore the previous session.|上次登录暂时无法恢复。|Не удалось восстановить сеанс.|ログインを復元できません。|上次登入暫時無法恢復。|Échec de la restauration de la session.|이전 세션을 복원할 수 없습니다.|No se pudo restaurar la sesión.
+forget|Forget saved login|清除已保存的登录|Удалить сохранённый вход|保存したログインを消去|清除已儲存的登入|Oublier la connexion|저장된 로그인 삭제|Olvidar sesión
+browser|Could not open the browser. Copy the address below.|无法打开默认浏览器，请复制下方地址。|Не удалось открыть браузер. Скопируйте ссылку.|ブラウザーを開けません。下のアドレスをコピーしてください。|無法開啟預設瀏覽器，請複製下方地址。|Impossible d’ouvrir le navigateur. Copiez l’adresse ci-dessous.|브라우저를 열 수 없습니다. 아래 주소를 복사하세요.|No se pudo abrir el navegador. Copia la dirección.
+vault|Windows Credential Manager is unavailable. Check Windows settings or try a session without saving.|无法访问 Windows 凭据管理器，请检查系统设置，或尝试不保存登录。|Проверьте доступ к диспетчеру учётных данных Windows.|Windows 資格情報マネージャーの設定を確認してください。|無法訪問 Windows 憑據管理器，請檢查系統設定，或嘗試不儲存登入。|Gestionnaire d’identifiants indisponible. Vérifiez Windows ou connectez-vous sans enregistrer.|Windows 자격 증명 관리자를 사용할 수 없습니다. 설정을 확인하거나 로그인 정보를 저장하지 마세요.|El Administrador de credenciales no está disponible. Comprueba Windows o inicia sesión sin guardarla.
+workspace|Workspace|工作区|Рабочая область|ワークスペース|工作區|Espace de travail|작업 공간|Espacio de trabajo
+appearance|Appearance|外观|Оформление|外観|外觀|Apparence|모양|Apariencia
+visual|Visual style|视觉风格|Стиль|スタイル|視覺風格|Style visuel|시각 스타일|Estilo visual
+mode|Color mode|颜色模式|Цветовой режим|カラーモード|顏色模式|Mode de couleurs|색상 모드|Modo de color
+modeHint|Choose light, dark or match Windows.|使用浅色或深色模式，或跟随系统设置。|Светлый, тёмный или системный режим.|ライト、ダーク、またはシステムに合わせます。|使用淺色或深色模式，或跟隨系統設定。|Clair, sombre ou selon Windows.|밝게, 어둡게 또는 Windows 설정을 선택하세요.|Elige claro, oscuro o según Windows.
+palette|Theme|主题|Тема|テーマ|主題|Thème|테마|Tema
+paletteHint|Choose a preset, then adjust colors and type.|先选择一个预设，再调整颜色和字体。|Выберите тему и настройте цвета и шрифт.|プリセットから色とフォントを調整します。|先選擇一個預設，再調整顏色和字型。|Choisissez un thème puis ajustez les couleurs et la police.|테마를 선택한 후 색상과 글꼴을 조정합니다.|Elige un tema y ajusta los colores y la fuente.
+accent|Accent|强调色|Акцент|アクセント|強調色|Accent|강조색|Acento
+accentHint|Highlights and selected controls|高亮显示和选中控件的颜色|Цвет выделения и элементов|選択中の項目やボタンの色|高亮顯示和選中控制元件的顏色|Surbrillance et commandes sélectionnées|강조 표시와 선택한 컨트롤|Resaltado y controles seleccionados
+bg|Background|背景|Фон|背景|背景|Arrière-plan|배경|Fondo
+bgHint|Main window and panel surfaces|应用内容与面板的背景色|Фон окна и панелей|画面とパネルの背景色|應用內容與面板的背景色|Fenêtre principale et panneaux|기본 창과 패널 배경|Ventana principal y paneles
+fg|Foreground|前景|Текст|前景|前景|Premier plan|전경|Primer plano
+fgHint|Primary text and icons|主要文本与图标颜色|Основной текст и значки|主な文字とアイコン|主要文本與圖示顏色|Texte et icônes principaux|주요 텍스트와 아이콘|Texto e iconos principales
+reset|Restore defaults|重置为默认设置|Сбросить|初期設定に戻す|重置為預設設定|Rétablir les valeurs par défaut|기본값 복원|Restablecer valores
+motion|Interface animations|界面动效|Анимации|アニメーション|介面動效|Animations de l’interface|인터페이스 애니메이션|Animaciones de interfaz
+motionHint|Animate panels and controls when your system allows.|切换面板和控件时使用动效，尊重系统的减弱动画设置。|Анимация панелей с учётом системных настроек.|システムの視差効果設定に従います。|切換面板和控制元件時使用動效，尊重系統的減弱動畫設定。|Anime les panneaux et commandes si le système le permet.|시스템에서 허용하면 패널과 컨트롤에 애니메이션을 적용합니다.|Anima paneles y controles cuando el sistema lo permite.
+appearanceHint|Customize the colors and typography of Atlas.|选择应用的颜色和字体。|Настройте цвета и шрифты Atlas.|色とフォントを設定します。|選擇應用的顏色和字型。|Personnalisez les couleurs et la police d’Atlas.|Atlas의 색상과 글꼴을 조정합니다.|Personaliza los colores y la tipografía de Atlas.
+saved|Saved|已保存|Сохранено|保存済み|已儲存|Enregistré|저장됨|Guardado
+hide|Hide token|隐藏令牌|Скрыть токен|トークンを隠す|隱藏權杖|Masquer le jeton|토큰 숨기기|Ocultar token
+show|Show token|显示令牌|Показать токен|トークンを表示|顯示權杖|Afficher le jeton|토큰 표시|Mostrar token
+minimize|Minimize|最小化|Свернуть|最小化|最小化|Réduire|최소화|Minimizar
+maximize|Maximize or restore|最大化或还原|Развернуть или восстановить|最大化・元に戻す|最大化或還原|Agrandir ou restaurer|최대화 또는 복원|Maximizar o restaurar
+close|Close|关闭|Закрыть|閉じる|關閉|Fermer|닫기|Cerrar
+collapse|Toggle sidebar|切换侧栏|Боковая панель|サイドバーの切り替え|切換側欄|Afficher ou masquer la barre latérale|사이드바 전환|Alternar barra lateral
+keyboard|Keyboard shortcuts|键盘快捷键|Горячие клавиши|キーボードショートカット|鍵盤快捷鍵|Raccourcis clavier|키보드 단축키|Atajos de teclado
+liveAccount|Connected|已连接|Подключено|接続済み|已連線|Connecté|연결됨|Conectado
+localOnly|Session only|仅本次会话|До выхода|セッションのみ|僅本次會話|Session uniquement|세션 전용|Solo sesión
+allRooms|All rooms|全部房间|Все комнаты|全部屋|全部房間|Toutes les salles|모든 방|Todas las salas
+lastDay|24h view|过去 24 小时|За 24 ч|過去 24 時間|過去 24 小時|Dernières 24 h|최근 24시간|Últimas 24 h
+details|Details|明细|Подробности|詳細|明細|Détails|상세|Detalles
+save|Save|保存|Сохранить|保存|儲存|Enregistrer|저장|Guardar
+retry|Retry|重试|Повторить|再試行|重試|Réessayer|다시 시도|Reintentar
+cache|Snapshot|快照|Снимок|スナップショット|快照|Instantané|스냅샷|Captura
+docs|API reference|API 文档|Справочник API|API ドキュメント|API 文件|Référence API|API 문서|Documentación API
+defaultTheme|Default|默认|По умолчанию|デフォルト|預設|Par défaut|기본값|Predeterminado
+cpuUnlock|CPU Unlocks|CPU 解锁|Разблокировки CPU|CPU 解除|CPU 解鎖|Déblocages CPU|CPU 잠금 해제|Desbloqueos CPU
+pixels|Pixels|像素|Пиксели|ピクセル|像素|Pixels|픽셀|Píxeles
+accessKeys|Access keys|访问密钥|Ключи доступа|アクセスキー|存取金鑰|Clés d’accès|접근 키|Claves de acceso
+expansionRank|Expansion rank|扩张排名|Ранг экспансии|拡張順位|擴張排名|Rang d’expansion|확장 순위|Puesto de expansión
+powerRank|Power rank|Power 排名|Ранг Power|Power 順位|Power 排名|Rang Power|Power 순위|Puesto de Power
+nextGcl|To next GCL|距下一 GCL|До следующего GCL|次の GCL まで|距下一 GCL|Prochain GCL|다음 GCL까지|Siguiente GCL
+tray|Close to system tray|关闭窗口时最小化到托盘|Сворачивать в трей при закрытии|閉じるときトレイに格納|關閉視窗時縮小至系統匣|Réduire dans la zone de notification|닫을 때 트레이로 최소화|Minimizar a la bandeja al cerrar
+trayHint|Click the tray icon to reopen. Right-click to quit.|单击托盘图标恢复窗口，右键菜单可退出。|Щёлкните значок для открытия. Выход через контекстное меню.|クリックで復元、右クリックで終了できます。|點選圖示可還原視窗，右鍵選單可結束。|Cliquez sur l’icône pour restaurer. Clic droit pour quitter.|아이콘을 클릭해 복원하고 우클릭해 종료합니다.|Haz clic para restaurar. Clic derecho para salir.
+notify|New message notifications|新私信通知|Уведомления о сообщениях|新着メッセージ通知|新私訊通知|Notifications des messages|새 메시지 알림|Notificaciones de mensajes
+notifyHint|Check every 30 seconds while signed in. Windows notifications hide message contents.|登录后每 30 秒检查，Windows 通知不显示消息正文。|Проверять каждые 30 с после входа. Текст сообщений скрыт.|ログイン中は30秒ごとに確認し、本文を非表示にします。|登入後每 30 秒檢查，Windows 通知不顯示訊息內容。|Vérification toutes les 30 s après connexion. Le contenu reste masqué.|로그인 중 30초마다 확인합니다. 알림에는 내용이 표시되지 않습니다.|Comprobación cada 30 s durante la sesión. El contenido queda oculto.
+openAtlas|Show Screeps Atlas|打开 Screeps Atlas|Открыть Screeps Atlas|Screeps Atlas を表示|開啟 Screeps Atlas|Afficher Screeps Atlas|Screeps Atlas 열기|Mostrar Screeps Atlas
+quit|Quit|退出|Выйти|終了|結束|Quitter|종료|Salir
+messageAlert|You have a new Screeps message.|你收到了新的 Screeps 私信。|Новое сообщение в Screeps.|Screeps の新着メッセージがあります。|你有新的 Screeps 私訊。|Nouveau message sur Screeps.|새 Screeps 메시지가 있습니다.|Tienes un mensaje nuevo de Screeps.
+trayError|System tray unavailable.|无法启用系统托盘。|Трей недоступен.|トレイが利用できません。|無法使用系統匣。|Zone de notification indisponible.|트레이를 사용할 수 없습니다.|Bandeja no disponible.
+searchDocs|Search API|搜索 API|Поиск по API|API を検索|搜尋 API|Rechercher|API 검색|Buscar API
+officialDocs|Official docs|官方原文|Оригинал|公式資料|官方原文|Documentation officielle|공식 문서|Documentación oficial
+object|Object|对象|Объект|オブジェクト|物件|Objet|객체|Objeto
+methodName|Method|方法|Метод|メソッド|方法|Méthode|메서드|Método
+property|Property|属性|Свойство|プロパティ|屬性|Propriété|속성|Propiedad
+deprecated|Deprecated|已弃用|Устарело|非推奨|已淘汰|Obsolète|사용 중단|Obsoleto
+copyCode|Copy code|复制代码|Копировать код|コードをコピー|複製程式碼|Copier le code|코드 복사|Copiar código
+copied|Copied|已复制|Скопировано|コピー済み|已複製|Copié|복사됨|Copiado
+clearSearch|Clear search|清空搜索|Очистить поиск|検索をクリア|清除搜尋|Effacer|검색 지우기|Borrar búsqueda
+docsUnavailable|Could not refresh the API reference.|官方 API 文档更新失败。|Не удалось обновить справочник.|API 資料の更新に失敗しました。|無法更新 API 文件。|Échec de la mise à jour du guide API.|API 문서를 갱신할 수 없습니다.|No se pudo actualizar la documentación.`.split('\n').map(row=>{
   const [key,...values]=row.split('|')
   return [key,values]
 }))

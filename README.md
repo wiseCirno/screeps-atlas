@@ -2,7 +2,29 @@
 
 [简体中文](README.zh-CN.md) · [Windows builds](https://github.com/wiseCirno/screeps-atlas/releases/latest) · [Build status](https://github.com/wiseCirno/screeps-atlas/actions/workflows/release.yml)
 
-A Tauri 2 desktop companion for Screeps World. Use **Explore sample data** for a synthetic, offline tour. The UI defaults to English and remembers your selection. It supports English, 简体中文, Русский and 日本語. Choose a shard, appearance, installed font and scale. This build targets Windows x64 with WebView2.
+Track your Screeps World account, compare rooms, review trades and look up the API without leaving a Windows desktop app. Built with Tauri 2 and React for Windows x64 with WebView2.
+
+[Download the latest release](https://github.com/wiseCirno/screeps-atlas/releases/latest) and choose **Explore sample data** to try the dashboards without a token. Both screenshots use the built-in simulation.
+
+![Overview showing account balances, ranks, room map and energy flow](docs/overview.png)
+
+| View | What you can do |
+| --- | --- |
+| Overview | Check credits, CPU Unlocks, Pixels, Access Keys and monthly Expansion and Power ranks. Inspect GCL, GPL, room maps and 24-hour trends across owned and reserved rooms. |
+| Market | Browse order books, charts, technical indicators and sale estimates after input and shipping costs. |
+| Financial statistics | Compare cash flow and estimated production margins, then drill into individual trades. |
+| PvP and room rankings | Find recent conflicts, open replays and explore each player's territory. |
+| Messages | Search for a player, preview Markdown and exchange private messages across shards. |
+| API reference | Search the official API by object, property or method and copy examples. |
+
+<details>
+<summary>Market preview</summary>
+
+![Market showing price history, MACD, order book and sale suggestions](docs/market.png)
+
+</details>
+
+Atlas starts in English. Choose English, 简体中文, 繁體中文, Français, 한국어, Español, Русский or 日本語 under **Preferences**.
 
 ## Connect
 
@@ -15,7 +37,15 @@ The Rust gateway sends the token only to https://screeps.com over HTTPS and reje
 
 ## Desktop
 
-Select a system, light or dark appearance. All presets use the system UI font by default. On Windows, open the font picker to scroll through installed font families, search by localized or English name and press Enter to apply. The catalog stays on the device. DM Sans is also bundled. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1 through Ctrl+6 for Overview, Market, Financial statistics, PvP rankings, Room rankings and Messages and Ctrl+, for Preferences.
+Select a system, light or dark appearance. All presets use the system UI font by default. On Windows, open the font picker to scroll through installed font families, search by localized or English name and press Enter to apply. The catalog stays on the device. DM Sans is also bundled. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1 through Ctrl+7 for the seven sidebar views. Ctrl+, opens Preferences.
+
+**Close to system tray** is off by default. Turn it on in Preferences to hide the window on close. Click the tray icon to restore the window or right-click and choose **Quit** to end the session.
+
+**New message notifications** are enabled by default. While signed in, the native process checks the inbox every 30 seconds, including while hidden. The first successful check sets the baseline. Later checks show a single private Windows alert for new unread incoming messages, with no names or message text. Use the MSI installer for Windows toast registration and allow notifications in Windows. Disable this preference to stop background inbox checks.
+
+### Search the API
+
+Open **API reference** with Ctrl+7. Press Ctrl+K, type a name such as `Creep.moveTo`, then press Enter. The left pane lists objects and matching members. Follow cross-references in the reading pane, copy code, go back or open the exact section on [Screeps Docs](https://docs.screeps.com/api/). The reference keeps the original English content. It downloads from the official site on first use, including in demo mode, without a token. Atlas caches it locally and refreshes on opening after 24 hours or when requested. Offline reads use the last successful copy. The reader excludes scripts, embedded media and off-site links.
 
 The first sync displays skeletons for each dashboard. Background refreshes keep the previous snapshot visible with a thin progress animation on the cards. Turn off interface animations in Appearance or use reduced motion in your OS.
 
@@ -34,6 +64,7 @@ Threads, drafts and local read indicators live only in the current session. Atla
 | Page | Screeps endpoints |
 | --- | --- |
 | Connection | `auth/me`, `game/shards/info` |
+| Monthly ranks (optional) | GET `leaderboard/seasons`, `leaderboard/find` for World and Power |
 | Overview | `game/world-size`, `game/map-stats`, `user/overview`, `game/room-objects`, `game/room-overview`, `game/room-terrain`, `game/time` |
 | PvP rankings and room rankings | `game/world-size`, `game/map-stats`, optionally `experimental/pvp` for replay ticks |
 | Market | `game/market/orders-index`, `game/market/orders`, `game/market/stats`, `game/world-size` |
@@ -45,6 +76,8 @@ With Remember me enabled, the app keeps the latest dashboard snapshots in local 
 Choose Session only for snapshots, turn off Remember me or disconnect to clear the account's dashboard snapshots. Ledger and market archives have independent retention settings and both default to 30 days.
 
 ## Reading the views
+
+The balance at the top of Overview and Financial statistics is an account snapshot in Cr across all shards. Changing the reporting period does not change it. The ranks refer to the latest season returned by the server. A dash indicates an unavailable ranking. Refresh either page to request a new balance.
 
 - **Overview** uses the game's 24h view with eight three-hour buckets. The last bucket is partial, so the actual span is 21–24 hours. Time labels follow the device. Energy use covers building, repairs, spawning and upgrading. Counts are room totals, including the activity of other players where applicable. On shards with owned rooms, overview and both rankings share one map scan. The overview verifies each controller against your account. It shows global GPL progress, room-level Power processing, warehouse and terminal stock, and Power waiting in power spawns. Only currently owned and reserved rooms count. A warning appears when discovery fails. The totals exclude expired reservations and unreserved mining areas.
 - **PvP rankings** sums positive PvP damage by room, excludes known NPCs, and supports player search and a multi-contributor filter. Contributor totals do not establish opposing sides or winners. Click a room for live play or its timestamp for the exact reported tick. The default browser needs a signed-in game session and the replay must be available.
@@ -75,7 +108,7 @@ npm run dev
 npm run build -- --bundles msi
 ```
 
-Windows builds appear in `src-tauri/target/release` and `bundle/msi`. The ignored Rust network test requires a dedicated `SCREEPS_TEST_TOKEN` environment variable. Do not commit this variable or any account files.
+Windows builds appear in `src-tauri/target/release` and `bundle/msi`. Only the optional `official_profile` test needs a dedicated `SCREEPS_TEST_TOKEN`. The optional `official_manual` and `public_release` checks use public endpoints. Run `tray_lifecycle` in an interactive Windows session. Run a single optional check with `cargo test --manifest-path src-tauri/Cargo.toml --locked official_manual -- --ignored`, replacing the test name as needed. Keep credentials and account data out of Git.
 
 ## Publishing Windows builds
 

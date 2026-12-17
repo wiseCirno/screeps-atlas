@@ -3,7 +3,7 @@ import {lazy,Suspense,memo,useCallback,useEffect,useLayoutEffect,useRef,useState
 import {createRoot} from 'react-dom/client'
 import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Settings2,Sun,Moon,Monitor,PanelLeft,Globe2,
   Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
-  MessageSquareText,SwatchBook,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
+  BookOpen,MessageSquareText,SwatchBook,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
 import {Label} from './components/ui/label'
@@ -24,12 +24,14 @@ const desktop=window.__TAURI__?.window.getCurrentWindow()
 const system=matchMedia('(prefers-color-scheme: dark)')
 const shardsDefault=['shard0','shard1','shard2','shard3']
 const Chat=lazy(()=>import('./components/chat.jsx'))
-const routes={overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned,chat:MessageSquareText}
+const Reference=lazy(()=>import('./components/reference.jsx'))
+const routes={overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned,chat:MessageSquareText,docs:BookOpen}
 const modeIcon={system:Monitor,light:Sun,dark:Moon}
 const motion='animate-in fade-in slide-in-from-bottom-1 duration-200'
 const preset=()=>{
   try{
     const p=JSON.parse(stored('style2'))
+    if(p?.palette==='Codex')p.palette='Default'
     if(p&&modes.includes(p.mode)&&Object.hasOwn(palettes,p.palette))return p
   }catch{}
   return {...defaults,mode:modes.includes(stored('theme'))?stored('theme'):'system',
@@ -151,6 +153,12 @@ function Atlas(){
   const [page,go]=useState('overview'),[small,minimize]=useState(stored('small')==='1')
   const [busy,waiting]=useState(desktop?'restore':false),[error,fail]=useState(''),[previous,retry]=useState(false)
   const [failedURL,linkError]=useState('')
+  const [options,setOptions]=useState(()=>({tray:stored('tray')==='on',notify:stored('notify')!=='off'}))
+  const [trayError,setTrayError]=useState(false)
+  function changeOption(key,value){
+    save(key,value?'on':'off')
+    setOptions(o=>({...o,[key]:value}))
+  }
   const surface=useRef(null)
   useLayoutEffect(()=>{if(surface.current)surface.current.scrollTop=0},[user,page,shard])
   const langChanged=v=>{save('language',v);languageChange(v)}
@@ -166,6 +174,15 @@ function Atlas(){
     return ()=>system.removeEventListener('change',listener)
   },[])
   useEffect(()=>{
+    if(!desktop)return
+    let live=true
+    request('desktop_options',{minimize:options.tray,session:options.notify?(user?.session??null):null,
+      open:t('openAtlas'),quit:t('quit'),alert:t('messageAlert')}).then(()=>{
+      if(live)setTrayError(false)
+    },()=>{if(live)setTrayError(true)})
+    return ()=>{live=false}
+  },[user,lang,options])
+  useEffect(()=>{
     function shortcut(e){
       if(!user||!e.ctrlKey||e.altKey||e.metaKey)return
       const next=e.key===','?'settings':Object.keys(routes)[Number(e.key)-1]
@@ -180,7 +197,10 @@ function Atlas(){
       const account=demo?{demo:true,profile:{name:'Sandbox',id:'sample',badge:{type:5,param:12,color1:'#303b46',color2:'#a3ecd9',color3:'#ca7554'}}}:restore?
         await request('restore'):await request('login',{token,remember})
       if(!account){retry(false);return}
-      if(!demo){setRemember(account.remember);retry(false)}
+      if(!demo){
+        if(!restore)account.initialProfile={at:Date.now(),profile:account.profile}
+        setRemember(account.remember);retry(false)
+      }
       const valid=demo?[]:await shardNames(account)
       const list=valid.length?valid:shardsDefault
       const choice=stored('workspace.'+account.profile.id)
@@ -208,9 +228,10 @@ function Atlas(){
       <Side user={user} badge={badge} page={page} go={go} small={small}/>
       <main ref={surface} className="surface" data-ui-scroll-container="">
         <div key={page+shard} className={'canvas '+motion}>
-          {page==='chat'?<Suspense fallback={<LoaderCircle className="animate-spin"/>}><Chat account={user} shard={shard}/></Suspense>:
+          {page==='docs'?<Suspense fallback={<LoaderCircle className="animate-spin"/>}><Reference/></Suspense>:
+            page==='chat'?<Suspense fallback={<LoaderCircle className="animate-spin"/>}><Chat account={user} shard={shard}/></Suspense>:
             page==='appearance'?<Appearance lang={lang} theme={theme} values={values} change={changeTheme}/>:
-            page==='settings'?<Settings account={user} shards={shards} setShard={change} shard={shard} lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered} setRemembered={setRemember} connecting={!!busy}/>:
+            page==='settings'?<Settings options={options} changeOption={changeOption} trayError={trayError} account={user} shards={shards} setShard={change} shard={shard} lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered} setRemembered={setRemember} connecting={!!busy}/>:
             <Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard}/>}
         </div>
       </main>

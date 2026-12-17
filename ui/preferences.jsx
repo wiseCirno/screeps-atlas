@@ -45,7 +45,7 @@ export function Appearance({theme,values,change,lang}){
       </Tabs>
     </Row>
     <Row name={t('palette')} hint={t('paletteHint')}>
-      <Picker icon={Palette} name={t('palette')} cls="wide" items={Object.fromEntries(Object.keys(palettes).map(k=>[k,k]))}
+      <Picker icon={Palette} name={t('palette')} cls="wide" items={Object.fromEntries(Object.keys(palettes).map(k=>[k,k==='Default'?t('defaultTheme'):k]))}
         value={theme.palette} onChange={palette=>patch({palette,custom:{}})}/>
     </Row>
     {['accent','bg','fg'].map(k=><Row key={k} name={t(k)} hint={t(k+'Hint')}>
@@ -62,7 +62,7 @@ export function Appearance({theme,values,change,lang}){
 function Trend({redUp}){
   const up=<span key="up"><ArrowUp className={redUp?'':'positive'} aria-hidden="true"/>{t(redUp?'redGain':'greenGain')}</span>
   const down=<span key="down"><ArrowDown className={redUp?'positive':''} aria-hidden="true"/>{t(redUp?'greenLoss':'redLoss')}</span>
-  return <span className="trendOption">{!redUp&&document.documentElement.lang==='zh-CN'?[down,up]:[up,down]}</span>
+  return <span className="trendOption">{!redUp&&document.documentElement.lang.startsWith('zh')?[down,up]:[up,down]}</span>
 }
 function About(){
   const [status,set]=useState(null)
@@ -88,7 +88,7 @@ function About(){
   </>
 }
 
-export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
+export function Settings({options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
   const [workspace,choose]=useState(stored('workspace.'+account.profile.id)||'auto')
   const [sendKey,setKey]=useState(stored('sendKey')==='enter'?'enter':'ctrl')
   const [rising,setRising]=useState(stored('rising')||'green')
@@ -121,6 +121,10 @@ export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,re
     <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
     <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<Trend redUp={false}/>,red:<Trend redUp/>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
     <Row name={t('sendKey')} hint={t('keyHint')}><Picker name={t('sendKey')} value={sendKey} items={{ctrl:'Ctrl + Enter',enter:'Enter'}} onChange={value=>{save('sendKey',value);setKey(value)}}/></Row>
+    {['tray','notify'].map(key=><Row key={key} name={t(key)} hint={t(key+'Hint')}>
+      <Switch checked={options[key]} aria-label={t(key)} onCheckedChange={v=>changeOption(key,v)}/>
+    </Row>)}
+    {trayError&&<p className="error" role="alert">{t('trayError')}</p>}
     <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
     <Row name={t('workspace')} hint={t('defaultShard')}>
       <Picker name={t('shard')} value={shards.includes(workspace)?workspace:'auto'}

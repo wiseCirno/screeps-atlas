@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod desktop;
+mod docs;
 mod fonts;
 mod updates;
 mod vault;
@@ -155,11 +157,49 @@ impl Gateway {
             if !data["_id"].is_string() || !data["username"].is_string() {
                 return Err("denied".into());
             }
-            data = json!({"id":data["_id"],"name":data["username"],"gcl":data["gcl"],
-                          "cpu":data["cpu"],"credits":data["money"],"power":data["power"],"badge":data["badge"]});
+            data = public_profile(&data);
         }
         Ok(data)
     }
+}
+
+fn public_profile(data: &Value) -> Value {
+    let stock = |key: &str| data["resources"][key].as_u64().unwrap_or(0);
+    let owns = |product: u64| {
+        data["steam"]["ownership"]
+            .as_array()
+            .is_some_and(|list| list.iter().any(|id| id == product))
+    };
+    json!({"id":data["_id"],"name":data["username"],"gcl":data["gcl"],
+        "cpu":data["cpu"],"credits":data["money"],"power":data["power"],"badge":data["badge"],
+        "cpuUnlock":stock("cpuUnlock"),"pixel":stock("pixel"),"accessKey":stock("accessKey"),
+        "unlimitedKeys":data["unlimitedAccessKeys"]==true || owns(4507040)})
+}
+
+fn rank_path(arg: &Value) -> Result<String, String> {
+    let mode = arg["mode"].as_str().ok_or("invalid")?;
+    let season = arg["season"].as_str().ok_or("invalid")?;
+    let username = arg["username"].as_str().ok_or("invalid")?;
+    if !matches!(mode, "world" | "power")
+        || season.len() != 7
+        || !season.bytes().enumerate().all(|(i, c)| {
+            if i == 4 {
+                c == b'-'
+            } else {
+                c.is_ascii_digit()
+            }
+        })
+        || !(1..=64).contains(&username.len())
+        || username.chars().any(char::is_control)
+    {
+        return Err("invalid".into());
+    }
+    let mut url = reqwest::Url::parse("https://screeps.com/api/leaderboard/find").unwrap();
+    url.query_pairs_mut()
+        .append_pair("mode", mode)
+        .append_pair("season", season)
+        .append_pair("username", username);
+    Ok(format!("leaderboard/find?{}", url.query().unwrap()))
 }
 
 fn room(input: &str) -> bool {
@@ -195,6 +235,8 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
     let text = arg.as_str().unwrap_or_default();
     let path = match kind {
         "me" => "auth/me".into(),
+        "seasons" => "leaderboard/seasons".into(),
+        "rank" => rank_path(arg)?,
         "inbox" => "user/messages/index".into(),
         "thread" if player_id(text) => format!("user/messages/list?respondent={text}"),
         "findPlayer" if (1..=64).contains(&text.len()) && !text.chars().any(char::is_control) => {
@@ -393,7 +435,7 @@ async fn session_request(
 }
 
 fn permitted_link(url: &str) -> bool {
-    if updates::permitted(url) {
+    if updates::permitted(url) || docs::permitted(url) {
         return true;
     }
     let Some(path) = url.strip_prefix("https://screeps.com/a/#!/") else {
@@ -442,6 +484,9 @@ fn main() {
                 .open_js_links_on_click(false)
                 .build(),
         )
+        .plugin(tauri_plugin_notification::init())
+        .manage(desktop::Desktop::default())
+        .on_window_event(desktop::close)
         .manage(Gateway::new())
         .invoke_handler(tauri::generate_handler![
             fonts::installed_fonts,
@@ -452,6 +497,8 @@ fn main() {
             read,
             send_message,
             updates::check_update,
+            docs::api_reference,
+            desktop::desktop_options,
             visit
         ])
         .run(tauri::generate_context!())
@@ -461,6 +508,23 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn profile_and_ranks() {
+        let p = public_profile(
+            &json!({"resources":{"pixel":24,"accessKey":5},"credits":0,"money":108.123,"email":"private"}),
+        );
+        assert_eq!(p["credits"], 108.123);
+        assert_eq!(p["pixel"], 24);
+        assert_eq!(p["cpuUnlock"], 0);
+        assert_eq!(p["accessKey"], 5);
+        assert!(p.get("email").is_none());
+        assert_eq!(
+            rank_path(&json!({"mode":"world","username":"A&B","season":"2026-01"})).unwrap(),
+            "leaderboard/find?mode=world&season=2026-01&username=A%26B"
+        );
+        assert!(rank_path(&json!({"mode":"power","username":"A","season":"k&x=abc"})).is_err());
+    }
+
     #[test]
     fn chat_routes_are_scoped() {
         let id = "abcdef0123456789abcdef01";
