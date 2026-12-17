@@ -85,7 +85,6 @@ tbody tr{cursor:pointer}
 .viewRoom,.roomRef{font-weight:bold;color:var(--text)}
 .roomRef:hover,.viewRoom:hover,.cycle a:hover{text-decoration:underline;text-underline-offset:3px}
 .role{font-size:12px;color:var(--muted)}
-.role.remote{font:12px var(--sans);color:var(--mint)}
 
 .battleLayout{grid-template-columns:minmax(0,2.15fr) minmax(310px,1fr);align-items:start}
 .battleLayout>*{min-width:0}
@@ -242,6 +241,8 @@ tbody tr{cursor:pointer}
  .ownerList :is(th,td){padding:9px 6px;font-size:12px}
 }
 }
+@keyframes dailyBarsIn{from{transform:scaleY(.55);opacity:.3}}
+@keyframes dailySelected{from{transform:translateY(3px);opacity:.6}}
 @scope (.workspace.market){
 
 .head a{font-size:14px}.actions span,.hint,.context,#pages,.key{font-size:13px;color:var(--muted)}
@@ -262,7 +263,12 @@ button:disabled{opacity:.35}#today,#refresh,#pages button{font-size:13px;padding
 .title .switch button,.title #pages button{margin:0}
 #chart{display:flex;gap:5px;margin:13px 0 7px}
 #chart button{border-radius:9px;display:flex;flex:1;align-items:center;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;padding:6px 0;border:1px solid transparent;background:none;color:var(--muted);font:12px var(--mono)}
-#chart button[aria-pressed=true]{background:color-mix(in srgb,var(--mint) 15%,transparent);color:var(--mint)}
+#chart button{transition:background-color .2s ease,color .2s ease}
+#chart button:hover{background-color:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg)}
+#chart button[aria-pressed=true]{background-color:color-mix(in srgb,var(--mint) 15%,transparent);color:var(--mint)}
+#chart button[aria-pressed=true]:hover{background-color:color-mix(in srgb,var(--mint) 22%,transparent)}
+#chart button[aria-pressed=true] span{animation:dailySelected .22s ease-out}
+#chart .amounts i{transform-origin:bottom;animation:dailyBarsIn .26s ease-out;transition:height .28s ease}
 #chart .missing{opacity:.45}
 #chart.dense{gap:1px}#chart.dense button{font-size:10px}
 .hint{margin:10px 0 0;line-height:1.7}
@@ -275,6 +281,8 @@ button:disabled{opacity:.35}#today,#refresh,#pages button{font-size:13px;padding
 .leader:first-child small{color:var(--accent)}
 #leaderInfo{font-size:12px}
 #trades th button{font:inherit;background:none;min-height:22px;border:0;padding:0}
+#trades :is(th,td):nth-child(3){text-align:left}
+#products td:first-child button{padding-inline:0}
 #trades th[aria-sort],#trades th button:hover{color:var(--text)}
 .scroll{overflow:auto;margin-top:16px}
 table{white-space:nowrap;text-align:right;width:100%;border-collapse:collapse;font:14px/1.5 var(--mono);font-variant-numeric:tabular-nums}
@@ -447,10 +455,12 @@ td button{color:var(--blue)}
  .timeframes button[aria-pressed=true]{color:var(--text);background:var(--hover)}
  .quoteLegend button{width:22px;height:22px}
  .quoteLegend{justify-content:start;gap:10px;font:11px var(--typeface)}
- .plotBody>svg{width:100%;display:block;cursor:crosshair;overflow:visible}
+ .plotBody :is(.mainStudy,.lowerStudy){width:100%;display:block;cursor:crosshair;overflow:visible}
+ .pricePlot{position:relative}
+ .priceTip{position:absolute;pointer-events:none;white-space:nowrap;padding:5px 9px;border-radius:6px;font:600 12px/1.3 var(--mono);color:var(--card);background:var(--fg);box-shadow:0 2px 8px #0002}
  .mainStudy{height:185px}
  .lowerStudy{height:108px}
- .plotBody>svg text{fill:var(--muted);font:11px var(--mono)}
+ .plotBody svg text{fill:var(--muted);font:11px var(--mono)}
  .indicatorValues{font:11px/1.4 var(--mono);gap:12px;min-height:18px;margin:6px 0;flex-wrap:wrap}
  .dataSource{color:var(--muted);font:12px/1.5 var(--typeface);margin-top:10px}
  .plotWait{height:320px}

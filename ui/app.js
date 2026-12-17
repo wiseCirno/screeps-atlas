@@ -4,7 +4,7 @@ import {Snapshots,lifetime} from './snapshots.js'
 import {overview,market,ledgerView,sharedMap} from './data.js'
 import {createFeed,retainQuotes,mergeDetail} from './market-feed.js'
 import {quoteIndex} from './quotes.js'
-import {archive,compact,snapshotStore,readQuotes,writeQuotes,historyOptions} from './archive.js'
+import {archive,compact,snapshotStore,readQuotes,writeQuotes,trimQuote,historyOptions} from './archive.js'
 import {demo} from './sample.js'
 
 const invoke=window.__TAURI__?.core?.invoke
@@ -127,18 +127,29 @@ function viewOptions(user,shard,section,force,loaded){
   if(user.demo)return config
   if(section==='overview')config.valid=currentOverview
   if(section==='conflicts')config.valid=currentMap
-  // An explicit archive also supplies the last view in session-only mode.
-  // Do not duplicate unbounded history in the expiring snapshot database.
+  // Upgrades may still have a fresh page snapshot but no dedicated archive.
+  const legacy=config.persist?()=>snapshotStore(key+'.'+section,'get'):()=>undefined
   if(section==='quotes'&&opt.quotes){
     config.persist=false
-    config.restore=()=>readQuotes(key,opt.quotes)
+    config.restore=async()=>{
+      const saved=await readQuotes(key,opt.quotes)
+      if(saved)return saved
+      const old=await legacy()
+      if(!old||auth!==user)return
+      const data={...old,rows:old.rows.map(row=>trimQuote(row,opt.quotes))}
+      if(data.rows.length){
+        await writeQuotes(key,data,opt.quotes)
+        await snapshotStore(key+'.quotes','delete')
+      }
+      return data
+    }
   }
   if(section==='market'&&opt.ledger){
     config.persist=false
     config.restore=async()=>{
       const prior=await archive(key,'get')
       if(auth!==user)throw 'cancelled'
-      if(!prior)return
+      if(!prior)return legacy()
       const saved=compact(prior,shard,Date.now(),opt.ledger)
       db.set(key,saved)
       // Legacy ledgers have no last-sync time. Show them while revalidating.

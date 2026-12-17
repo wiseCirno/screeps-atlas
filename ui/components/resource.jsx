@@ -1,7 +1,7 @@
-import {resourceIcon} from '../resources.js'
+import {resourceIcon,resourceName} from '../resources.js'
 export function Resource({type}){
   const icon=resourceIcon(type)
-  if(!icon)return type
+  if(!icon)return resourceName(type)
   return <span className="resourceSymbol"><img className="resourceIcon" alt="" src={icon}/>
-    <span>{type.replaceAll('_',' ')}</span></span>
+    <span>{resourceName(type)}</span></span>
 }

@@ -57,7 +57,13 @@ export function resourceIcon(type){
   if(uri)icons.set(type,uri)
   return uri
 }
+// Keep Screeps element and boost symbols intact. Only format the display text.
+export function resourceName(type){
+  return String(type??'').replace(/([a-z])([A-Z])/g,'$1 $2')
+    .replace(/[_/\s]+/g,' ').trim().replace(/\b[a-z]/g,c=>c.toUpperCase())
+}
 export function prefixResource(el,type){
+  el.textContent=resourceName(type)
   const url=resourceIcon(type)
   if(!url)return el
   const img=document.createElement('img')

@@ -217,28 +217,36 @@ function localDay(t) {
   const date=new Date(t)
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10)
 }
+const shippingCost=(fee,energy)=>fee===0?0:fee!=null&&energy!=null?fee*energy:null
+export function purchaseBasis(db,r,shipping=shippingCost(freight(r,db.w),historical(db,'energy',r.at))){
+  return {type:r.type,at:r.at,amount:r.amount,cost:shipping==null?null:-r.change+shipping}
+}
 function statement(db,shard,now=Date.now(),retention=0){
   const start = retention===-1?'':localDay(now-((retention||30)-1)*DAY)
   const today = localDay(now)
   const all = Object.values(db.rows).filter(row=>row.shard===shard)
   const bought=new Map(),rows=[]
+  const addPurchase=b=>{
+    if(!bought.has(b.type))bought.set(b.type,[])
+    bought.get(b.type).push(b)
+  }
+  if(db.basisShard===shard){
+    for(const [id,b] of Object.entries(db.basis))if(!Object.hasOwn(db.rows,id))addPurchase(b)
+  }
   for(const r of all.sort((a,b)=>a.at-b.at)){
     const day=localDay(r.at)
     const side=r.kind==='market.buy'?'buy':r.kind==='market.sell'?'sell':'other'
     const fee=side==='other'?0:freight(r,db.w)
     const energy=historical(db,'energy',r.at)
-    const shipping=fee===0?0:fee!=null&&energy!=null?fee*energy:null
-    if(side==='buy'&&r.amount>0){
-      if(!bought.has(r.type))bought.set(r.type,[])
-      bought.get(r.type).push({at:r.at,amount:r.amount,cost:shipping==null?null:-r.change+shipping})
-    }
+    const shipping=shippingCost(fee,energy)
+    if(side==='buy'&&r.amount>0)addPurchase(purchaseBasis(db,r,shipping))
     if(day<start||day>today)continue
     const product=side==='sell'&&Object.hasOwn(recipes,r.type)
     const inputs=[]
     let cost=0
     if(product){
       for(const [type,amount] of Object.entries(expand(r.type,r.amount))){
-        const imports=type==='energy'?[]:(bought.get(type)||[]).filter(b=>b.at>=r.at-7*DAY)
+        const imports=type==='energy'?[]:(bought.get(type)||[]).filter(b=>b.at>=r.at-7*DAY&&b.at<=r.at)
         if(type!=='energy')bought.set(type,imports)
         const qty=imports.reduce((s,b)=>s+b.amount,0)
         const rate=type==='energy'?energy:qty?imports.some(b=>b.cost==null)?null:

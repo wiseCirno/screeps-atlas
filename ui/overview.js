@@ -159,7 +159,7 @@ function table(){
        b.setAttribute('aria-label',t('room')+' '+r.name)
        link(put(td,'a','↗','go'),r.name).setAttribute('aria-label',t('live')+' '+r.name)
      }else if(k==='level'){
-       put(td,'span',r.home?'RCL '+r.level:t('mines'),r.home?'role':'role remote')
+       put(td,'span',r.home?'RCL '+r.level:t('mines'),'role')
        if(r.goal)td.setAttribute('aria-description',num(r.progress)+' / '+num(r.goal)+' · '+num(r.progress/r.goal*100,1)+'%')
      }else td.textContent=num(r[k])
    }

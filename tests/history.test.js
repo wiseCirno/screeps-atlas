@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {historyOptions,compact,archive,writeQuotes,readQuotes,snapshotStore} from '../ui/archive.js'
+import {historyOptions,retentionDays,compact,archive,writeQuotes,readQuotes,snapshotStore} from '../ui/archive.js'
+import {resourceName} from '../ui/resources.js'
 import {mergeDetail} from '../ui/market-feed.js'
 import {roomSnapshot,powerLevel,statement} from '../ui/logic.js'
 import {badgeIcon} from '../ui/badge.js'
@@ -55,9 +56,48 @@ test('upgrading a cached login refreshes missing badges on both rankings in one 
   assert.deepEqual(calls,['me','world','map','recent'])
   clearAccount()
 })
+test('display names are consistent and retain chemical symbols',()=>{
+  assert.deepEqual(['oxidant','K','battery','XKH2O','ghodium_melt','XLH2O','zynthium/bar'].map(resourceName),
+    ['Oxidant','K','Battery','XKH2O','Ghodium Melt','XLH2O','Zynthium Bar'])
+})
+test('local histories default to 30 days and migrate each old setting independently',()=>{
+  assert.deepEqual(retentionDays,[0,30,90,365,-1])
+  assert.deepEqual(historyOptions(),{ledger:30,quotes:30})
+  assert.deepEqual(historyOptions({keep:true}),{ledger:30,quotes:30})
+  assert.deepEqual(historyOptions({keep:false}),{ledger:0,quotes:30})
+  assert.deepEqual(historyOptions({ledger:37,quotes:0}),{ledger:30,quotes:0})
+  assert.deepEqual(historyOptions({ledger:-1,quotes:37}),{ledger:-1,quotes:30})
+  assert.deepEqual(historyOptions({ledger:90,quotes:365}),{ledger:90,quotes:365})
+})
+test('archiving 30 days removes expired trades without changing early sale costs on restart',()=>{
+  const shard='shard1'
+  const sale={kind:'market.sell',type:'oxidant',amount:100,at:now-29*day,change:9000,pays:false,shard}
+  const buy={kind:'market.buy',type:'O',amount:500,at:now-33*day,change:-2500,pays:false,shard}
+  const prices={energy:{days:{[new Date(sale.at).toISOString().slice(0,10)]:2}}}
+  const raw={rows:{sale,buy},prices}
+  const saved=compact(compact(raw,shard,now),shard,now)
+  assert.deepEqual(Object.keys(saved.rows),['sale'])
+  assert.ok(statement(raw,shard,now)[0].profit>0)
+  assert.deepEqual(statement(saved,shard,now),statement(raw,shard,now))
+  assert.deepEqual(compact(saved,shard,now+5*day).basis,{})
+})
+test('fresh pre-upgrade market snapshots migrate offline with only the last 30 days',async()=>{
+  const key='A.shard1',sample=[now-29*day,12]
+  const data={at:now,width:100,rows:[{type:'H',samples:[[now-31*day,11],sample]}]}
+  // The recommendations panel also reads room inventories from Overview.
+  await snapshotStore(key+'.overview','put',{at:now,rooms:[]})
+  await snapshotStore(key+'.quotes','put',data)
+  const before=calls.length
+  assert.deepEqual((await open('quotes')).snapshot.rows[0].samples,[sample])
+  assert.equal(await snapshotStore(key+'.quotes','get'),undefined)
+  clearAccount()
+  assert.deepEqual((await open('quotes')).snapshot.rows[0].samples,[sample])
+  assert.equal(calls.length,before)
+  await writeQuotes(key,null,0)
+  clearAccount()
+})
 test('independent archives survive snapshot clearing, scope changes and restarts',async()=>{
   const key='A.shard1'
-  assert.deepEqual(historyOptions({keep:true}),{ledger:37,quotes:0})
   const old=now-480*day
   const r={id:'one',at:old,shard:'shard1',kind:'market.sell',amount:10,type:'H',change:200,pays:false}
   const ledger={rows:{one:r,two:{...r,shard:'shard2'}},at:now,prices:{},complete:true}
@@ -78,7 +118,7 @@ test('independent archives survive snapshot clearing, scope changes and restarts
   const f=await open('market')
   assert.equal(f.snapshot.rows.length,1)
   assert.equal(f.snapshot.rows[0].at,old)
-  await saveOptions(account,'shard1',{ledger:-1,quotes:37})
+  await saveOptions(account,'shard1',{ledger:-1,quotes:30})
   assert.deepEqual((await readQuotes(key,-1)).rows[0].samples,[[now,4]])
   await saveOptions(account,'shard1',{ledger:-1,quotes:0})
   assert.equal(await readQuotes(key,-1),undefined)

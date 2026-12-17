@@ -40,7 +40,7 @@ study|Technical indicator|副图指标|Индикатор|補助指標
 none|None|无|Нет|なし
 midNote|Local bid/ask midpoint samples. No trade volume. One sample gives a flat candle.|本机最优买卖价中点采样，无成交量。单次采样显示为横线。|Замеры середины спреда без объёма. Одна точка даёт плоскую свечу.|板の仲値を端末で記録。出来高なし。1点は横線になります。
 weekNote|Weekly OHLC from daily average prices, starting Monday UTC.|周 K 取每周日均成交价的开、高、低、收，按 UTC 周一分组。|Свечи из средних дневных цен, с понедельника UTC.|日次平均から週足を集計。UTC月曜始まり。
-dayNote|Daily transaction averages. Click a point for details.|日均成交价。点击图表或按左右键查看明细。|Средние цены сделок. Нажмите на точку для деталей.|日次平均。選択して詳細を表示。
+dayNote|Daily averages. Hover for prices, click to pin or use the arrow keys.|日均成交价。悬停查看价格，点击固定，左右键切换。|Средние цены за день. Наведите для просмотра, нажмите для фиксации или используйте стрелки.|日次の平均取引価格。カーソルを合わせて価格を表示し、クリックで固定、左右キーで移動。
 warmup|Short history. Indicators are warming up.|历史较短，指标预热中。|Короткая история. Индикаторы прогреваются.|履歴が短く、指標は初期値です。
 awaitSamples|Waiting for a two-sided order book.|等待读取同时有买单和卖单的盘口。|Ожидаются заявки обеих сторон.|売りと買いの板を待っています。
 noSales|No positive opportunities in loaded bids.|已读取的买单里暂未发现有正收益的机会。|Нет выгодных заявок.|取得済みの買い注文には売却候補がありません。

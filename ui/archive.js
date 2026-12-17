@@ -1,19 +1,29 @@
-// Automatic snapshots and explicitly retained histories have separate lifetimes.
+import {purchaseBasis} from './logic.js'
+
+// Snapshots and archives have separate lifetimes, even when both are enabled.
 const day=86400000
-export const retentionDays=[0,37,90,365,-1]
+export const retentionDays=[0,30,90,365,-1]
 export function historyOptions(raw={}){
-  const days=n=>retentionDays.includes(n)?n:0
-  return {ledger:days(raw.ledger??(raw.keep?37:0)),quotes:days(raw.quotes)}
+  // Old 37-day settings and unset fields become 30. Respect explicit snapshot-only choices.
+  const days=n=>retentionDays.includes(n)?n:30
+  return {ledger:days(raw.ledger??(raw.keep===false?0:30)),quotes:days(raw.quotes)}
 }
 export const cutoff=(days,now)=>days===-1?-Infinity:now-days*day
-export function compact(db,shard,now=Date.now(),days=37){
+export function compact(db,shard,now=Date.now(),days=30){
   const start=cutoff(days,now)
   const rows=Object.fromEntries(Object.entries(db.rows).filter(([,r])=>r.shard===shard&&r.at>=start))
+  // Keep only the inputs needed for the first week's costs, not expired ledger rows.
+  const basis=Object.fromEntries(Object.entries(db.basisShard===shard?db.basis:{})
+    .filter(([id,b])=>b.at>=start-7*day&&!Object.hasOwn(db.rows,id)))
+  for(const [id,r] of Object.entries(db.rows)){
+    if(r.shard===shard&&r.kind==='market.buy'&&r.type!=='energy'&&r.amount>0&&r.at<start&&r.at>=start-7*day)
+      basis[id]=purchaseBasis(db,r)
+  }
   const prices={}
   for(const [type,price] of Object.entries(db.prices)){
     prices[type]={at:price.at,days:Object.fromEntries(Object.entries(price.days).filter(([d])=>Date.parse(d)>=start-7*day))}
   }
-  return {rows,prices,at:db.at,page:db.page,complete:db.complete,w:db.w,missing:db.missing}
+  return {rows,prices,basis,basisShard:shard,at:db.at,page:db.page,complete:db.complete,w:db.w,missing:db.missing}
 }
 
 // The price sampler updates one instrument at a time. Writing by symbol avoids

@@ -49,7 +49,9 @@
   --link:color-mix(in srgb,var(--accent) 78%,var(--fg));
 }
 html,body,#root{height:100%;margin:0;overflow:hidden}
-body{font:14px/1.5 var(--typeface);font-variant-numeric:tabular-nums;text-rendering:geometricPrecision;color:var(--fg);background:var(--chrome)}
+body{font:14px/1.5 var(--typeface);font-variant-numeric:tabular-nums;text-rendering:geometricPrecision;color:var(--fg);background:var(--chrome);user-select:none}
+input,textarea,[contenteditable=true],pre,code,.error{user-select:text}
+img{-webkit-user-drag:none}
 #root,.rail,.navGroup,.authPanel{display:flex;flex-direction:column}
 button:not(:disabled),[role=option],[role=combobox]{cursor:pointer}
 svg.lucide{stroke-width:1.7;flex-shrink:0}
@@ -234,7 +236,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .identity .playerBadge{margin:0;width:24px;height:24px}
 .activeShard{color:var(--muted)}
 .resourceIcon{display:inline-block;width:23px;height:23px;margin-right:7px;vertical-align:middle;flex:none}
-.resourceSymbol{display:inline-flex;align-items:center;vertical-align:middle;text-transform:capitalize;white-space:nowrap}
+.resourceSymbol{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap}
 .resourceSymbol .resourceIcon:only-child{margin-right:0}
 :root:not(.dark) .resourceIcon{background:#282b33;border-radius:6px;padding:2px}
 .trendOption{display:inline-flex;align-items:center;gap:8px}

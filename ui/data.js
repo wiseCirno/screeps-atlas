@@ -135,6 +135,8 @@ export async function battles(call,progress,map=()=>scanMap(call,null,progress))
 // Pages are account-wide. Price history, freight and the report are shard-specific.
 export async function market(call,db,progress,priceTTL=3600000,ledgerDays=0){
   const shard=call.shard
+  // A sale on the first report day can depend on purchases from the preceding week.
+  const since=cutoff(ledgerDays===-1?-1:(ledgerDays||30)+7,Date.now())
   if(!db.w)db.w=(await call('world')).width
   const known=Object.values(db.rows).reduce((n,row)=>Math.max(row.at,n),0)
   for(let i=0;i<4;i++){
@@ -147,7 +149,7 @@ export async function market(call,db,progress,priceTTL=3600000,ledgerDays=0){
         db.rows[item._id]=normalize(item)
     }
     progress(Object.keys(db.rows).length)
-    if(!list.length||!hasMore||Date.parse(list.at(-1).date)<cutoff(ledgerDays||37,Date.now())){
+    if(!list.length||!hasMore||Date.parse(list.at(-1).date)<since){
       db.complete=true
       break
     }

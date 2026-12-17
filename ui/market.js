@@ -1,4 +1,4 @@
-import {prefixResource} from './resources.js'
+import {prefixResource,resourceName} from './resources.js'
 import {$,put,num,stamp} from './common.js'
 import {t} from './i18n.js'
 import {localDay,topResources,sortTrades,recipes} from './logic.js'
@@ -36,7 +36,7 @@ export function mount(shard,setDate,setSide){
     for(const [name,value,n,cls] of [
       ['sell',num(sum(sales,'change'),2),num(sum(sales,'amount'))+' · '+t('qty'),'gain'],
       ['buy',num(-sum(buys,'change')||0,2),num(sum(buys,'amount'))+' · '+t('bought'),'spend'],
-      ['net',sign(net),t('freight')+' · '+num(total(current,'fee'))+' ⚡',tint(net)],
+      ['net',sign(net),t('freight')+' · '+num(total(current,'fee'))+' '+t('energy'),tint(net)],
       ['margin',sign(margin),products.length+' · '+t('orders'),margin<0?'minus':'violet']
     ]){
       const box=$('metric-'+name)
@@ -47,7 +47,8 @@ export function mount(shard,setDate,setSide){
   function history(){
     const chart=$('chart'),n=period===30?30:7
     const last=period!==1?day.value:[shift(day.min,6),day.value,day.value>=shift(today,-6)?today:day.value].sort().at(-1)
-    chart.replaceChildren()
+    // Reuse columns so day changes keep keyboard focus and interpolate bar heights.
+    if(chart.childElementCount!==n)chart.replaceChildren()
     chart.classList.toggle('dense',n===30)
     const points=Array.from({length:n},(_,i)=>{
       const date=shift(last,i+1-n),items=data.rows.filter(r=>r.day===date)
@@ -55,15 +56,19 @@ export function mount(shard,setDate,setSide){
     })
     const peak=Math.max(1,...points.flatMap(p=>[p.sell,p.buy]))
     let label=''
-    for(const p of points){
-      const b=put(chart,'button')
+    for(const [i,p] of points.entries()){
+      const b=chart.children[i]||put(chart,'button')
       const info=p.date+'  ·  '+t('sell')+' '+num(p.sell,2)+'  /  '+t('buy')+' '+num(p.buy,2)+' Cr'
       b.setAttribute('aria-label',info)
       b.setAttribute('aria-pressed',p.date===day.value)
       if(p.date===day.value)label=info
-      const bars=put(b,'div',null,'amounts')
-      for(const k of ['sell','buy'])put(bars,'i',null,k).style.height=Math.max(1,p[k]/peak*100)+'%'
-      put(b,'span',p.date.slice(n===30?8:5))
+      if(!b.firstElementChild){
+        const bars=put(b,'div',null,'amounts')
+        for(const k of ['sell','buy'])put(bars,'i',null,k)
+        put(b,'span')
+      }
+      for(const bar of b.firstElementChild.children)bar.style.height=Math.max(1,p[bar.className]/peak*100)+'%'
+      b.lastElementChild.textContent=p.date.slice(n===30?8:5)
       b.onfocus=()=>$('caption').textContent=info
       b.onclick=()=>{period=1;changeDate(p.date)}
     }
@@ -81,7 +86,7 @@ export function mount(shard,setDate,setSide){
   }
   function select(type){
     selection=selection===type?'':type
-    $('search').value=selection;direction='';setSide('all');page=0;trades()
+    $('search').value=resourceName(selection);direction='';setSide('all');page=0;trades()
     $('trades').parentElement.scrollIntoView({block:'center'})
   }
   function leaders(){
@@ -89,7 +94,7 @@ export function mount(shard,setDate,setSide){
     el.replaceChildren()
     for(const [i,r] of topResources(current,by).entries()){
       const b=put(el,'button',null,'leader')
-      put(b,'small','0'+(i+1));prefixResource(put(b,'b',r.type),r.type)
+      put(b,'small','0'+(i+1));prefixResource(put(b,'b'),r.type)
       put(b,'span',by==='qty'?num(r.qty):num(r[by],2)+' Cr',tint(r[by]))
       b.onclick=()=>select(r.type)
     }
@@ -106,7 +111,7 @@ export function mount(shard,setDate,setSide){
     for(const [type,items] of groups){
       const buys=items.filter(r=>r.side==='buy'),sales=items.filter(r=>r.side==='sell')
       const tr=put(body,'tr'),qty=sum(sales,'amount'),net=total(sales,'profit')
-      prefixResource(put(put(tr,'td'),'button',type),type).onclick=()=>select(type)
+      prefixResource(put(put(tr,'td'),'button'),type).onclick=()=>select(type)
       for(const n of [sum(buys,'amount'),-sum(buys,'change'),qty,sum(sales,'change')])put(tr,'td',num(n||null,2))
       put(tr,'td',num(total(sales.filter(r=>r.product),'cost'),2));put(tr,'td',num(total(sales,'shipping'),2))
       put(tr,'td',num(net!=null&&qty?net/qty:null,3));put(tr,'td',sign(net),tint(net))
@@ -116,17 +121,17 @@ export function mount(shard,setDate,setSide){
   function trades(){
     const q=$('search').value.trim().toLowerCase(),side=direction
     const rows=sortTrades(current.filter(x=>(!side||x.side===side)&&(selection?x.type===selection:
-      [x.type,x.home,x.other].join(' ').toLowerCase().includes(q))),sort,desc)
+      !q||[x.type,resourceName(x.type),x.home,x.other].some(value=>value?.toLowerCase().includes(q)))),sort,desc)
     const total=Math.max(1,Math.ceil(rows.length/limit))
     page=Math.max(0,Math.min(page,total-1))
     $('count').textContent=rows.length
-    const body=table('trades',['time','direction','resource','room','quantity','price','change','⚡',t('freight')+' Cr','profit'],
+    const body=table('trades',['time','direction','resource','room','quantity','price','change','energy',t('freight')+' Cr','profit'],
       ['at','side','type','home','amount','price','change','fee','shipping','profit'])
     for(const r of rows.slice(page*limit,(page+1)*limit)){
       const row=put(body,'tr')
       put(put(row,'td',stamp(r.at)),'span','T '+r.tick,'note')
       put(put(row,'td'),'span',t(r.side),'tag '+r.side)
-      prefixResource(put(row,'td',r.type),r.type);put(put(row,'td',r.home||'—'),'span',r.other||'','note')
+      prefixResource(put(row,'td'),r.type);put(put(row,'td',r.home||'—'),'span',r.other||'','note')
       put(row,'td',num(r.amount||null));put(row,'td',num(r.price||null,3))
       put(row,'td',sign(r.change),tint(r.change));put(row,'td',num(r.fee));put(row,'td',num(r.shipping,2))
       put(row,'td',sign(r.profit),tint(r.profit))
@@ -134,7 +139,7 @@ export function mount(shard,setDate,setSide){
         const cell=put(put(body,'tr',null,'breakdown'),'td');cell.colSpan=10
         const d=put(cell,'details')
         put(d,'summary',t('cost')+' · '+num(r.cost,2)+' Cr')
-        for(const p of r.inputs)put(d,'div',p.type+'   '+num(p.amount,4)+' × '+num(p.rate,3)+' Cr · '+t(p.source))
+        for(const p of r.inputs)put(d,'div',resourceName(p.type)+'   '+num(p.amount,4)+' × '+num(p.rate,3)+' Cr · '+t(p.source))
       }
     }
     if(!rows.length)put($('trades'),'p',t('empty'),'empty')

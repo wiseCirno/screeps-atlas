@@ -40,14 +40,15 @@ function Plot({series,frame,overlay,indicator}){
     observer.observe(host);update()
     return ()=>observer.disconnect()
   },[])
-  const [picked,choose]=useState(null),[offset,move]=useState(0)
+  const [picked,choose]=useState(null),[hovered,hover]=useState(null),[offset,move]=useState(0)
   const end=Math.max(1,series.length-offset),start=Math.max(0,end-60)
   const visible=useMemo(()=>series.slice(0,end),[series,end])
   const {upper,lower,histogram}=useMemo(()=>studies(visible,overlay,indicator),[visible,overlay,indicator])
   const bars=visible.slice(start),n=bars.length
   const shift=step=>{move(n=>Math.max(0,Math.min(series.length-60,n+step)));choose(null)}
   const right=Math.max(1,width-82)
-  const index=Math.min(n-1,picked??n-1),p=bars[index]
+  const focus=hovered??picked
+  const index=Math.min(n-1,focus??n-1),p=bars[index]
   const delta=index+start>0?100*(p.close/series[start+index-1].close-1):null
   const step=right/n,x=i=>step*(i+.5),w=Math.min(17,step*.63)
   const prices=bars.flatMap(p=>[p.high,p.low]).concat(upper.flatMap(l=>l.values.slice(start)))
@@ -61,17 +62,24 @@ function Plot({series,frame,overlay,indicator}){
   const z=v=>low===high?46:6+80*(high-v)/(high-low)
   const compactDate=d=>frame==='intraday'?d.slice(-5):d.slice(5)
   const times=[...new Set([0,Math.floor((n-1)/2),n-1])]
-  const inspect=e=>{
+  const pointAt=e=>{
     const rect=e.currentTarget.getBoundingClientRect()
     const i=Math.floor((e.clientX-rect.left)*width/(rect.width*step))
-    if(i>=0&&i<n)choose(i)
+    return i>=0&&i<n?i:null
+  }
+  const inspect={
+    onPointerMove:e=>{if(e.pointerType!=='touch')hover(pointAt(e))},
+    onPointerLeave:()=>hover(null),
+    onPointerCancel:()=>hover(null),
+    onClick:e=>choose(pointAt(e))
   }
   const keyboard=e=>{
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
       e.preventDefault()
+      hover(null)
       choose(Math.min(n-1,Math.max(0,index+(e.key==='ArrowRight'?1:-1))))
     }
-    if(e.key==='Escape')choose(null)
+    if(e.key==='Escape'){hover(null);choose(null)}
   }
   return <div ref={root} className="plotBody" role="group" tabIndex={0} aria-label={t('details')} onKeyDown={keyboard}>
     <div className="quoteLegend">
@@ -83,7 +91,8 @@ function Plot({series,frame,overlay,indicator}){
       <span>{p.volume==null?t('sampleCount')+' '+p.count:'VOL '+num(p.volume)}</span>
     </div>
     <div className="indicatorValues">{spans(upper,index+start)}</div>
-    <svg viewBox={'0 0 '+width+' 185'} className="mainStudy" onClick={inspect}>
+    <div className="pricePlot">
+    <svg viewBox={'0 0 '+width+' 185'} className="mainStudy" {...inspect}>
       <defs><linearGradient id="seriesArea" x2="0" y2="1">
         <stop stopColor="var(--accent)" stopOpacity=".22"/><stop offset="100%" stopColor="var(--accent)" stopOpacity=".02"/>
       </linearGradient></defs>
@@ -100,10 +109,15 @@ function Plot({series,frame,overlay,indicator}){
       </>}
       <Lines series={upper} x={x} y={y} skip={start}/>
       <path d={'M'+x(index)+' 1v180'} stroke="var(--muted)" strokeDasharray="3 4"/>
-      {!candle&&<circle cx={x(index)} cy={y(p.close)} r="3.5" fill="var(--accent)"/>}
+      {(!candle||focus!=null)&&<circle cx={x(index)} cy={y(p.close)} r="3.5" fill="var(--accent)"/>}
     </svg>
+    {focus!=null&&<span className="priceTip" style={{
+      left:x(index),top:y(p.close),
+      transform:'translate('+(right-x(index)<140&&x(index)>right/2?'calc(-100% - 10px)':'10px')+', '+(y(p.close)<32?'9px':'calc(-100% - 9px)')+')'
+    }}>{fmt(p.close)} Cr</span>}
+    </div>
     <div className="indicatorValues">{hist&&<span>{indicator} {fmt(hist[index])}</span>}{spans(lower,index+start)}</div>
-    <svg viewBox={'0 0 '+width+' 108'} className="lowerStudy" onClick={inspect}>
+    <svg viewBox={'0 0 '+width+' 108'} className="lowerStudy" {...inspect}>
       {(low===high?[low]:[low,high]).map((v,i)=><g key={i}>
         <path d={'M0 '+z(v)+'h'+right} stroke="var(--line)"/>
         <text x={width-3} y={z(v)+4} textAnchor="end">{label(v)}</text>
@@ -118,7 +132,7 @@ function Plot({series,frame,overlay,indicator}){
   </div>
 }
 
-export function PricePanel({data}){
+export function PricePanel({data,hold}){
   const [frame,setFrame]=useChoice('priceFrame',frames,'dailyLine')
   const [overlay,setOverlay]=useChoice('overlay',overlays,'MA')
   const [study,setStudy]=useChoice('study',lowerStudies,'MACD')
@@ -127,7 +141,8 @@ export function PricePanel({data}){
   const selected=available.includes(study)?study:'MACD'
   const bars=useMemo(()=>priceSeries(data,frame),[data,frame])
   const note=sampling?'midNote':frame==='weekK'?'weekNote':'dayNote'
-  return <Card className="assetChart">
+  return <Card className="assetChart" onPointerEnter={e=>{if(e.pointerType!=='touch')hold(true)}}
+    onPointerLeave={()=>hold(false)} onPointerCancel={()=>hold(false)}>
     <div className="quoteLead"><h2><Resource type={data.type}/></h2>
       <strong>{fmt(bars.at(-1)?.close??data.reference)} <small>Cr</small></strong>
       <Picker name={t('overlay')} value={overlay} items={entries(overlays)} onChange={setOverlay}/>
