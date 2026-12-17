@@ -53,6 +53,25 @@ test('snapshot preserves co-located objects, site counts and static building fil
   assert.ok(!JSON.stringify(room).includes('discard-me'))
 })
 
+test('constructed walls share terrain contours, join adjacent rock and leave gaps open',()=>{
+  const cells=Array(2500).fill('0')
+  cells[101]='1';cells[102]='2'
+  const paths=[],arcs=[]
+  const context=new Proxy({},{get:(_,key)=>(...args)=>{if(key==='arc')arcs.push(args)}})
+  globalThis.Path2D=class {
+    constructor(){this.starts=[];paths.push(this.starts)}
+    moveTo(x,y){this.starts.push([x,y])}
+    arcTo(){} lineTo(){} closePath(){}
+  }
+  try{
+    const buildings=[2,3,5].map(x=>['constructedWall',x,2])
+    renderRoom({width:500,getContext:()=>context},{terrain:cells.join(''),buildings})
+    // One joined rock and wall contour, one isolated wall and an empty rampart layer.
+    assert.deepEqual(paths.map(p=>p.length),[2,0])
+    assert.equal(arcs.length,0)
+  }finally{delete globalThis.Path2D}
+})
+
 test('preview and expanded room draw every supported building on the same square grid',()=>{
   const types=['source','road','rampart','constructedWall','extension','spawn','tower','lab','link','storage',
     'terminal','factory','powerSpawn','nuker','observer','extractor','container','mineral','controller']

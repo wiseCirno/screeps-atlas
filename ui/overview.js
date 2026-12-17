@@ -84,9 +84,12 @@ function trend(){
    for(const [cx,cy] of points)svg(root,'circle',{cx,cy,r:2.9,fill:'var(--card)',stroke:colors[key],'stroke-width':1.7})
  }
  const rule=svg(root,'line',{y1:top,y2:bottom,stroke:'#999','stroke-dasharray':'3 3',opacity:0})
- let idx=7
+ const dots=keys.map(key=>svg(root,'circle',{r:4,stroke:'var(--card)','stroke-width':1.6,fill:colors[key],opacity:0}))
+ let idx=7,pinned=null
  function highlight(i){
-   idx=Math.min(7,Math.max(0,i))
+   i=Math.min(7,Math.max(0,i))
+   if(!tip.hidden&&idx===i)return
+   idx=i
    const row=list[idx]
    for(const attr of ['x1','x2'])rule.setAttribute(attr,x(idx))
    rule.setAttribute('opacity',1)
@@ -97,15 +100,32 @@ function trend(){
      const text=put(tip,'div',labels[key])
      put(text,'b',num(row[key])).style.color=colors[key]
    }
-   tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(idx)+(idx>3?-tip.offsetWidth-10:10)))+'px'
+   const ys=keys.map(key=>y(row[key]))
+   dots.forEach((dot,k)=>{
+     dot.setAttribute('cx',x(idx));dot.setAttribute('cy',ys[k]);dot.setAttribute('opacity',1)
+   })
+   const dx=x(idx)+tip.offsetWidth+10<=w?10:-tip.offsetWidth-10
+   tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,x(idx)+dx))+'px'
+   tip.style.top=Math.max(0,Math.min(h-tip.offsetHeight,Math.min(...ys)-tip.offsetHeight-8))+'px'
  }
- function hide(){tip.hidden=true;rule.setAttribute('opacity',0)}
- area.onpointerdown=e=>highlight(Math.round((e.clientX-area.getBoundingClientRect().left-left)*7/(right-left)))
- area.onblur=hide
+ function hide(){
+   tip.hidden=true;rule.setAttribute('opacity',0)
+   for(const dot of dots)dot.setAttribute('opacity',0)
+ }
+ function point(e){
+   const rect=area.getBoundingClientRect()
+   const cursor=(e.clientX-rect.left)*w/rect.width
+   return Math.max(0,Math.min(7,Math.round((cursor-left)*7/(right-left))))
+ }
+ function pin(i){highlight(i);pinned=idx}
+ area.onpointermove=e=>{if(e.pointerType!=='touch')highlight(point(e))}
+ area.onpointerleave=area.onpointercancel=()=>pinned==null?hide():highlight(pinned)
+ area.onpointerdown=e=>{if(e.button===0)pin(point(e))}
+ area.onblur=()=>{pinned=null;hide()}
  area.onfocus=()=>{if(area.matches(':focus-visible'))highlight(idx)}
  area.onkeydown=e=>{
-   if(e.key==='Escape')hide()
-   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();highlight(idx+(e.key==='ArrowRight'?1:-1))}
+   if(e.key==='Escape'){pinned=null;hide()}
+   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();pin(idx+(e.key==='ArrowRight'?1:-1))}
  }
 }
 function preview(name){

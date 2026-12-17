@@ -59,7 +59,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
   *,::before,::after{border-color:var(--line)}
   [hidden]{display:none!important}
 }
-:focus-visible:not(input,[role=option],[data-slot=popover-content],[data-slot=select-content]){outline:2px solid color-mix(in srgb,var(--accent) 63%,transparent);outline-offset:2px;box-shadow:none}
+:focus-visible:not(input,textarea,[role=option],[data-slot=popover-content],[data-slot=select-content]){outline:2px solid color-mix(in srgb,var(--accent) 63%,transparent);outline-offset:2px;box-shadow:none}
 [data-slot=input]:focus,[data-slot=input]:focus-visible{border-color:var(--edge);background:var(--raised);box-shadow:0 0 0 2px var(--line);outline:none}
 :is(.picker,.fontName,[data-slot=button]):not(:focus-visible){outline:none}
 [data-slot=select-content],[data-slot=popover-content]{border:1px solid var(--line);outline:none;box-shadow:0 10px 32px #0002,0 1px 5px #0001}
@@ -96,7 +96,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .language{font-size:13px;background:transparent;border-color:transparent}
 .language:hover{background:var(--hover)}
 .shell{flex:1;min-height:0;align-items:stretch}
-.rail{width:214px;flex-shrink:0;gap:21px;padding:16px 11px 12px;user-select:none;transition:width .19s ease}
+.rail{overflow-y:auto;width:214px;flex-shrink:0;gap:21px;padding:16px 11px 12px;user-select:none;transition:width .19s ease}
 .navGroup{gap:3px}
 .navItem,.userInfo{justify-content:flex-start;width:100%;padding:0 11px;gap:11px;color:var(--fg);border-radius:9px;transition:background-color .15s;white-space:nowrap}
 .navItem{height:37px;font-weight:475;position:relative}
@@ -210,6 +210,7 @@ svg.lucide{stroke-width:1.7;flex-shrink:0}
 .swatch{border:1px solid var(--edge);overflow:hidden}
 .swatch input{opacity:0;padding:0}
 .resetBtn{margin:22px 0 0 auto;display:flex;color:var(--muted)}
+.aboutActions{display:flex;gap:9px;align-items:center;flex:none}
 .prefsActions{gap:12px;margin:22px 0}
 .prefsActions .textLink{margin-left:auto}
 .prefsActions span{font-size:13px;color:var(--muted)}

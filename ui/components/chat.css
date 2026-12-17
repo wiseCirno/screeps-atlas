@@ -1,0 +1,54 @@
+.canvas:has(.mailbox){height:100%;min-height:486px}
+.mailbox,.conversation,.peers{display:flex;flex-direction:column;min-width:0;min-height:0}
+.mailbox{height:100%;gap:20px}
+.mailTitle,.peers form,.peerList button,.conversation header,.composeActions{display:flex;align-items:center;gap:10px}
+.mailTitle h1{font-size:24px;font-weight:620;margin-right:auto;letter-spacing:-.4px}
+.mailbox small,.messageLog time,.peerList p,.chatEmpty{color:var(--muted);font-size:12px}
+.mailWindow{display:grid;flex:1;grid-template-columns:clamp(215px,25%,315px) minmax(0,1fr);min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.peers{border-right:1px solid var(--line);background:var(--chrome)}
+.peers form,.conversation header{min-height:63px;border-bottom:1px solid var(--line);padding:12px 16px}
+.peers form{gap:5px;padding-inline:12px}
+.peers input{min-width:0;background:var(--card);box-shadow:none;border-color:var(--line);font-size:13px}
+.peerList,.messageLog,.previewMessage{overflow:auto;overscroll-behavior:contain;min-height:0}
+.peerList{padding:8px}
+.peerList button{width:100%;padding:11px 10px;border-radius:9px;text-align:left;transition:background-color .14s}
+.mailbox .avatar{flex:none;overflow:hidden;width:33px;height:33px}
+.peerList button:hover{background:var(--hover)}
+.peerList button[aria-current]{background:color-mix(in srgb,var(--accent) 14%,var(--chrome))}
+.peerLabel{display:grid;min-width:0;flex:1;gap:2px;align-items:center;grid-template-columns:minmax(0,1fr) auto}
+.peerLabel time{font:11px var(--mono);color:var(--muted)}
+.peerLabel small{grid-column:1/-1}
+.peerLabel>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peerList i{width:7px;height:7px;background:var(--accent);border-radius:50%}
+.mailbox strong{font-weight:600}
+.peerList p,.mailbox p[role=alert]{padding:10px 14px;font-size:13px}
+.mailbox p[role=alert]{color:var(--error)}
+.syncInbox svg{animation:spin 1s linear infinite}
+.chatEmpty{display:grid;place-content:center;justify-items:center;gap:12px;height:100%;padding:18px;text-align:center}
+.messageLog{flex:1;padding:18px clamp(16px,3%,38px);scrollbar-gutter:stable}
+.messageLog article{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:15px}
+.messageLog .outgoing{align-items:flex-end}
+.bubble{min-width:0;max-width:82%;padding:10px 15px;border-radius:14px 14px 14px 3px;background:var(--hover)}
+.outgoing .bubble{border-radius:14px 14px 3px;background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.messageLog time{font:11px var(--mono);margin:0 3px}
+.messageText{user-select:text;overflow-wrap:anywhere;line-height:1.62}
+.messageText>*+*{margin-top:.5em}
+.messageText a{color:var(--link);text-decoration:underline}
+.messageText blockquote{border-inline-start:3px solid var(--accent);padding-left:10px;color:var(--muted)}
+.messageText :is(ol,ul){padding-left:1.4em;list-style:revert}
+.messageText :is(h1,h2,h3,h4,h5,h6){font-size:1.12em;font-weight:630}
+.messageText table{display:block;overflow:auto}
+.messageText :is(th,td){padding:4px 8px;border:1px solid var(--edge)}
+.messageText code,.messageText pre{font:13px/1.6 var(--mono);background:color-mix(in srgb,var(--bg) 65%,transparent);padding:.1em .35em;border-radius:4px}
+.messageText pre{overflow:auto;padding:8px 11px;white-space:pre-wrap}
+.messageText pre code{background:transparent;padding:0}
+.composer{background:var(--bg);border:1px solid var(--line);margin:0 18px 16px;padding:11px 12px 9px;border-radius:12px}
+.composer textarea,.previewMessage{display:block;font:inherit;color:inherit;width:100%;height:clamp(66px,10vh,130px);background:none;padding:1px 3px;resize:none;outline:none}
+.composer textarea,.composer textarea:focus-visible{border:0;outline:none;box-shadow:none;caret-color:var(--accent)}
+.composer textarea::placeholder{color:var(--muted)}
+.composeActions{margin-top:8px;flex-wrap:wrap}
+.composeActions small{margin-left:auto}
+.composeActions button{border-radius:8px}
+@media(max-width:1050px){.composeActions small{font-size:10px}.composer{margin-inline:10px}.bubble{max-width:92%}}
+.previewMessage{height:auto;min-height:66px;max-height:min(23vh,210px)}
+@media(max-width:900px){.composeActions small{display:none}.composeActions{justify-content:space-between}}

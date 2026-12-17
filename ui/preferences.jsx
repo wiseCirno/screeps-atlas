@@ -1,6 +1,7 @@
+import {MarkGithubIcon} from '@primer/octicons-react'
 import notices from '../THIRD_PARTY_NOTICES.txt?raw'
 import {useState,useEffect} from 'react'
-import {ArrowDown,ArrowUp,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
+import {ArrowDown,ArrowUp,LoaderCircle,Check,RotateCcw,LogOut,ArrowUpRight,Palette} from 'lucide-react'
 import {FontPicker} from './components/font-picker.jsx'
 import {Picker,Row} from './components/controls.jsx'
 import {Button} from './components/ui/button'
@@ -63,8 +64,33 @@ function Trend({redUp}){
   const down=<span key="down"><ArrowDown className={redUp?'positive':''} aria-hidden="true"/>{t(redUp?'greenLoss':'redLoss')}</span>
   return <span className="trendOption">{!redUp&&document.documentElement.lang==='zh-CN'?[down,up]:[up,down]}</span>
 }
+function About(){
+  const [status,set]=useState(null)
+  async function check(){
+    set({pending:true})
+    try{set(await request('check_update'))}
+    catch(error){set({error:String(error)})}
+  }
+  return <>
+    <h2>{t('about')}</h2>
+    <Row name={'Screeps Atlas · v'+__VERSION__} hint={<span role="status">{
+      status?.newer?<a className="textLink" href={status.url} target="_blank" rel="noreferrer">{t('newVersion')} v{status.version}<ArrowUpRight size={14}/></a>:
+      status?.error?(status.error==='limited'?t('limited'):t('updateFailed')):
+      status?.pending?t('checking'):status?t('currentVersion'):t('checkHint')
+    }</span>}>
+      <div className="aboutActions">
+        <Button asChild variant="ghost" size="icon-sm"><a aria-label="GitHub" href="https://github.com/wiseCirno/screeps-atlas" target="_blank" rel="noreferrer"><MarkGithubIcon size={18}/></a></Button>
+        <Button variant="outline" size="sm" onClick={check} disabled={status?.pending}>
+          {status?.pending&&<LoaderCircle size={14} className="animate-spin"/>}{t('checkUpdate')}
+        </Button>
+      </div>
+    </Row>
+  </>
+}
+
 export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
   const [workspace,choose]=useState(stored('workspace.'+account.profile.id)||'auto')
+  const [sendKey,setKey]=useState(stored('sendKey')==='enter'?'enter':'ctrl')
   const [rising,setRising]=useState(stored('rising')||'green')
   const [minutes,setMinutes]=useState(()=>retention(account))
   const [history,changeHistory]=useState(()=>historyOptions(JSON.parse(stored(account.profile.id+'.'+shard)||'{}')))
@@ -94,6 +120,7 @@ export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,re
     </Row>}
     <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
     <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<Trend redUp={false}/>,red:<Trend redUp/>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
+    <Row name={t('sendKey')} hint={t('keyHint')}><Picker name={t('sendKey')} value={sendKey} items={{ctrl:'Ctrl + Enter',enter:'Enter'}} onChange={value=>{save('sendKey',value);setKey(value)}}/></Row>
     <Row name={t('cacheTime')} hint={t('cacheHint')}><Picker name={t('cacheTime')} value={String(minutes)} items={Object.fromEntries(lifetimes.map(n=>[n,n?new Intl.NumberFormat(lang,{style:'unit',unit:n<60?'minute':'hour',unitDisplay:'long'}).format(n<60?n:n/60):t('memoryOnly')]))} onChange={value=>{setMinutes(Number(value));message('')}}/></Row>
     <Row name={t('workspace')} hint={t('defaultShard')}>
       <Picker name={t('shard')} value={shards.includes(workspace)?workspace:'auto'}
@@ -114,6 +141,7 @@ export function Settings({account,shards,setShard,shard,lang,setLang,onLogout,re
       <span role="status">{msg==='saved'?t(msg):msg?desc(msg):''}</span>
       <a className="textLink" href={tokenURL} target="_blank" rel="noreferrer">{t('getToken')}<ArrowUpRight size={14}/></a>
     </div>
+    <About/>
     <details className="notices"><summary>Screeps Atlas {__VERSION__} · {t('licenses')}</summary><pre>{notices}</pre></details>
   </div>
 }

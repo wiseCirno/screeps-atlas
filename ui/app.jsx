@@ -1,9 +1,9 @@
 import {badgeIcon} from './badge.js'
-import {memo,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {lazy,Suspense,memo,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Settings2,Sun,Moon,Monitor,PanelLeft,Globe2,
   Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
-  SwatchBook,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
+  MessageSquareText,SwatchBook,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
 import {Label} from './components/ui/label'
@@ -23,7 +23,8 @@ import './board.css'
 const desktop=window.__TAURI__?.window.getCurrentWindow()
 const system=matchMedia('(prefers-color-scheme: dark)')
 const shardsDefault=['shard0','shard1','shard2','shard3']
-const routes={overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned}
+const Chat=lazy(()=>import('./components/chat.jsx'))
+const routes={overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned,chat:MessageSquareText}
 const modeIcon={system:Monitor,light:Sun,dark:Moon}
 const motion='animate-in fade-in slide-in-from-bottom-1 duration-200'
 const preset=()=>{
@@ -207,7 +208,8 @@ function Atlas(){
       <Side user={user} badge={badge} page={page} go={go} small={small}/>
       <main ref={surface} className="surface" data-ui-scroll-container="">
         <div key={page+shard} className={'canvas '+motion}>
-          {page==='appearance'?<Appearance lang={lang} theme={theme} values={values} change={changeTheme}/>:
+          {page==='chat'?<Suspense fallback={<LoaderCircle className="animate-spin"/>}><Chat account={user} shard={shard}/></Suspense>:
+            page==='appearance'?<Appearance lang={lang} theme={theme} values={values} change={changeTheme}/>:
             page==='settings'?<Settings account={user} shards={shards} setShard={change} shard={shard} lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered} setRemembered={setRemember} connecting={!!busy}/>:
             <Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard}/>}
         </div>

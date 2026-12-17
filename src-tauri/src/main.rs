@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod fonts;
+mod updates;
 mod vault;
 use reqwest::{redirect::Policy, Client};
 use serde_json::{json, Value};
@@ -44,6 +45,7 @@ impl Gateway {
             profile_stub: None,
             client: Client::builder()
                 .redirect(Policy::none())
+                .retry(reqwest::retry::never())
                 .timeout(Duration::from_secs(25))
                 .build()
                 .expect("HTTP client"),
@@ -54,6 +56,15 @@ impl Gateway {
     }
 
     async fn request(&self, token: &str, path: &str, payload: Option<Value>) -> Reply {
+        self.request_scoped(token, path, payload, None).await
+    }
+    async fn request_scoped(
+        &self,
+        token: &str,
+        path: &str,
+        payload: Option<Value>,
+        sending: Option<u64>,
+    ) -> Reply {
         #[cfg(test)]
         if let Some(stub) = self.profile_stub {
             assert_eq!(path, "auth/me");
@@ -73,6 +84,12 @@ impl Gateway {
             let mut next = self.next.lock().await;
             sleep_until(*next).await;
             *next = Instant::now() + Duration::from_millis(760);
+        }
+        // An explicit send can have waited behind a map request. Recheck the account.
+        if let Some(id) = sending {
+            if self.session.lock().await.id != id {
+                return Err("denied".into());
+            }
         }
         let url = format!("https://screeps.com/api/{path}");
         let req = match payload {
@@ -117,7 +134,19 @@ impl Gateway {
         }
         let mut data: Value = res.json().await.map_err(|_| "unavailable")?;
         if data["ok"] != 1 {
-            return Err("unavailable".into());
+            return Err(match data["error"].as_str() {
+                Some("user not found" | "invalid respondent" | "user not exist") => "notFound",
+                Some("access denied" | "unauthorized" | "invalid token") => "denied",
+                _ => "unavailable",
+            }
+            .into());
+        }
+        if endpoint == "user/find" {
+            let user = &data["user"];
+            if !user["_id"].as_str().is_some_and(player_id) || !user["username"].is_string() {
+                return Err("notFound".into());
+            }
+            return Ok(json!({"id":user["_id"],"name":user["username"],"badge":user["badge"]}));
         }
         if matches!(endpoint, "game/market/orders" | "game/market/stats") {
             data["quota"] = json!({"remaining":balance,"reset":reset});
@@ -145,6 +174,16 @@ fn room(input: &str) -> bool {
         .all(|s| (1..=3).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit()))
 }
 
+fn player_id(id: &str) -> bool {
+    id.len() == 24 && id.bytes().all(|c| c.is_ascii_hexdigit())
+}
+fn message_body(peer: &str, text: &str) -> Reply {
+    if !player_id(peer) || text.trim().is_empty() || text.encode_utf16().count() > 102400 {
+        return Err("invalid".into());
+    }
+    Ok(json!({"respondent":peer,"text":text}))
+}
+
 // Never accept an arbitrary endpoint, HTTP method, or request body from the view.
 fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>), String> {
     if !shard
@@ -156,6 +195,13 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
     let text = arg.as_str().unwrap_or_default();
     let path = match kind {
         "me" => "auth/me".into(),
+        "inbox" => "user/messages/index".into(),
+        "thread" if player_id(text) => format!("user/messages/list?respondent={text}"),
+        "findPlayer" if (1..=64).contains(&text.len()) && !text.chars().any(char::is_control) => {
+            let mut url = reqwest::Url::parse("https://screeps.com/api/user/find").unwrap();
+            url.query_pairs_mut().append_pair("username", text);
+            format!("user/find?{}", url.query().unwrap())
+        }
         "shards" => "game/shards/info".into(),
         "world" => format!("game/world-size?shard={shard}"),
         "time" => format!("game/time?shard={shard}"),
@@ -297,6 +343,22 @@ async fn read(
     api: State<'_, Gateway>,
 ) -> Reply {
     let (path, body) = route(&kind, &shard, &arg)?;
+    session_request(&api, session, &path, body, false).await
+}
+
+#[tauri::command]
+async fn send_message(api: State<'_, Gateway>, session: u64, peer: String, text: String) -> Reply {
+    let body = message_body(&peer, &text)?;
+    session_request(&api, session, "user/messages/send", Some(body), true).await
+}
+
+async fn session_request(
+    api: &Gateway,
+    session: u64,
+    path: &str,
+    body: Option<Value>,
+    sending: bool,
+) -> Reply {
     let token = {
         let mut current = api.session.lock().await;
         if session != current.id || current.token.is_empty() {
@@ -308,13 +370,22 @@ async fn read(
                 return Err("denied".into());
             }
             current.verified = true;
-            if kind == "me" {
+            if path == "auth/me" {
                 return Ok(fresh);
             }
         }
+        if sending
+            && body
+                .as_ref()
+                .is_some_and(|b| b["respondent"] == current.profile["id"])
+        {
+            return Err("invalid".into());
+        }
         current.token.clone()
     };
-    let result = api.request(&token, &path, body).await?;
+    let result = api
+        .request_scoped(&token, path, body, sending.then_some(session))
+        .await?;
     if api.session.lock().await.id != session {
         return Err("denied".into());
     }
@@ -322,6 +393,9 @@ async fn read(
 }
 
 fn permitted_link(url: &str) -> bool {
+    if updates::permitted(url) {
+        return true;
+    }
     let Some(path) = url.strip_prefix("https://screeps.com/a/#!/") else {
         return false;
     };
@@ -376,6 +450,8 @@ fn main() {
             remember_login,
             logout,
             read,
+            send_message,
+            updates::check_update,
             visit
         ])
         .run(tauri::generate_context!())
@@ -385,6 +461,31 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn chat_routes_are_scoped() {
+        let id = "abcdef0123456789abcdef01";
+        assert_eq!(
+            route("inbox", "shard0", &Value::Null).unwrap().0,
+            "user/messages/index"
+        );
+        assert_eq!(
+            route("thread", "shard2", &json!(id)).unwrap().0,
+            format!("user/messages/list?respondent={id}")
+        );
+        assert!(route("thread", "shard2", &json!("bad&other=1")).is_err());
+        assert_eq!(
+            route("findPlayer", "shard2", &json!("A&B")).unwrap().0,
+            "user/find?username=A%26B"
+        );
+        assert!(route("send_message", "shard2", &json!("bad")).is_err());
+        assert_eq!(
+            message_body(id, "**hi**").unwrap(),
+            json!({"respondent":id,"text":"**hi**"})
+        );
+        assert!(message_body(id, "  ").is_err());
+        assert!(message_body(id, &"🐈".repeat(51201)).is_err());
+        assert!(message_body("unknown", "text").is_err());
+    }
     #[cfg(windows)]
     #[test]
     fn session_survives_restart_and_honors_opt_out() {

@@ -61,14 +61,15 @@ function ring(c,r,from,to,color,width){
 const black='#202020',steel='#65656b',gold='#ffe56d',green='#80b893',white='#e9e9ed'
 const mineralColors={H:'#bcbcbc',O:'#bcbcbc',Z:'#f5d562',L:'#62d68c',U:'#68b4ff',K:'#b28df6',X:'#ff6d67',G:'#fff'}
 const mineralColor=name=>mineralColors[name?.replace(/^X(?=.)/,'')[0]]||white
-function terrainLayer(c,terrain,scale){
+function terrainLayer(c,terrain,scale,buildings){
   c.fillStyle=terrain?'#333333':'#292929'
   c.fillRect(0,0,50,50)
-  if(!terrain)return
+  // Constructed walls join the same silhouette as rock, even on swamp tiles.
   const rocks=new Set(),swamps=new Set()
-  for(let i=0;i<2500;i++){
+  for(const [kind,x,y] of buildings)if(kind==='constructedWall')rocks.add(y*50+x)
+  if(terrain)for(let i=0;i<2500;i++){
     if(terrain[i]&1)rocks.add(i)
-    else if(terrain[i]&2)swamps.add(i)
+    else if(terrain[i]&2&&!rocks.has(i))swamps.add(i)
   }
   c.save()
   for(const [area,fill,stroke] of [[swamps,'#30351c','#2b301c'],[rocks,'#151515','#090909']]){
@@ -80,6 +81,7 @@ function terrainLayer(c,terrain,scale){
     c.fill(shape);c.shadowBlur=0;c.stroke(shape)
   }
   c.restore()
+  if(!terrain)return
   c.fillStyle='#ffffff40'
   for(let i=1;i<49;i++)for(const [x,y,a] of [[i,0,-1],[49,i,0],[i,49,1],[0,i,2]]){
     if(ground(terrain,x,y)==='rock')continue
@@ -180,7 +182,10 @@ function building(c,type,r,energy,compound){
       disk(c,.5,black,green,.08);disk(c,.23,green,null,0,.15,-.08)
       break
     case 'constructedWall':
-      disk(c,.48,'#121212','#999',.09);disk(c,.3,'#333')
+      c.beginPath()
+      c.moveTo(-.27,-.14);c.lineTo(.05,-.14)
+      c.moveTo(-.05,.14);c.lineTo(.27,.14)
+      c.lineCap='butt';paint(c,null,'#888',.065)
       break
   }
 }
@@ -190,7 +195,7 @@ export function renderRoom(canvas,room){
   const c=canvas.getContext('2d',{alpha:false}),scale=canvas.width/50
   c.setTransform(scale,0,0,scale,0,0)
   c.lineJoin='round'
-  terrainLayer(c,room.terrain,scale)
+  terrainLayer(c,room.terrain,scale,room.buildings)
   const ramparts=new Set()
   for(const [kind,x,y] of room.buildings)if(kind==='rampart')ramparts.add(50*y+x)
   const shield=contour(ramparts,.32)

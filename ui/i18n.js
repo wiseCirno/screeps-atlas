@@ -214,7 +214,33 @@ average|Market average|市场均价|Средняя цена|市場平均
 purchase|Purchase + freight|采购含运费|Закупка с доставкой|購入と送料
 method|Shard transactions only. Craft costs use seven-day weighted purchases or market averages plus energy and freight. Raw sales deduct freight only. Missing values stay blank and are excluded from net rankings.|仅统计所选分片的交易。加工品按前 7 天采购加权价或行情估原料，加生产用能和运费。原料仅扣运费，成本不明时不计入净收益排名。|Сделки шарда. Для крафта учтены закупки за 7 дней или рынок, энергия и доставка. Для сырья только доставка. Неполные суммы исключены из рейтинга.|シャード別。加工原価は7日間の加重購入価格または市場平均に生産エネルギーと送料を加算。原料は送料のみ。欠損は純収入順位から除外。
 licenses|Third-party notices|第三方许可|Сторонние лицензии|サードパーティーのライセンス
-notice|Unofficial read-only client|非官方 · 只读客户端|Неофициальный клиент для чтения|非公式・読み取り専用
+notice|Unofficial companion for Screeps World|非官方 Screeps World 客户端|Неофициальный клиент Screeps World|非公式 Screeps World クライアント
+chat|Messages|私信|Сообщения|メッセージ
+findPlayer|Exact player name|输入完整玩家名|Точное имя игрока|プレイヤー名を入力
+newChat|Start a conversation|发起会话|Начать диалог|会話を開始
+unread|Unread|未读|Не прочитано|未読
+firstMessage|Send the first message|发送第一条消息|Отправьте первое сообщение|最初のメッセージを送信
+messageHint|Write a message in Markdown…|输入消息，支持 Markdown…|Напишите сообщение в Markdown…|メッセージを入力（Markdown 対応）…
+compose|Message|消息正文|Текст сообщения|メッセージ本文
+image|Image|图片|Изображение|画像
+editMessage|Edit|编辑|Править|編集
+previewMessage|Preview|预览|Просмотр|プレビュー
+send|Send|发送|Отправить|送信
+lineBreak|Shift + Enter for a new line|Shift + Enter 换行|Shift + Enter для новой строки|Shift + Enter で改行
+mailSync|Account inbox · refreshes every 30 s|账号私信 · 每 30 秒刷新|Личные сообщения · обновление каждые 30 с|アカウント共通 · 30 秒ごとに更新
+demoChat|Demo · messages stay here|演示模式 · 消息仅在本地显示|Демо · сообщения остаются здесь|デモ · 実際には送信されません
+notFound|Enter another player's exact name.|请输入其他玩家的完整名称。|Укажите точное имя другого игрока.|他のプレイヤーの名前を正確に入力してください。
+chatPermission|Messages unavailable. Check your token permissions for user/messages and user/find.|私信不可用，请检查令牌的 user/messages 和 user/find 权限。|Сообщения недоступны. Проверьте разрешения токена для user/messages и user/find.|メッセージを利用できません。トークンの user/messages と user/find の権限を確認してください。
+sendUnknown|Delivery unconfirmed. Refresh the conversation before trying again.|无法确认是否送达，请先刷新会话再决定是否重发。|Доставка не подтверждена. Обновите диалог перед повтором.|送信を確認できません。再送の前に会話を更新してください。
+sendKey|Send message with|发送私信快捷键|Клавиши отправки|送信キー
+keyHint|Shift + Enter always inserts a new line.|Shift + Enter 始终换行。|Shift + Enter всегда вставляет новую строку.|Shift + Enter で常に改行します。
+about|About|关于|О приложении|このアプリについて
+checkUpdate|Check for updates|检查更新|Проверить обновления|更新を確認
+checking|Checking GitHub…|正在检查 GitHub…|Проверяем GitHub…|GitHub を確認中…
+currentVersion|You're up to date.|已是最新版本。|Установлена последняя версия.|最新バージョンです。
+newVersion|Download|下载新版本|Скачать|ダウンロード
+checkHint|Check GitHub Releases for a newer version.|从 GitHub Releases 检查新版本。|Проверить новую версию на GitHub Releases.|GitHub Releases で新しいバージョンを確認します。
+updateFailed|Unable to check GitHub. Try again later.|暂时无法连接 GitHub，请稍后重试。|Не удалось проверить GitHub. Повторите позже.|GitHub に接続できません。後でもう一度お試しください。
 before|Previous|上一页|Назад|前へ
 after|Next|下一页|Далее|次へ
 bought|Units bought|买入量|Куплено|購入数

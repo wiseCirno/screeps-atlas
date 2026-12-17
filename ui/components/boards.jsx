@@ -12,7 +12,7 @@ import {Territories,Personal} from './territories.jsx'
 import {myActivity} from '../data.js'
 import {RoomMap} from './room-viewer.jsx'
 import {Picker} from './controls.jsx'
-import {mountBoard,desc} from '../app.js'
+import {mountBoard,stored,desc} from '../app.js'
 import {t} from '../i18n.js'
 import {num,stamp} from '../common.js'
 import {mount as overview} from '../overview.js'
@@ -225,7 +225,7 @@ export function Board({account,page,shard,showBadge}){
     ['all',t('allRooms')+' · '+rooms.length],
     ...rooms.map(r=>[r.name,r.name+(r.home?'':' · '+t('mines'))])
   ]):null
-  return <div className={'workspace '+page} data-refreshing={busy&&!!snapshot}>
+  return <div className={'workspace '+page} data-rising={stored('rising')||'green'} data-refreshing={busy&&!!snapshot}>
     <div className="intro"><h1>{t(page)}</h1>
       <div className="toolbar">
         <small className="activeShard">{shard}</small><span id="status" role="status">{busy?t('loading')+'… '+(progress||''):

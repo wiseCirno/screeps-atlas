@@ -10,7 +10,7 @@ import {Skeleton} from './ui/skeleton'
 import {Table,TableHeader,TableBody,TableHead,TableRow,TableCell} from './ui/table'
 import {t} from '../i18n.js'
 import {num,stamp} from '../common.js'
-import {stored,desc,followMarket} from '../app.js'
+import {desc,followMarket} from '../app.js'
 import {opportunities} from '../quotes.js'
 const size=10
 const sign=n=>n>0?'rise':n<0?'fall':'flat'
@@ -192,7 +192,7 @@ export function Quotes({account,shard,snapshot,homes,busy}){
     else{query('');order(null);go(Math.floor(rows.findIndex(r=>r.type===type)/size))}
   }
   if(!active)return <Card>{t('empty')}</Card>
-  return <div className="quoteBoard" data-rising={stored('rising')||'green'}>
+  return <div className="quoteBoard">
     <Tape list={tapeList} active={active} choose={choose} playing={playing} held={held} toggle={toggle} advance={select}/>
     <div className="quotePanels"><PricePanel data={active} hold={hold}/><Book data={active}/></div>
     <Queue feed={feed} rows={rows}/>

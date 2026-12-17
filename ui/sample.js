@@ -54,7 +54,7 @@ export function demo(page,shard){
       }
       for(let j=0;j<24;j++){
         const type=resources[j%resources.length],sell=['battery','oxidant','OH','silicon'].includes(type)
-        const amount=100*(1+rand(10)),price=(sell?['battery','oxidant'].includes(type)?365:210:48)+rand(40)
+        const amount=100*(1+rand(10))*(!sell&&d%4===1?9:1),price=(sell?['battery','oxidant'].includes(type)?365:210:48)+rand(40)
         db.rows[d*24+j]={at:at-d*86400000-j*120000,kind:sell?'market.sell':'market.buy',amount,price,type,shard,
           tick:tick-d*22000-j*30,home:names[j%3],other:'E8N24',pays:true,change:amount*price*(sell?1:-1)}
       }
@@ -85,6 +85,7 @@ export function demo(page,shard){
       if(Math.abs(x-25)<10&&Math.abs(y-25)<10)return 0
       return Math.sin(x/3+i)+Math.cos(y/2)+Math.sin((x+y)/5)>1.65?1:Math.cos(y/4-x/6)>0.82?2:0
     }).join('')
+    if(home)for(const x of [13,14,15,17,18,19,20])if(terrain[38*50+x]!=='1')buildings.push(['constructedWall',x,38])
     return {name,home,level,history,buildings,terrain,powerStock:home?i*320:0,powerBuffer:level===8?65:0,powerSpawns:level===8?1:0,stock:home?{energy:150000,oxidant:1500}:null,goal:level===6?3645000:0,progress:1650000,energy:home?rand(280000)+125000:null,
       shield:home?4000000+rand(3200000):null,creeps:rand(14)+3,sites:rand(7),mineral:['K','U','L','X'][i]}
   })

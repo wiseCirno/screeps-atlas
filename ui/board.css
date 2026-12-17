@@ -1,3 +1,5 @@
+.workspace[data-rising]{--up:var(--mint);--down:var(--error)}
+.workspace[data-rising=red]{--up:var(--error);--down:var(--mint)}
 @scope (.workspace){
 .title,.intro,footer{display:flex;align-items:center}
 a{text-decoration:none;color:inherit}a:hover{color:var(--text)}
@@ -257,7 +259,7 @@ button:disabled{opacity:.35}#today,#refresh,#pages button{font-size:13px;padding
 #warning{font-size:13px;color:var(--buy);background:var(--hover);padding:9px 14px;border-radius:8px;margin:2px 0 14px}
 #metrics,.panels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 #metrics :where([data-slot=card]){padding:17px 19px}#metrics strong{display:block;font:600 clamp(17px,2vw,25px)/1.6 var(--mono);letter-spacing:-.5px}
-.gain{color:var(--mint)}.spend{color:var(--buy)}.minus{color:var(--error)}.violet{color:var(--violet)}
+.gain{color:var(--up)}.spend,.minus{color:var(--down)}
 .panels{grid-template-columns:minmax(0,1.85fr) minmax(305px,1fr)}
 .key,.switch,.tools{margin-left:auto}.controls .switch{margin:0}
 .title .switch button,.title #pages button{margin:0}
@@ -265,8 +267,11 @@ button:disabled{opacity:.35}#today,#refresh,#pages button{font-size:13px;padding
 #chart button{border-radius:9px;display:flex;flex:1;align-items:center;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;padding:6px 0;border:1px solid transparent;background:none;color:var(--muted);font:12px var(--mono)}
 #chart button{transition:background-color .2s ease,color .2s ease}
 #chart button:hover{background-color:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg)}
-#chart button[aria-pressed=true]{background-color:color-mix(in srgb,var(--mint) 15%,transparent);color:var(--mint)}
-#chart button[aria-pressed=true]:hover{background-color:color-mix(in srgb,var(--mint) 22%,transparent)}
+#chart button{--balance:var(--muted)}
+#chart button[data-balance=gain]{--balance:var(--up)}
+#chart button[data-balance=minus]{--balance:var(--down)}
+#chart button[aria-pressed=true]{background-color:color-mix(in srgb,var(--balance) 15%,transparent);color:var(--balance)}
+#chart button[aria-pressed=true]:hover{background-color:color-mix(in srgb,var(--balance) 22%,transparent)}
 #chart button[aria-pressed=true] span{animation:dailySelected .22s ease-out}
 #chart .amounts i{transform-origin:bottom;animation:dailyBarsIn .26s ease-out;transition:height .28s ease}
 #chart .missing{opacity:.45}
@@ -294,8 +299,9 @@ td button{font:600 14px var(--mono);padding:2px 5px;background:transparent;borde
 td .note{display:block;font:12px/1.6 var(--sans);color:var(--muted)}
 .tools .picker,.tools input{height:35px;width:150px;font:13px var(--sans);padding:4px 9px}
 .tools .picker{width:100px}#pages{justify-content:end;margin-top:14px}
-.tag{background:color-mix(in srgb,var(--mint) 13%,transparent);color:var(--mint);font:12px var(--sans);padding:3px 7px;border-radius:5px}
-.tag.buy{background:color-mix(in srgb,var(--buy) 13%,transparent);color:var(--buy)}
+.tag.other{background:var(--hover);color:var(--muted)}
+.tag{background:color-mix(in srgb,var(--up) 13%,transparent);color:var(--up);font:12px var(--sans);padding:3px 7px;border-radius:5px}
+.tag.buy{background:color-mix(in srgb,var(--down) 13%,transparent);color:var(--down)}
 .breakdown td{white-space:normal;text-align:left;font:13px/1.8 var(--sans);color:var(--text);background:var(--raised)}
 .empty{padding:28px 10px;text-align:center}
 .itemlist{white-space:normal;min-width:144px;max-width:280px;font-size:13px;color:var(--text)}
@@ -320,7 +326,7 @@ td .note{display:block;font:12px/1.6 var(--sans);color:var(--muted)}
 
 .controls{margin-bottom:16px;flex-wrap:wrap}
 #chart .amounts{width:100%;display:flex;gap:4%;align-items:end;justify-content:center;height:101px}
-.amounts i{display:block;width:28%;min-height:1px;border-radius:3px 3px 0 0;background:var(--mint)}.amounts .buy{background:var(--buy)}
+.amounts i{display:block;width:28%;min-height:1px;border-radius:3px 3px 0 0;background:var(--up)}.amounts .buy{background:var(--down)}
 #scope{max-width:53%;text-align:right}
 #leaders{margin-top:16px}.leader{padding-block:15px}
 .hint{font-size:12px}
@@ -394,8 +400,6 @@ td button{color:var(--blue)}
 .tileInfo b{font:600 13px var(--mono);color:var(--fg)}
 
 @scope (.quoteBoard){
- :scope{--up:var(--mint);--down:var(--error)}
- :scope[data-rising=red]{--up:var(--error);--down:var(--mint)}
  .rise{color:var(--up)}
  .fall{color:var(--down)}
  .flat{color:var(--muted)}

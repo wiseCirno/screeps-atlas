@@ -37,7 +37,7 @@ export function mount(shard,setDate,setSide){
       ['sell',num(sum(sales,'change'),2),num(sum(sales,'amount'))+' · '+t('qty'),'gain'],
       ['buy',num(-sum(buys,'change')||0,2),num(sum(buys,'amount'))+' · '+t('bought'),'spend'],
       ['net',sign(net),t('freight')+' · '+num(total(current,'fee'))+' '+t('energy'),tint(net)],
-      ['margin',sign(margin),products.length+' · '+t('orders'),margin<0?'minus':'violet']
+      ['margin',sign(margin),products.length+' · '+t('orders'),tint(margin)]
     ]){
       const box=$('metric-'+name)
       box.replaceChildren()
@@ -59,6 +59,7 @@ export function mount(shard,setDate,setSide){
     for(const [i,p] of points.entries()){
       const b=chart.children[i]||put(chart,'button')
       const info=p.date+'  ·  '+t('sell')+' '+num(p.sell,2)+'  /  '+t('buy')+' '+num(p.buy,2)+' Cr'
+      b.dataset.balance=tint(p.sell-p.buy)||'flat'
       b.setAttribute('aria-label',info)
       b.setAttribute('aria-pressed',p.date===day.value)
       if(p.date===day.value)label=info
@@ -80,8 +81,9 @@ export function mount(shard,setDate,setSide){
       const row=put(body,'tr'),items=current.filter(r=>r.day===p.date)
       put(put(row,'td'),'button',p.date).onclick=()=>{period=1;changeDate(p.date)}
       put(row,'td',num(p.buy,2),'spend');put(row,'td',num(p.sell,2),'gain')
-      put(row,'td',sign(sum(items,'change')))
-      put(row,'td',sign(total(items.filter(i=>i.product),'profit')))
+      const net=sum(items,'change'),margin=total(items.filter(i=>i.product),'profit')
+      put(row,'td',sign(net),tint(net))
+      put(row,'td',sign(margin),tint(margin))
     }
   }
   function select(type){

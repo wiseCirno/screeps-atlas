@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Windows builds](https://github.com/wiseCirno/screeps-atlas/releases/latest) · [Build status](https://github.com/wiseCirno/screeps-atlas/actions/workflows/release.yml)
 
-A read-only Tauri 2 desktop companion for Screeps World. Use **Explore sample data** for a synthetic, offline tour. The UI defaults to English and remembers your selection. It supports English, 简体中文, Русский and 日本語. Choose a shard, appearance, installed font and scale. This build targets Windows x64 with WebView2.
+A Tauri 2 desktop companion for Screeps World. Use **Explore sample data** for a synthetic, offline tour. The UI defaults to English and remembers your selection. It supports English, 简体中文, Русский and 日本語. Choose a shard, appearance, installed font and scale. This build targets Windows x64 with WebView2.
 
 ## Connect
 
@@ -11,25 +11,34 @@ A read-only Tauri 2 desktop companion for Screeps World. Use **Explore sample da
 3. **Remember me** is on by default. On Windows, a successful sign-in saves the token to the current user's local Windows Credential Manager. The app remembers the account ID and name with the credential and verifies the account before the first online read. Older saved credentials need one online check to upgrade. Uncheck the box on shared computers.
 4. Atlas starts on the first shard with an owned room. Choose a different shard under Preferences → Workspace, or return to Automatic. Atlas finds reserved rooms from the shard map automatically. Turning off **Remember me** deletes the credential and keeps this session active. **Disconnect** clears both the session and the credential. Closing the window keeps a remembered login. If the server is unavailable, retry or forget the saved login.
 
-The Rust gateway sends the token only to https://screeps.com over HTTPS and rejects redirects. Session-only tokens stay in memory until disconnect or exit. No passwords, third-party services, game code uploads, market orders or game writes are needed. The only POST reads map statistics. Preferences are local. The automatic dashboard cache includes the displayed transactions. Separate archives for transactions and quotes are optional. Both are stored locally without additional encryption. Disable them and save before sharing a machine. Disconnecting does not revoke a token or delete saved preferences. Revoke tokens on Screeps.
+The Rust gateway sends the token only to https://screeps.com over HTTPS and rejects redirects. Session-only tokens stay in memory until disconnect or exit. The dashboards use read access, including a POST for map statistics. Sending a private message is the only account write, and only occurs when you explicitly send one. Atlas never uploads game code or places market orders. Preferences are local. The automatic dashboard cache includes the displayed transactions. Separate archives for transactions and quotes are optional. Both are stored locally without additional encryption. Disable them and save before sharing a machine. Disconnecting does not revoke a token or delete saved preferences. Revoke tokens on Screeps.
 
 ## Desktop
 
-Select a system, light or dark appearance. All presets use the system UI font by default. On Windows, open the font picker to scroll through installed font families, search by localized or English name and press Enter to apply. The catalog stays on the device. DM Sans is also bundled. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1 through Ctrl+5 for Overview, Market, Financial statistics, PvP rankings and Room rankings and Ctrl+, for Preferences.
+Select a system, light or dark appearance. All presets use the system UI font by default. On Windows, open the font picker to scroll through installed font families, search by localized or English name and press Enter to apply. The catalog stays on the device. DM Sans is also bundled. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1 through Ctrl+6 for Overview, Market, Financial statistics, PvP rankings, Room rankings and Messages and Ctrl+, for Preferences.
 
 The first sync displays skeletons for each dashboard. Background refreshes keep the previous snapshot visible with a thin progress animation on the cards. Turn off interface animations in Appearance or use reduced motion in your OS.
 
 The desktop shell adapts the [tauri-ui](https://github.com/agmmnn/tauri-ui) external link guard and uses the shadcn/ui registry components, Radix primitives and tw-animate-css. See [third-party notices](THIRD_PARTY_NOTICES.txt).
 
+### Messages and updates
+
+**Messages** uses one inbox across shards. Open a thread or enter an exact player name to start one. The page refreshes every 30 seconds while visible. Use Ctrl+Enter to send (change to Enter in Preferences) and Shift+Enter for a new line. Preview Markdown before sending. Room and replay links open in your browser. Other URLs are shown as text. Remote images and embedded HTML are disabled. Long messages over 16,000 characters display as plain text.
+
+Threads, drafts and local read indicators live only in the current session. Atlas does not send read receipts or automatically retry failed sends. If delivery is uncertain, refresh before trying again. The demo never sends real messages.
+
+**Preferences → About** links to this repository. Checking for updates requests the latest public GitHub release without the Screeps token. A newer version opens on GitHub for manual download. Atlas does not install or run downloaded files.
+
 ### Endpoint access
 
-| Page | Read access used |
+| Page | Screeps endpoints |
 | --- | --- |
 | Connection | `auth/me`, `game/shards/info` |
 | Overview | `game/world-size`, `game/map-stats`, `user/overview`, `game/room-objects`, `game/room-overview`, `game/room-terrain`, `game/time` |
 | PvP rankings and room rankings | `game/world-size`, `game/map-stats`, optionally `experimental/pvp` for replay ticks |
 | Market | `game/market/orders-index`, `game/market/orders`, `game/market/stats`, `game/world-size` |
 | Financial statistics | `user/money-history`, `game/world-size`, `game/market/stats` |
+| Messages (optional) | GET `user/messages/index`, `user/messages/list`, `user/find`. Allow POST `user/messages/send` only for sending. |
 
 With Remember me enabled, the app keeps the latest dashboard snapshots in local WebView storage per account and shard. This includes room data, market books and financial rows. Atlas does not encrypt these snapshots. Set the lifetime under Preferences and save. Visible pages refresh on expiry (one hour by default) or on demand. Failed reads leave the last snapshot available. A missing page or modified data scope requires a first fetch. The market queue can continue to fill gaps while you use other pages. Server limits still apply.
 
@@ -45,7 +54,7 @@ Choose Session only for snapshots, turn off Remember me or disconnect to clear t
 - **Sale suggestions** compare available bids against indexed material costs and estimated freight for up to 1,000 units from a home terminal. The book time shows when Atlas read the bid. Check current orders and your reserves before selling. Estimates omit cooldowns and processing overhead. Atlas places no orders.
 - **Preferences** shows both red and green arrows for each price convention. Resource symbols are drawn locally. The sidebar and rankings render player badges from profile or map data when available.
 - **Room maps** use the same coordinates for the preview and expanded view. Click a tile to inspect its contents. Structures are drawn full and units are hidden. Click the room name for live play.
-- **Financial statistics** filters statement entries to the selected shard. Account-wide entries without a shard are excluded. Up to four account-wide pages are read per sync. The 30-day view fills progressively with seven extra days for costing. A partial history can distort averages. The local ledger resumes across launches unless set to Snapshot only. The top three rank by net proceeds, gross sales or units sold. Select a resource to filter the full sortable statement.
+- **Financial statistics** filters statement entries to the selected shard. Account-wide entries without a shard are excluded. Up to four account-wide pages are read per sync. The 30-day view fills progressively with seven extra days for costing. A partial history can distort averages. The local ledger resumes across launches unless set to Snapshot only. The selected day reflects sales less purchases. The chart and financial figures follow the market color preference. The top three rank by net proceeds, gross sales or units sold. Select a resource to filter the full sortable statement.
 - **Estimates** use seven-day purchase averages including inbound freight where available and otherwise market averages. Recipe expansion includes production energy. Standard terminal freight is estimated for the dealer only. Energy and other historical quotes may look back six days. Missing cost inputs exclude a resource from net ranking. Raw proceeds deduct freight only. Craft margins omit labor, internal transfers, power and terminal modifiers. Cash flow and craft margin overlap.
 
 ### Local history
