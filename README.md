@@ -2,15 +2,22 @@
 
 [简体中文](README.zh-CN.md) · [Windows builds](../../releases)
 
-A read-only Tauri 2 desktop companion for Screeps World. Use **Try a sample empire** for a synthetic, offline tour. The UI supports English, 简体中文, Русский and 日本語. Choose a shard, appearance, installed font and scale. The first release targets Windows x64 with WebView2.
+A read-only Tauri 2 desktop companion for Screeps World. Use **Try a sample empire** for a synthetic, offline tour. The UI supports English, 简体中文, Русский and 日本語. Choose a shard, appearance, installed font and scale. This build targets Windows x64 with WebView2.
 
 ## Connect
 
 1. Start the portable executable or run an MSI from the release page. The builds are unsigned.
-2. Use **Get token on Screeps** to sign in on [the official site](https://screeps.com/a/#!/account/auth-tokens). Create a dedicated restricted token following [Screeps' token documentation](https://docs.screeps.com/auth-tokens.html). Enter only that token in Atlas.
-3. Select your active shard. In Preferences, optionally add reserved room names, separated by commas. **Disconnect** clears the current session and returns to the sign-in page.
+2. Use **Get token** to sign in on [the official site](https://screeps.com/a/#!/account/auth-tokens). Create a dedicated restricted token following [Screeps' token documentation](https://docs.screeps.com/auth-tokens.html). Enter only that token in Atlas.
+3. **Remember me** is on by default. On Windows, a successful sign-in saves the token to the current user's local Windows Credential Manager. The app verifies it again on startup and restores your last shard. Version 0.1 had no saved credentials, so enter the token once after upgrading. Uncheck the box on shared computers.
+4. Select your active shard in the sidebar. In Preferences, optionally add reserved room names, separated by commas. Turning off **Remember me** deletes the credential and keeps this session active. **Disconnect** clears both the session and the credential. Closing the window keeps a remembered login. If the server is unavailable, retry or forget the saved login.
 
-The Rust gateway sends the token only to https://screeps.com over HTTPS and rejects redirects. It keeps the token in memory until disconnect or exit. No passwords, third-party services, game code uploads, market orders or game writes are needed. The only POST reads map statistics. Preferences are local. The optional local ledger stores normalized transactions and prices in WebView storage, scoped by account and shard. It is off by default and is not encrypted by Atlas. Disable it and save to erase that ledger before sharing a machine. Disconnecting does not revoke a token or delete saved preferences. Revoke tokens on Screeps.
+The Rust gateway sends the token only to https://screeps.com over HTTPS and rejects redirects. Session-only tokens stay in memory until disconnect or exit. No passwords, third-party services, game code uploads, market orders or game writes are needed. The only POST reads map statistics. Preferences are local. The optional local ledger stores normalized transactions and prices in WebView storage, scoped by account and shard. It is off by default and is not encrypted by Atlas. Disable it and save to erase that ledger before sharing a machine. Disconnecting does not revoke a token or delete saved preferences. Revoke tokens on Screeps.
+
+## Desktop
+
+Select a system, light or dark appearance. The default Codex preset pairs DM Sans (bundled) with the dark theme and Sarasa UI SC (when installed) with the light theme. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1/2/3 for the dashboards and Ctrl+, for Preferences.
+
+The desktop shell adapts the [tauri-ui](https://github.com/agmmnn/tauri-ui) external link guard and uses the shadcn/ui registry components, Radix primitives and tw-animate-css. See [third-party notices](THIRD_PARTY_NOTICES.txt).
 
 ### Endpoint access
 
@@ -41,7 +48,7 @@ Enable export plans in Preferences only if your bot already produces a snapshot.
 
 ## Development
 
-Install [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), stable Rust, and Node.js 22.14+ with npm. The UI uses local ES modules without a bundler.
+Install [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), stable Rust, and Node.js 22.14+ with npm. Vite bundles the React shell, local dashboard modules, fonts and Tailwind CSS. Use `npm run web` for browser-only sample data. Native sign-in requires the desktop build.
 
 ```sh
 npm ci

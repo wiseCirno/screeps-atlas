@@ -15,9 +15,10 @@ shard|Shard|分片|Шард|シャード
 account|Account|账号|Аккаунт|アカウント
 signout|Disconnect|断开连接|Отключить|ログアウト
 connect|Connect account|连接账号|Подключить аккаунт|アカウントを接続
-tag|Your Screeps World dashboard|你的 Screeps World 控制台|Ваша панель Screeps World|Screeps World ダッシュボード
-guide|Sign in on Screeps and create an auth token. Atlas uses read-only requests and keeps the token in memory for this session.|在 Screeps 官网登录并生成授权令牌。Atlas 仅读取数据，令牌只保留到本次会话结束。|Войдите в Screeps и создайте токен. Atlas только читает данные и хранит токен в памяти до выхода.|公式サイトでログインしてトークンを作成します。読み取り専用で、トークンはセッション中のみ保持されます。
-getToken|Get token on Screeps|前往 Screeps 获取令牌|Создать токен в Screeps|公式サイトでトークンを作成
+tag|Connect to Screeps|连接 Screeps|Ваша панель Screeps World|Screeps World ダッシュボード
+guide|Create a dedicated auth token on Screeps to connect your account.|在 Screeps 官网创建专用授权令牌，连接你的游戏账号。|Создайте отдельный токен в Screeps для подключения аккаунта.|Screeps 公式サイトで専用の認証トークンを作成します。
+getToken|Get token|获取令牌|Создать токен в Screeps|公式サイトでトークンを作成
+pasteToken|Paste your token|粘贴授权令牌|Вставьте токен|トークンを貼り付け
 token|Auth token|授权令牌|Токен|認証トークン
 preview|Try a sample empire|体验示例帝国|Демо-империя|サンプルを見る
 demo|Demo|演示数据|Демо|デモ
@@ -118,6 +119,7 @@ method|Shard transactions only. Craft costs use seven-day weighted purchases or 
 plan|Export plans|出口排产|Планы экспорта|出荷計画
 jobs|Read optional export plans from Memory.atlas.production|读取可选的 Memory.atlas.production 出口排产|Читать планы из Memory.atlas.production|Memory.atlas.production の出荷計画を取得
 planned|Planned quantities are excluded from sales.|计划数量不计入成交。|Планы не входят в продажи.|予定数量は売上に含まれません。
+licenses|Third-party notices|第三方许可|Сторонние лицензии|サードパーティーのライセンス
 notice|Unofficial read-only client|非官方 · 只读客户端|Неофициальный клиент для чтения|非公式・読み取り専用
 before|Previous|上一页|Назад|前へ
 after|Next|下一页|Далее|次へ
@@ -125,8 +127,41 @@ bought|Units bought|买入量|Куплено|購入数
 time|Time|成交时间|Время|時刻
 filter|Resource or room|资源或房间|Ресурс или комната|資源・部屋
 keep|Keep ledger on this device|在本机保留账单|Хранить операции на устройстве|取引履歴を端末に保存
-keepHint|Stores 37 days of transactions and prices for this shard. Turn off and save to erase. Tokens are never saved.|保留该分片近 37 天的账单和价格。关闭并保存即可清除。令牌始终不保存。|Операции и цены за 37 дней. Отключите и сохраните для удаления. Токен не хранится.|このシャードの37日分の取引と価格を保存。解除して保存すると削除。トークンは保存されません。
+keepHint|Stores 37 days of transactions and prices for this shard. Turn off and save to erase.|保留该分片近 37 天的账单和价格。关闭并保存即可清除。|Операции и цены за 37 дней. Отключите и сохраните для удаления.|このシャードの37日分の取引と価格を保存。解除して保存すると削除。
 cacheError|Local ledger unavailable. Check free space.|本地账本不可用，请检查磁盘空间。|Локальный архив недоступен.|ローカル履歴を利用できません。
+remember|Remember me|记住登录状态|Запомнить меня|ログイン状態を保存
+rememberHint|Stored in Windows Credential Manager for this user.|令牌保存在当前用户的 Windows 凭据管理器中。|Токен хранится в диспетчере учётных данных Windows.|現在のユーザーの Windows 資格情報に保存します。
+restoring|Restoring session…|正在恢复登录…|Восстановление сеанса…|ログインを復元中…
+restoreFailed|Could not restore the previous session.|上次登录暂时无法恢复。|Не удалось восстановить сеанс.|ログインを復元できません。
+forget|Forget saved login|清除已保存的登录|Удалить сохранённый вход|保存したログインを消去
+browser|Could not open the browser. Copy the address below.|无法打开默认浏览器，请复制下方地址。|Не удалось открыть браузер. Скопируйте ссылку.|ブラウザーを開けません。下のアドレスをコピーしてください。
+vault|Windows Credential Manager is unavailable. Check Windows settings or try a session without saving.|无法访问 Windows 凭据管理器，请检查系统设置，或尝试不保存登录。|Проверьте доступ к диспетчеру учётных данных Windows.|Windows 資格情報マネージャーの設定を確認してください。
+workspace|Workspace|工作区|Рабочая область|ワークスペース
+appearance|Appearance|外观|Оформление|外観
+visual|Visual style|视觉风格|Стиль|スタイル
+mode|Color mode|颜色模式|Цветовой режим|カラーモード
+modeHint|Choose light, dark or match Windows.|使用浅色或深色模式，或跟随系统设置。|Светлый, тёмный или системный режим.|ライト、ダーク、またはシステムに合わせます。
+palette|Theme|主题|Тема|テーマ
+paletteHint|Choose a preset, then adjust colors and type.|先选择一个预设，再调整颜色和字体。|Выберите тему и настройте цвета и шрифт.|プリセットから色とフォントを調整します。
+accent|Accent|强调色|Акцент|アクセント
+accentHint|Highlights and selected controls|高亮显示和选中控件的颜色|Цвет выделения и элементов|選択中の項目やボタンの色
+bg|Background|背景|Фон|背景
+bgHint|Main window and panel surfaces|应用内容与面板的背景色|Фон окна и панелей|画面とパネルの背景色
+fg|Foreground|前景|Текст|前景
+fgHint|Primary text and icons|主要文本与图标颜色|Основной текст и значки|主な文字とアイコン
+reset|Restore defaults|重置为默认设置|Сбросить|初期設定に戻す
+motion|Interface animations|界面动效|Анимации|アニメーション
+motionHint|Animate panels and controls when your system allows.|切换面板和控件时使用动效，尊重系统的减弱动画设置。|Анимация панелей с учётом системных настроек.|システムの視差効果設定に従います。
+appearanceHint|Customize the colors and typography of Atlas.|选择应用的颜色和字体。|Настройте цвета и шрифты Atlas.|色とフォントを設定します。
+saved|Saved|已保存|Сохранено|保存済み
+hide|Hide token|隐藏令牌|Скрыть токен|トークンを隠す
+show|Show token|显示令牌|Показать токен|トークンを表示
+minimize|Minimize|最小化|Свернуть|最小化
+maximize|Maximize or restore|最大化或还原|Развернуть или восстановить|最大化・元に戻す
+close|Close|关闭|Закрыть|閉じる
+collapse|Toggle sidebar|切换侧栏|Боковая панель|サイドバーの切り替え
+keyboard|Keyboard shortcuts|键盘快捷键|Горячие клавиши|キーボードショートカット
+liveAccount|Connected|已连接|Подключено|接続済み
 localOnly|Session only|仅本次会话|До выхода|セッションのみ
 allRooms|All rooms|全部房间|Все комнаты|全部屋
 lastDay|24h view|过去 24 小时|За 24 ч|過去 24 時間

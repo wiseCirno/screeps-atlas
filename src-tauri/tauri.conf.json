@@ -1,10 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Screeps Atlas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "io.github.wisecirno.screepsatlas",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../web-dist",
+    "beforeBuildCommand": "npm run web:build",
+    "beforeDevCommand": "npm run web",
+    "devUrl": "http://127.0.0.1:31743"
   },
   "app": {
     "withGlobalTauri": true,
@@ -14,14 +17,18 @@
         "label": "main",
         "width": 1376,
         "height": 894,
-        "minWidth": 944,
-        "minHeight": 640,
+        "minWidth": 940,
+        "minHeight": 658,
         "resizable": true,
-        "center": true
+        "center": true,
+        "decorations": false,
+        "visible": false,
+        "shadow": true,
+        "backgroundColor": "#1E1D1B"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
     }
   },
   "bundle": {

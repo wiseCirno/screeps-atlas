@@ -13,8 +13,8 @@ test('every language covers all static and dynamic UI labels',()=>{
     assert.equal(values.length,Object.keys(languages).length,key)
     assert.ok(values.every(Boolean))
   }
-  for(const page of ['app','overview','market','conflicts','common']){
-    const source=readFileSync(new URL('../ui/'+page+'.js',import.meta.url),'utf8')
+  for(const page of ['app.js','app.jsx','preferences.jsx','overview.js','market.js','conflicts.js','common.js']){
+    const source=readFileSync(new URL('../ui/'+page,import.meta.url),'utf8')
     for(const m of source.matchAll(/~([a-zA-Z]+)~|\bt\('([A-Za-z]+)'\)/g))assert.ok(messages[m[1]||m[2]],m[0])
   }
 })
@@ -85,4 +85,16 @@ test('opt-in archive retains only the chosen shard, drops old records and unexpe
     prices:{},unexpected:1},'shard2',now)
   assert.deepEqual(Object.keys(stored.rows),['a'])
   assert.ok(!('unexpected' in stored))
+})
+
+test('Codex follows the OS, retaining separate per-mode changes',async()=>{
+  const {colors,defaults,validColor}=await import('../ui/theme.js')
+  assert.deepEqual(colors(defaults,false),{mode:'light',accent:'#CA7554',bg:'#F8F6F1',fg:'#38342E',font:'Sarasa UI SC'})
+  assert.deepEqual(colors(defaults,true),{mode:'dark',accent:'#CA7554',bg:'#1E1D1B',fg:'#E8E4DC',font:'DM Sans'})
+  const custom={light:{bg:'invalid',font:' '},dark:{accent:'#aabbcc',font:'Consolas'}}
+  const theme={...defaults,custom}
+  assert.deepEqual(colors(theme,false),colors(defaults,false))
+  assert.equal(colors(theme,true).accent,'#AABBCC')
+  assert.equal(colors({...theme,mode:'dark'},false).font,'Consolas')
+  assert.equal(validColor('#ccc;'),false)
 })

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod vault;
 use reqwest::{redirect::Policy, Client};
 use serde_json::{json, Value};
 use std::{collections::HashMap, time::Duration};
@@ -7,12 +8,16 @@ use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Mutex;
 use tokio::time::{sleep_until, Instant};
+use vault::Secret;
 
 type Reply = Result<Value, String>;
 
 struct Gateway {
     client: Client,
-    session: Mutex<(u64, String)>,
+    credential: String,
+    #[cfg(test)]
+    profile_stub: Option<fn(&str) -> Reply>,
+    session: Mutex<(u64, Secret)>,
     next: Mutex<Instant>,
     cooldowns: Mutex<HashMap<String, Instant>>,
 }
@@ -20,18 +25,26 @@ struct Gateway {
 impl Gateway {
     fn new() -> Self {
         Self {
+            credential: vault::TARGET.into(),
+            #[cfg(test)]
+            profile_stub: None,
             client: Client::builder()
                 .redirect(Policy::none())
                 .timeout(Duration::from_secs(25))
                 .build()
                 .expect("HTTP client"),
-            session: Mutex::new((0, String::new())),
+            session: Mutex::new((0, Secret::default())),
             next: Mutex::new(Instant::now()),
             cooldowns: Mutex::new(HashMap::new()),
         }
     }
 
     async fn request(&self, token: &str, path: &str, payload: Option<Value>) -> Reply {
+        #[cfg(test)]
+        if let Some(stub) = self.profile_stub {
+            assert_eq!(path, "auth/me");
+            return stub(token);
+        }
         let endpoint = path.split('?').next().unwrap_or(path);
         if self
             .cooldowns
@@ -157,22 +170,71 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
     Ok((path, None))
 }
 
-#[tauri::command]
-async fn login(token: String, api: State<'_, Gateway>) -> Reply {
-    let token = token.trim();
-    if token.is_empty() || token.len() > 2048 || !token.bytes().all(|c| c.is_ascii_graphic()) {
+async fn sign_in(api: &Gateway, token: Secret, remember: bool, restoring: bool) -> Reply {
+    if token.is_empty() || token.len() > 2048 || !token.bytes().all(|b| b.is_ascii_graphic()) {
         return Err("denied".into());
     }
-    let profile = api.request(token, "auth/me", None).await?;
+    let profile = api.request(&token, "auth/me", None).await?;
     let mut session = api.session.lock().await;
-    *session = (session.0 + 1, token.into());
-    Ok(json!({"session":session.0,"profile":profile}))
+    if !restoring {
+        if remember {
+            vault::save(&api.credential, &token)?;
+        } else {
+            vault::erase(&api.credential)?;
+        }
+    }
+    *session = (session.0 + 1, token);
+    Ok(json!({"session":session.0,"profile":profile,"remember":remember}))
+}
+
+#[tauri::command]
+async fn login(token: String, remember: bool, api: State<'_, Gateway>) -> Reply {
+    sign_in(&api, Secret::new(token), remember, false).await
+}
+
+#[tauri::command]
+async fn restore(api: State<'_, Gateway>) -> Reply {
+    resume(&api).await
+}
+
+async fn resume(api: &Gateway) -> Reply {
+    let Some(token) = vault::load(&api.credential)? else {
+        return Ok(Value::Null);
+    };
+    // Only a validated profile can cross IPC. A network outage keeps the saved credential.
+    sign_in(api, token, true, true).await
+}
+
+#[tauri::command]
+async fn remember_login(
+    session: u64,
+    enabled: bool,
+    api: State<'_, Gateway>,
+) -> Result<(), String> {
+    set_persistence(&api, session, enabled).await
+}
+
+async fn set_persistence(api: &Gateway, session: u64, enabled: bool) -> Result<(), String> {
+    let session_data = api.session.lock().await;
+    if session_data.0 != session || session_data.1.is_empty() {
+        return Err("denied".into());
+    }
+    if enabled {
+        vault::save(&api.credential, &session_data.1)
+    } else {
+        vault::erase(&api.credential)
+    }
 }
 
 #[tauri::command]
 async fn logout(api: State<'_, Gateway>) -> Result<(), String> {
+    disconnect(&api).await
+}
+
+async fn disconnect(api: &Gateway) -> Result<(), String> {
     let mut session = api.session.lock().await;
-    *session = (session.0 + 1, String::new());
+    vault::erase(&api.credential)?;
+    *session = (session.0 + 1, Secret::default());
     Ok(())
 }
 
@@ -196,26 +258,62 @@ async fn read(
     Ok(result)
 }
 
+fn permitted_link(url: &str) -> bool {
+    let Some(path) = url.strip_prefix("https://screeps.com/a/#!/") else {
+        return false;
+    };
+    if path == "account/auth-tokens" {
+        return true;
+    }
+    let Some((kind, tail)) = path.split_once('/') else {
+        return false;
+    };
+    let Some((shard, target)) = tail.split_once('/') else {
+        return false;
+    };
+    let Some(n) = shard.strip_prefix("shard") else {
+        return false;
+    };
+    if !(1..=3).contains(&n.len()) || !n.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    match kind {
+        "room" => room(target),
+        "history" => target.split_once("?t=").is_some_and(|(name, tick)| {
+            room(name)
+                && tick.bytes().all(|n| n.is_ascii_digit())
+                && tick.parse::<u64>().is_ok_and(|t| t > 0)
+        }),
+        _ => false,
+    }
+}
+
 #[tauri::command]
 fn visit(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    if !url.starts_with("https://screeps.com/a/#!/")
-        || url.len() > 220
-        || !url
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b":/#!?=-_".contains(&b))
-    {
+    if !permitted_link(&url) {
         return Err("invalid".into());
     }
     app.opener()
         .open_url(url, None::<&str>)
-        .map_err(|_| "unavailable".into())
+        .map_err(|_| "browser".into())
 }
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .manage(Gateway::new())
-        .invoke_handler(tauri::generate_handler![login, logout, read, visit])
+        .invoke_handler(tauri::generate_handler![
+            login,
+            restore,
+            remember_login,
+            logout,
+            read,
+            visit
+        ])
         .run(tauri::generate_context!())
         .expect("Desktop unavailable");
 }
@@ -223,6 +321,81 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    #[test]
+    fn session_survives_restart_and_honors_opt_out() {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let target = format!(
+            "{}/session-test-{}-{now}",
+            vault::TARGET,
+            std::process::id()
+        );
+        let fresh = || Gateway {
+            credential: target.clone(),
+            profile_stub: Some(|s| match s {
+                "synthetic" => Ok(json!({"id":"sample","name":"Sample"})),
+                _ => Err("denied".into()),
+            }),
+            ..Gateway::new()
+        };
+        let token = || Secret::new("synthetic".into());
+        tauri::async_runtime::block_on(async {
+            let one = fresh();
+            assert_eq!(resume(&one).await.unwrap(), Value::Null);
+            sign_in(&one, token(), true, false).await.unwrap();
+            assert!(sign_in(&one, Secret::new("bad".into()), true, false)
+                .await
+                .is_err());
+            drop(one);
+
+            let mut two = fresh();
+            two.profile_stub = Some(|_| Err("network".into()));
+            assert_eq!(resume(&two).await.unwrap_err(), "network");
+            assert!(two.session.lock().await.1.is_empty());
+            let three = fresh();
+            let account = resume(&three).await.unwrap();
+            assert_eq!(account["remember"], true);
+            assert_eq!(account["profile"]["id"], "sample");
+            assert!(!account.to_string().contains("synthetic"));
+            let id = account["session"].as_u64().unwrap();
+            assert!(set_persistence(&three, id + 1, false).await.is_err());
+            set_persistence(&three, id, false).await.unwrap();
+            assert_eq!(resume(&fresh()).await.unwrap(), Value::Null);
+            set_persistence(&three, id, true).await.unwrap();
+            let four = fresh();
+            assert!(resume(&four).await.unwrap().is_object());
+            disconnect(&four).await.unwrap();
+            assert!(set_persistence(&four, id, true).await.is_err());
+            assert_eq!(resume(&fresh()).await.unwrap(), Value::Null);
+            sign_in(&three, token(), true, false).await.unwrap();
+            sign_in(&three, token(), false, false).await.unwrap();
+            assert_eq!(resume(&fresh()).await.unwrap(), Value::Null);
+        });
+    }
+
+    #[test]
+    fn links_are_exact() {
+        for url in [
+            "https://screeps.com/a/#!/account/auth-tokens",
+            "https://screeps.com/a/#!/room/shard2/E3N9",
+            "https://screeps.com/a/#!/history/shard1/W1N9?t=12345",
+        ] {
+            assert!(permitted_link(url));
+        }
+        for url in [
+            "https://screeps.com.example.net/a/#!/account/auth-tokens",
+            "https://screeps.com/a/#!/account/auth-tokens?token=123",
+            "https://screeps.com/a/#!/history/shard1/W1N9?t=12345&x=1",
+            "https://screeps.com/a/#!/room/shard2/W1S1/../",
+            "http://screeps.com/a/#!/room/shard1/W1N9",
+        ] {
+            assert!(!permitted_link(url));
+        }
+    }
+
     #[test]
     fn scoped_routes() {
         assert!(route("map", "shard1", &json!(["W0N1", "E32S30"])).is_ok());
