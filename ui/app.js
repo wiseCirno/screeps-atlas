@@ -251,7 +251,9 @@ async function load(record,account,s,page,force){
   if(page==='overview'){
     if(!terrain.has(key))terrain.set(key,{})
     const map=()=>cache.read(key+'.conflicts',{...policy(account,force),valid:currentMap},scan)
-    return overview(call,terrain.get(key),map,progress)
+    const result=await overview(call,terrain.get(key),map,progress)
+    if(auth===account)publishOverview(account,s,result).catch(()=>{})
+    return result
   }
   const days=preferences(key).ledger
   if(!db.has(key))db.set(key,{rows:{},prices:{}})
@@ -261,6 +263,17 @@ async function load(record,account,s,page,force){
     await archive(key,'put',compact(ledger,s,Date.now(),days)).catch(()=>{record.error='cacheError'})
   }
   return result
+}
+
+function publishOverview(user,shard,{at,tick,account,rooms,discoveryFailed,skipped}){
+  const data={shard,at,tick,account,partial:!!(discoveryFailed||skipped?.length),
+    rooms:rooms.map(({terrain,buildings,history,...room})=>room)}
+  return request('mcp_control',{action:'overview',session:user.session,shard,data})
+}
+export async function syncMcpOverview(user,shard,force){
+  const key=user.profile.id+'.'+shard+'.overview'
+  const data=await cache.read(key,viewOptions(user,shard,'overview',force),record=>load(record,user,shard,'overview',force))
+  if(!data||auth!==user||!await publishOverview(user,shard,data))throw 'cacheError'
 }
 
 export function stopMarket(){

@@ -3,12 +3,13 @@ import {useUpdates} from './use-updates.js'
 import {Logotype} from './components/logotype.jsx'
 import appIcon from '../src-tauri/icons/128x128.png'
 import {AccountMenu} from './components/account-menu.jsx'
+import {manualData} from './mcp-config.js'
 import {initialView,navigate,pages,shortcut} from './navigation.js'
 import {lazy,startTransition,Suspense,memo,useReducer,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Sun,Moon,Monitor,PanelLeft,Globe2,
   Download,Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
-  BookOpen,MessageSquareText,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
+  BookOpen,Server,MessageSquareText,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
 import {Label} from './components/ui/label'
@@ -29,7 +30,8 @@ const system=matchMedia('(prefers-color-scheme: dark)')
 const shardsDefault=['shard0','shard1','shard2','shard3']
 const Chat=lazy(()=>import('./components/chat.jsx'))
 const Reference=lazy(()=>import('./components/reference.jsx'))
-const routes={overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned,chat:MessageSquareText,docs:BookOpen}
+const Mcp=lazy(()=>import('./components/mcp.jsx'))
+const routes={mcp:Server,overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned,chat:MessageSquareText,docs:BookOpen}
 const modeIcon={system:Monitor,light:Sun,dark:Moon}
 const motion='animate-in fade-in slide-in-from-bottom-1 duration-200'
 const preset=()=>{
@@ -153,15 +155,21 @@ function PowerToys(){
   function go(to){
     // Keep the current page visible until a lazy tool (including its CSS) is ready.
     const apply=()=>{setReturning(to==='back');dispatch(to)}
-    if(to==='chat'||to==='docs')startTransition(apply)
+    if(to==='chat'||to==='docs'||to==='mcp')startTransition(apply)
     else apply()
   }
   const secondary=!!(tool||settings)
   const [small,minimize]=useState(stored('small')==='1')
   const [busy,waiting]=useState(desktop?'restore':false),[error,fail]=useState(''),[previous,retry]=useState(false)
   const [failedURL,linkError]=useState('')
-  const [options,setOptions]=useState(()=>({tray:stored('tray')==='on',notify:stored('notify')!=='off',showSender:stored('showSender')==='on',showPreview:stored('showPreview')==='on'}))
+  const [options,setOptions]=useState(()=>({startMinimized:stored('startMinimized')==='on',tray:stored('tray')==='on',notify:stored('notify')!=='off',showSender:stored('showSender')==='on',showPreview:stored('showPreview')==='on'}))
   const [trayError,setTrayError]=useState(false)
+  useEffect(()=>{
+    if(!user?.session||!remembered)return
+    const update=({detail})=>request('mcp_control',{action:'docs',session:user.session,shard,data:manualData(detail)}).catch(()=>{})
+    window.addEventListener('referenceUpdated',update)
+    return ()=>window.removeEventListener('referenceUpdated',update)
+  },[user,shard,remembered])
   function changeOption(key,value){
     save(key,value?'on':'off')
     setOptions(o=>({...o,[key]:value}))
@@ -177,7 +185,10 @@ function PowerToys(){
   useEffect(()=>{
     const listener=e=>setDark(e.matches)
     system.addEventListener('change',listener)
-    if(desktop)requestAnimationFrame(()=>desktop.show())
+    if(desktop)requestAnimationFrame(()=>{
+      if(stored('startMinimized')==='on')request('show_minimized').catch(()=>desktop.show())
+      else desktop.show()
+    })
     return ()=>system.removeEventListener('change',listener)
   },[])
   useEffect(()=>{
@@ -244,7 +255,7 @@ function PowerToys(){
         <Side user={user} badge={badge} page={page} go={go} small={small} onLogout={forget}/>
         <main ref={surface} className="surface" data-ui-scroll-container="">
           <div key={page+shard} className={'canvas '+motion}>
-            <Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard} paused={secondary}/>
+            {page==='mcp'?<Mcp user={user} shard={shard} remembered={remembered}/>:<Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard} paused={secondary}/>}
           </div>
         </main>
       </div>

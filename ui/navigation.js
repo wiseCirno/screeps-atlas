@@ -1,4 +1,4 @@
-export const pages=['overview','quotes','market','conflicts','territories','chat','docs']
+export const pages=['overview','quotes','market','conflicts','territories','chat','docs','mcp']
 export const initialView={page:'overview',tool:null,settings:null}
 
 // Applications and settings own separate sidebars. Keep the original dashboard underneath.

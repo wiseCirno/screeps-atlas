@@ -40,12 +40,18 @@
 .docBody ol{list-style:decimal}
 .docBody th,.docBody td{text-align:left;padding:10px;vertical-align:top;border-bottom:1px solid var(--line)}
 .docTable{overflow:auto}
-.docBody table{width:100%;font-size:13px}
-.docBody th,.docBody code,.codeExample,.signature,.docType{background:var(--hover);border-radius:5px}
+.docBody table{width:100%;font-size:13px;overflow-wrap:normal;word-break:normal;table-layout:auto}
+.docBody th{background:var(--hover);border-radius:0;white-space:nowrap}
+.docBody tr:has(>:nth-child(3))>:nth-child(-n+2){min-width:9em}
+.docBody td:first-child code{white-space:nowrap}
+.docBody td:last-child{overflow-wrap:anywhere;min-width:min(15em,40vw)}
+.docBody td>p:first-child{margin-top:0}
+.docBody td>p:last-child{margin-bottom:0}
+.docBody code,.codeExample,.signature,.docType{background:var(--hover);border-radius:5px}
 .docBody code,.docType{font:13px var(--mono);padding:3px 5px}
 .codeExample,.signature{position:relative;border-radius:9px;line-height:1.6;font:13px/1.7 var(--mono)}
 .signature{padding:12px 16px;color:var(--muted)}
-.codeExample pre{color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;overflow:auto;padding:36px 18px 16px;max-height:420px}
+.codeExample pre{color:var(--fg);white-space:pre;overflow-wrap:normal;word-break:normal;tab-size:2;overflow:auto;padding:13px 16px;max-height:420px;min-width:0;touch-action:pan-x pan-y}
 .syntax-keyword,.syntax-operator{color:var(--violet)}
 .syntax-keyword{font-weight:600}
 .syntax-comment{color:var(--muted);font-style:italic}
@@ -54,7 +60,10 @@
 .syntax-property{color:var(--link)}
 .syntax-constant,.syntax-number{color:var(--buy)}
 .syntax-punctuation{color:color-mix(in srgb,var(--fg) 80%,var(--bg))}
-.codeExample button{position:absolute;right:12px;top:7px;font-size:12px}
+.codeExample{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.codeExample pre[data-pan]{cursor:grab}
+.codeExample pre[data-pan]:active{cursor:grabbing}
+.codeExample button{margin:12px 14px 0 4px;font:12px/22px var(--typeface)}
 .docGroup svg{transition:transform .17s ease}
 .docGroup[aria-expanded=true] svg{transform:rotate(90deg)}
 .docChildren{overflow:hidden}

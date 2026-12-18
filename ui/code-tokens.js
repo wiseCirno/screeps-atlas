@@ -27,7 +27,16 @@ export function* optionTokens(text){
 }
 
 export function highlight(source,pre){
+  // Trim empty lines even when they cross upstream syntax spans.
+  const full=source.textContent
+  const start=full.match(/^(?:[ \t]*\r?\n)*/)[0].length
+  const end=full.trimEnd().length
+  let offset=0
   const append=(text,kind)=>{
+    const from=offset
+    offset+=text.length
+    if(offset<=start||from>=end)return
+    text=text.slice(Math.max(0,start-from),end-from)
     if(!kind){pre.append(text);return}
     const span=document.createElement('span')
     span.className='syntax-'+kind

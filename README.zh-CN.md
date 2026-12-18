@@ -12,6 +12,8 @@
 2. 点击「查看示例数据」即可试用。连接账号时请使用[官网生成的受限令牌](https://screeps.com/a/#!/account/auth-tokens)，[按需配置权限](docs/guide.md#endpoint-access)。
 3. 点击头像进入设置。记住登录时，令牌保存在 Windows 凭据管理器中。退出登录会保留独立的本地账单和行情归档。只有主动发送私信会写入游戏账号。
 
+**MCP 服务器** · 可选择向本机智能体开放分片快照与 API 文档的只读查询。[接入 Codex、DeepSeek Harness 或其他 MCP 客户端](docs/guide.zh-CN.md#mcp-服务器)。
+
 ## 智能体接手提示词
 
 > 先阅读 [AGENTS.md](AGENTS.md) 和相关使用指南，检查工作区，用示例数据复现问题，再完成修改并运行相关测试。交付时说明验证结果和未验证的部分。本次任务为「填写具体需求」。

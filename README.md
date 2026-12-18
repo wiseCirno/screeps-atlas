@@ -12,6 +12,8 @@ A Windows companion for Screeps World. Track your rooms, review trades, compare 
 2. Choose **Explore sample data** or connect with a [restricted Screeps token](https://screeps.com/a/#!/account/auth-tokens). [Permissions by feature](docs/guide.md#endpoint-access)
 3. Click your avatar for settings. Remembered tokens use Windows Credential Manager. Local market and ledger archives survive sign-out. Only sending a message writes to your Screeps account.
 
+**MCP server** · Give local agents read-only access to your selected shard’s snapshot and API reference. [Connect Codex, DeepSeek Harness or another MCP client](docs/guide.md#mcp-server).
+
 ## Start a coding agent
 
 > Read [AGENTS.md](AGENTS.md) and the relevant guide. Check the working tree, reproduce the issue with sample data, implement the requested change and run the affected tests. Report what you verified and any remaining limitations. Task — [describe the change].

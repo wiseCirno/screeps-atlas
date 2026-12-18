@@ -108,7 +108,7 @@ function NotificationTest({options}){
 
 const groups=[
   {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
-  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','tray']},
+  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray']},
   {key:'appearance',icon:Sun,fields:['mode','palette','font','size','motion','accent','bg','fg','personalize']},
   {key:'notifications',icon:Bell,fields:['notify','sendKey','chat','showSender','showPreview','testNotification']},
   {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
@@ -142,6 +142,28 @@ function PreferencesNav({active,select,account,badge}){
           <Icon size={17}/><span>{t(key)}</span>
         </Button>)}
     </nav>
+  </>
+}
+
+function Startup({options,changeOption}){
+  const [active,setActive]=useState(false),[busy,setBusy]=useState(true),[error,setError]=useState(false)
+  async function apply(enabled){
+    setBusy(true)
+    try{
+      setActive(await request('startup',{enabled}))
+      setError(false)
+    }catch{setError(true)}
+    finally{setBusy(false)}
+  }
+  useEffect(()=>{if(window.__TAURI__)apply(null)},[])
+  return <>
+    <Row name={t('startup')}>
+      <Switch checked={active} disabled={busy} aria-label={t('startup')} onCheckedChange={apply}/>
+    </Row>
+    {error&&<p className="error" role="alert">{t('startupError')}</p>}
+    <Row name={t('startMinimized')}>
+      <Switch checked={options.startMinimized} aria-label={t('startMinimized')} onCheckedChange={v=>changeOption('startMinimized',v)}/>
+    </Row>
   </>
 }
 
@@ -187,6 +209,7 @@ export function Settings({updates,initial,onBack,theme,values,change,badge,optio
               items={{auto:t('autoShard')+' · '+account.first,...Object.fromEntries(shards.map(k=>[k,k]))}}
               onChange={s=>{choose(s);setShard(s)}}/>
           </Row>
+          <Startup options={options} changeOption={changeOption}/>
           <Row name={t('tray')} hint={t('trayHint')}>
             <Switch checked={options.tray} aria-label={t('tray')} onCheckedChange={v=>changeOption('tray',v)}/>
           </Row>

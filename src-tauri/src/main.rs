@@ -2,6 +2,8 @@
 
 mod desktop;
 mod resize;
+mod startup;
+mod mcp;
 mod docs;
 mod fonts;
 mod updates;
@@ -23,6 +25,7 @@ struct Session {
     token: Secret,
     profile: Value,
     verified: bool,
+    remember: bool,
 }
 
 fn save_account(target: &str, token: &str, profile: &Value) -> Result<(), String> {
@@ -311,6 +314,8 @@ async fn sign_in(api: &Gateway, token: Secret, remember: bool, restoring: bool) 
     }
     let profile = api.request(&token, "auth/me", None).await?;
     let mut session = api.session.lock().await;
+    #[cfg(not(test))]
+    mcp::check_owner(&profile["id"], remember)?;
     if remember {
         save_account(&api.credential, &token, &profile)?;
     } else if !restoring {
@@ -319,6 +324,7 @@ async fn sign_in(api: &Gateway, token: Secret, remember: bool, restoring: bool) 
     *session = Session {
         id: session.id + 1,
         token,
+        remember,
         profile: profile.clone(),
         verified: true,
     };
@@ -346,11 +352,14 @@ async fn resume(api: &Gateway) -> Reply {
             if !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()) && !name.is_empty() {
                 let mut session = api.session.lock().await;
                 let profile = json!({"id":id,"name":name});
+                #[cfg(not(test))]
+                mcp::check_owner(&profile["id"], true)?;
                 *session = Session {
                     id: session.id + 1,
                     token,
                     profile: profile.clone(),
                     verified: false,
+                    remember: true,
                 };
                 return Ok(json!({"session":session.id,"profile":profile,"remember":true}));
             }
@@ -369,15 +378,19 @@ async fn remember_login(
 }
 
 async fn set_persistence(api: &Gateway, session: u64, enabled: bool) -> Result<(), String> {
-    let session_data = api.session.lock().await;
+    let mut session_data = api.session.lock().await;
     if session_data.id != session || session_data.token.is_empty() {
         return Err("denied".into());
     }
     if enabled {
         save_account(&api.credential, &session_data.token, &session_data.profile)
     } else {
+        #[cfg(not(test))]
+        mcp::revoke()?;
         vault::erase(&api.credential)
-    }
+    }?;
+    session_data.remember = enabled;
+    Ok(())
 }
 
 #[tauri::command]
@@ -387,6 +400,8 @@ async fn logout(api: State<'_, Gateway>) -> Result<(), String> {
 
 async fn disconnect(api: &Gateway) -> Result<(), String> {
     let mut session = api.session.lock().await;
+    #[cfg(not(test))]
+    mcp::revoke()?;
     vault::erase(&api.credential)?;
     *session = Session {
         id: session.id + 1,
@@ -539,6 +554,9 @@ fn visit(app: tauri::AppHandle, url: String) -> Result<(), String> {
 }
 
 fn main() {
+    if mcp::command_line() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(
             tauri_plugin_opener::Builder::new()
@@ -551,6 +569,9 @@ fn main() {
         .on_window_event(desktop::close)
         .manage(Gateway::new())
         .invoke_handler(tauri::generate_handler![
+            startup::startup,
+            startup::show_minimized,
+            mcp::mcp_control,
             fonts::installed_fonts,
             login,
             restore,

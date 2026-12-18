@@ -10,6 +10,7 @@
 | PvP and room rankings | Find recent conflicts, open replays and explore each player's territory. |
 | Messages | Search for a player, preview Markdown and exchange private messages across shards. |
 | API reference | Search the official API by object, property or method and copy examples. |
+| MCP server | Inspect sharing status, test read-only tools and copy client or service settings. |
 
 <details>
 <summary>Market preview</summary>
@@ -31,11 +32,13 @@ The Rust gateway sends the token only to https://screeps.com over HTTPS and reje
 
 ## Desktop
 
+In **Settings → General**, **Launch at Windows sign-in** applies to the current Windows user. **Start minimized** applies to manual launches too. Both start off. Disable automatic launch before moving a portable EXE or uninstalling.
+
 Click your avatar in the lower left for **Personalization**, **Settings** or **Sign out**. Search Settings by category or by an option such as “font”. General contains the language, workspace, market colors and tray behavior. Messages & notifications controls alerts and the send key. Local history controls snapshot and archive retention.
 
 Messages and API reference each use the sidebar for their own search and navigation. Use **Back to app** to return to the previous dashboard. Opening Settings with Ctrl+, from a conversation or API entry preserves your draft or reading position when you return.
 
-Select a system, light or dark appearance. All presets use the system UI font by default. On Windows, open the font picker to scroll through installed font families, search by localized or English name and press Enter to apply. The catalog stays on the device. DM Sans is also bundled. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1 through Ctrl+7 for the seven sidebar views. Ctrl+, opens Settings.
+Select a system, light or dark appearance. All presets use the system UI font by default. On Windows, open the font picker to scroll through installed font families, search by localized or English name and press Enter to apply. The catalog stays on the device. DM Sans is also bundled. Adjust colors and fonts per mode, scale the interface or turn off animations. Choosing another preset clears per-mode customizations. Use Ctrl+1 through Ctrl+8 for the eight sidebar views. Ctrl+, opens Settings.
 
 With a touchscreen, drag the title bar to move a window. Drag an edge or corner to resize it. Use the window controls to minimize, maximize or restore.
 
@@ -76,6 +79,29 @@ Threads, drafts and local read indicators live only in the current session. Powe
 With Remember me enabled, the app keeps the latest dashboard snapshots in local WebView storage per account and shard. This includes room data, market books and financial rows. PowerToys does not encrypt these snapshots. Changing the lifetime in Settings takes effect immediately. Visible pages refresh on expiry (one hour by default) or on demand. Failed reads leave the last snapshot available. A missing page or modified data scope requires a first fetch. The market queue can continue to fill gaps while you use other pages. Server limits still apply.
 
 Choose Session only for snapshots, turn off Remember me or disconnect to clear the account's dashboard snapshots. Ledger and market archives have independent retention settings and both default to 30 days.
+
+## MCP server
+
+Sign in with **Remember me**, select a shard and open **MCP server** with Ctrl+8. Enable sharing and expand any tool to try it. Sharing starts off. Choose one transport. The recommended stdio option runs a headless process on demand and works after the desktop app exits.
+
+- `account_summary` reports credits, CPU limit, GCL and Power points, pixels and account item counts.
+- `list_rooms` lists owned and reserved rooms. Use `get_room` for a single room. `resource_stock` totals storage and terminal inventory for rooms with an active terminal.
+- `search_api` returns up to 15 matches. Pass an exact ID to `get_api` for the signature, explanatory text, CPU cost and examples.
+
+The desktop app publishes a copy on overview and reference refresh. You can also use **Refresh** in the MCP view. When the app closes, agents see the last snapshot. Check `snapshotUnixMs` for freshness and `partial` for incomplete room discovery. Sharing stays on the selected shard until you turn it off and back on. Reconnect clients after doing so. The tools cannot access the game token, messages or Memory, or write to Screeps. Your agent may send tool results to its model provider.
+
+**Clients**
+
+- [Codex](https://developers.openai.com/codex/mcp/) — Merge the generated TOML into `%USERPROFILE%\.codex\config.toml`. Restart Codex and check `codex mcp get screeps`.
+- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/mcp/mcp-client) — In the desktop app open **Plugins → Connectors → Add MCP server**. Name it `screeps` and select the local command. Paste the executable path and each argument separately, without quotes. Save and test. For HTTP use URL and Bearer token, pasting only the service key. Advanced Cordis users can expand the YAML instead. Register the server once.
+- Other clients — Merge the `mcpServers` JSON. If the client cannot expand environment variables, configure Bearer authentication in its secret store.
+
+**Optional Windows service**
+
+1. Enable sharing and select HTTP. Copy the installation command, inspect the [script](../scripts/mcp-service.ps1) and run it in administrator PowerShell. It installs `ScreepsPowerToysMcp` under LocalService and grants its service SID read access to the MCP directory. One Windows profile can register the service per machine.
+2. Once the status reads **Running**, connect to `http://127.0.0.1:31742/mcp`. Copy the service key into the client's secret field or `SCREEPS_MCP_TOKEN` environment variable. Keep clipboard history private. Never use your Screeps token for MCP.
+3. The service starts automatically with Windows. Repeat installation after app upgrades to refresh the separate executable. Before uninstalling, run the copied removal command in administrator PowerShell, then turn sharing off.
+4. Turning off sharing, signing out or disabling Remember me revokes the key and clears the MCP copy in `%LOCALAPPDATA%\io.github.wisecirno.screepsatlas\mcp`. An installed service stays registered with access denied. Re-enabling generates a new key.
 
 ## Reading the views
 

@@ -66,7 +66,7 @@ export function matches(items,query){
 }
 
 let current,loading
-async function read(refresh,display){
+async function read(refresh,display,publish=true){
   if(!current){
     const cached=await snapshotStore(key,'get').catch(()=>null)
     if(cached?.html)try{current={...indexReference(cached.html),at:cached.at}}catch{}
@@ -78,6 +78,7 @@ async function read(refresh,display){
   if(!loading)loading=request('api_reference').then(async html=>{
     const at=Date.now()
     current={...indexReference(html),at}
+    if(publish)window.dispatchEvent(new CustomEvent('referenceUpdated',{detail:current}))
     await snapshotStore(key,'put',{html,at}).catch(()=>{})
     return current
   }).finally(()=>{loading=null})
@@ -105,7 +106,18 @@ export function content(blocks,items,jump,labels){
         try{await navigator.clipboard.writeText(pre.textContent);copy.textContent=labels.copied}
         catch{window.getSelection()?.selectAllChildren(pre)}
       }
-      wrap.append(copy,pre)
+      pre.tabIndex=0
+      pre.onpointerenter=()=>pre.toggleAttribute('data-pan',pre.scrollWidth>pre.clientWidth)
+      pre.onpointerdown=e=>{
+        if(e.pointerType!=='mouse'||e.button||e.shiftKey||pre.scrollWidth<=pre.clientWidth||
+          e.clientY>=pre.getBoundingClientRect().top+pre.clientHeight||e.clientX>=pre.getBoundingClientRect().left+pre.clientWidth)return
+        e.preventDefault()
+        const start=pre.scrollLeft+e.clientX
+        pre.setPointerCapture(e.pointerId)
+        pre.onpointermove=move=>{pre.scrollLeft=start-move.clientX}
+        pre.onlostpointercapture=()=>{pre.onpointermove=null}
+      }
+      wrap.append(pre,copy)
       return wrap
     }
     if(n.tagName==='A'){
