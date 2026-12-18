@@ -10,7 +10,7 @@ Screeps PowerToys is a Tauri 2, React and Vite desktop companion for Windows x64
 - Check `ui/app.js`, `ui/data.js`, `ui/snapshots.js` and `ui/archive.js` for data and cache lifetimes. Keep account and shard boundaries intact. The legacy `atlas.` keys, IndexedDB names, Tauri identifier, Windows credential target and WiX upgrade code preserve installed profiles.
 - Native commands live in `src-tauri/src/main.rs`. See `desktop.rs` for notifications and the tray, `updates.rs` for releases and `docs.rs` for the upstream API manual.
 
-- The MCP tool catalog in `ui/mcp-tools.json` feeds the UI and native dispatcher in `src-tauri/src/mcp/`. Test against synthetic snapshots in an isolated `--data` directory. Keep the service independent of the WebView and credential vault.
+- The MCP tool catalog in `ui/mcp-tools.json` feeds the UI and native dispatcher in `src-tauri/src/mcp/`. Test against synthetic snapshots in an isolated `--data` directory. The stdio process reads scoped snapshots without credentials. Connected tools use a local named pipe and the desktop gateway. Preserve per-action confirmation, timeouts and revocation.
 
 ## Working safely
 

@@ -47,3 +47,13 @@ test('examples without upstream markup preserve exact source when tokenized',()=
   for(const [text,category] of [['fill','property'],['// demo','comment'],['.15','number'],["'transparent'",'string']])
     assert.equal(byValue[text],category)
 })
+
+test('trade desk is a secondary view, transfer follows Market in the sidebar',()=>{
+  assert.deepEqual(pages.slice(0,3),['overview','quotes','terminal'])
+  const board=navigate(initialView,'quotes')
+  const trading=navigate(board,{asset:'GH2O'})
+  assert.equal(trading.tool,'trade')
+  assert.equal(trading.asset,'GH2O')
+  assert.deepEqual(navigate(trading,'back'),board)
+  assert.deepEqual(navigate(navigate(trading,'settings'),'back'),trading)
+})

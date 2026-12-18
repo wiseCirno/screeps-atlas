@@ -2,7 +2,7 @@ import {PageBar} from './navigation-controls.jsx'
 import {Resource} from './resource.jsx'
 import {resourceName} from '../resources.js'
 import {PricePanel} from './price-panel.jsx'
-import {Play,Pause,ChevronLeft,ChevronRight,ChartNoAxesCombined,TrendingUp} from 'lucide-react'
+import {Play,Pause,ChevronLeft,ChevronRight,ChartNoAxesCombined,TrendingUp,ArrowLeftRight} from 'lucide-react'
 import {useEffect,useState,useLayoutEffect,useRef} from 'react'
 import {Card} from './ui/card'
 import {Button} from './ui/button'
@@ -126,10 +126,15 @@ function Queue({feed,rows}){
       </Button></>}
   </div>
 }
-function Book({data}){
+function Book({data,trade,hold}){
   const sides=[['buy','bid','buyers','demand','rise'],['sell','ask','sellers','supply','fall']]
   return <Card className="orderDepth">
-    <div className="title"><h2>{t('orderbook')}</h2><small>{resourceName(data.type)} · Cr{data.bookAt&&' · '+stamp(data.bookAt)}</small></div>
+    <div className="title" onPointerEnter={()=>hold(true)} onPointerLeave={()=>hold(false)}
+      onFocus={()=>hold(true)} onBlur={()=>hold(false)}>
+      <h2>{t('orderbook')}</h2>
+      <Button size="sm" variant="secondary" onClick={()=>{hold(false);trade(data.type)}}><ArrowLeftRight/>{t('txTrade')}</Button>
+    </div>
+    <small className="bookMeta"><span>{resourceName(data.type)} · Cr</span>{!!data.bookAt&&<time>{stamp(data.bookAt)}</time>}</small>
     <div className="bookPair">{sides.map(([key,price,count,qty,color])=>{
       const items=data[key]?.slice(0,5)||[]
       const largest=Math.max(1,...items.map(d=>d.amount))
@@ -165,7 +170,7 @@ function Picks({rows,homes,width,choose}){
   </Card>
 }
 
-export function Quotes({account,shard,snapshot,homes,busy,paused}){
+export function Quotes({account,shard,snapshot,homes,busy,paused,trade}){
   const {at,rows,width}=snapshot
   const [search,query]=useState(''),[page,go]=useState(0),[selected,select]=useState(null)
   const [sort,order]=useState(null),[feed,bind]=useState(null)
@@ -195,7 +200,7 @@ export function Quotes({account,shard,snapshot,homes,busy,paused}){
   if(!active)return <Card>{t('empty')}</Card>
   return <div className="quoteBoard">
     <Tape list={tapeList} active={active} choose={choose} playing={playing} held={paused||held} toggle={toggle} advance={select}/>
-    <div className="quotePanels"><PricePanel data={active} hold={hold}/><Book data={active}/></div>
+    <div className="quotePanels"><PricePanel data={active} hold={hold}/><Book data={active} trade={trade} hold={hold}/></div>
     <Queue feed={feed} rows={rows}/>
     <Picks rows={rows} homes={homes} width={width} choose={choose}/>
     <Card className="record quotesList">

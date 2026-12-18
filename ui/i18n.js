@@ -1,5 +1,55 @@
 export const languages={'en':'English','zh-CN':'简体中文','ru':'Русский','ja':'日本語','zh-TW':'繁體中文',fr:'Français',ko:'한국어',es:'Español'}
 export const messages=Object.fromEntries(`overview|Overview|概览|Обзор|概要|概覽|Vue d’ensemble|개요|Resumen
+terminal|Transfer|转账|Перевод|送信|轉帳|Transfert|전송|Enviar
+txOrderId|Order ID|委托编号|Номер заявки|注文番号|委託編號|Nº d’ordre|주문 번호|N.º de orden
+txOrderReview|Review order|预览委托|Проверить заявку|注文確認|預覽委託|Vérifier l’ordre|주문 확인|Revisar orden
+txPlace|Place order|提交委托|Подать заявку|発注|送出委託|Passer l’ordre|주문 제출|Enviar orden
+txLimitPrice|Limit price|委托价格|Лимитная цена|指値|委託價格|Cours limite|지정가|Precio límite
+txOrderQty|Order quantity|委托数量|Количество|注文数量|委託數量|Quantité|주문 수량|Cantidad
+txExecuted|Filled quantity|成交数量|Исполнено|約定数量|成交數量|Quantité exécutée|체결 수량|Cantidad ejecutada
+txBids|Bids|买盘|Покупки|買い板|買盤|Achats|매수 호가|Compras
+txAsks|Asks|卖盘|Продажи|売り板|賣盤|Ventes|매도 호가|Ventas
+loadMetrics|Load all metrics|加载全部指标|Загрузить всё|すべての指標を取得|載入全部指標|Charger tous les indicateurs|모든 지표 불러오기|Cargar todos los indicadores
+txLimit|Maximum|最大数量|Максимум|最大数量|最大數量|Maximum|최대 수량|Máximo
+txReference|Select a quote to set the limit price.|点选盘口报价可填入委托价格。|Выберите котировку для лимитной цены.|気配値を選んで指値を入力できます。|點選報價可填入委託價格。|Sélectionnez un cours pour fixer la limite.|호가를 선택하여 지정가를 입력하세요.|Selecciona una cotización para fijar el precio límite.
+partialRooms|Totals include only rooms loaded so far.|当前仅统计已加载的房间。|Итоги учитывают только загруженные комнаты.|読み込み済みのルームのみ集計しています。|目前僅統計已載入的房間。|Seules les salles déjà chargées sont comptabilisées.|현재까지 불러온 방만 집계합니다.|Los totales solo incluyen las salas ya cargadas.
+txTrade|Trade|交易|Торги|取引|交易|Négocier|거래|Operar
+transfer|Transfer|转账|Перевод|送信|轉帳|Transfert|전송|Enviar
+buyNow|Buy|买入|Купить|買い|買入|Acheter|매수|Comprar
+sellNow|Sell|卖出|Продать|売り|賣出|Vendre|매도|Vender
+bidOrder|Limit buy|限价买入|Лимитная покупка|指値買い|限價買入|Achat à cours limité|지정가 매수|Compra limitada
+askOrder|Limit sell|限价卖出|Лимитная продажа|指値売り|限價賣出|Vente à cours limité|지정가 매도|Venta limitada
+txHome|My terminal|我的终端|Мой терминал|自分のターミナル|我的終端|Mon terminal|내 터미널|Mi terminal
+txReceiver|Recipient|接收方|Получатель|宛先|接收方|Destinataire|받는 사람|Destino
+txFree|Free capacity|可用容量|Свободно|空き容量|可用容量|Capacité libre|여유 공간|Espacio libre
+txReview|Review details|核对明细|Проверить|内容を確認|核對明細|Vérifier|내역 확인|Revisar
+txConfirm|Confirm once|确认执行一次|Подтвердить один раз|一度だけ実行|確認執行一次|Confirmer une fois|한 번 실행|Confirmar una vez
+txCharge|Order fee|委托手续费|Комиссия|注文手数料|委託手續費|Frais d’ordre|주문 수수료|Comisión
+txGross|Order value|委托金额|Сумма заявки|注文金額|委託金額|Montant de l’ordre|주문 금액|Importe de la orden
+txSelect|Select one order to trade at its quoted price.|选择一笔对手委托，按该笔报价成交。|Выберите встречную заявку для сделки по указанной цене.|取引する相手の注文を1件選択してください。|選擇一筆對手委託，依該筆報價成交。|Choisissez un ordre pour négocier au prix indiqué.|호가를 선택하면 해당 주문 가격으로 거래합니다.|Selecciona una orden para operar a su precio.
+txNoRooms|No active terminals on this shard.|本分片没有可用的终端。|На шарде нет активных терминалов.|このシャードには利用可能なターミナルがありません。|本分片沒有可用的終端。|Aucun terminal actif sur ce shard.|이 샤드에 사용 가능한 터미널이 없습니다.|No hay terminales activos en este shard.
+txSample|Demo only. No resources or credits will move.|演示模式，不会转移资源或扣款。|Демо без перевода ресурсов и кредитов.|デモでは資源もクレジットも移動しません。|示範模式，不會轉移資源或扣款。|Démo sans transfert ni frais.|데모에서는 자원이나 크레딧이 이동하지 않습니다.|Demo sin transferencias ni gastos.
+txSimulate|Simulate|模拟执行|Симуляция|シミュレート|模擬執行|Simuler|시뮬레이션|Simular
+txSimulated|Simulation complete. Nothing was sent.|演示完成，没有提交到游戏。|Симуляция завершена без отправки.|デモ完了。送信していません。|示範完成，沒有提交到遊戲。|Simulation terminée sans envoi.|시뮬레이션 완료. 전송하지 않았습니다.|Simulación completada sin enviar nada.
+txPermission|Confirmation sends a game command via user/console. The receipt uses Memory._sptV1 and GET user/memory.|确认后通过 user/console 执行游戏指令。回执存入 Memory._sptV1，通过 GET user/memory 读取。|Подтверждение отправит команду через user/console. Квитанция в Memory._sptV1 читается через GET user/memory.|確定後 user/console で実行し、Memory._sptV1 の結果を GET user/memory で確認します。|確認後透過 user/console 執行遊戲指令。回執存入 Memory._sptV1，透過 GET user/memory 讀取。|La confirmation utilise user/console. Reçu dans Memory._sptV1 via GET user/memory.|확인 시 user/console로 실행하고 GET user/memory로 Memory._sptV1 결과를 읽습니다.|Al confirmar se usa user/console. Se lee el recibo de Memory._sptV1 con GET user/memory.
+txListingHint|Only the fee is charged now. The order can remain inactive until you have enough stock or credits.|挂单时只扣手续费。库存或余额不足时，订单可能暂不生效。|Сейчас взимается комиссия. Без средств или запасов заявка может быть неактивна.|今は手数料のみ引かれます。在庫や残高が不足すると注文は休止します。|掛單時只扣手續費。庫存或餘額不足時，訂單可能暫不生效。|Seuls les frais sont débités. L’ordre peut rester inactif si le solde ou le stock manque.|지금은 수수료만 차감됩니다. 재고나 잔액이 부족하면 주문이 비활성화될 수 있습니다.|Solo se cobra la comisión. La orden puede quedar inactiva sin saldo o existencias.
+txWaiting|Checking receipt…|正在核对回执…|Проверка квитанции…|結果を確認中…|正在核對回執…|Vérification du reçu…|결과 확인 중…|Verificando recibo…
+txExpired|Preview expired|预览已过期|Проверка устарела|確認期限切れ|預覽已過期|Aperçu expiré|미리보기 만료|Vista previa caducada
+txRejected|Game rejected the action|游戏未执行本次操作|Действие отклонено|ゲームが操作を拒否しました|遊戲未執行本次操作|Action refusée par le jeu|게임에서 거부됨|Acción rechazada por el juego
+txConfirmed|Matched a game record|已核对游戏记录|Запись найдена|ゲームの記録と一致|已核對遊戲記錄|Opération vérifiée|게임 기록 확인됨|Registro verificado
+txFilled|Transferred|实际数量|Объём|実際の数量|實際數量|Quantité réelle|실제 수량|Cantidad real
+txAccepted|Command accepted. Check the game before repeating.|指令已受理，结果尚未核实。请先在游戏中核对，避免重复操作。|Команда принята. Перед повтором проверьте игру.|指令は受理されました。再実行前にゲームで確認してください。|指令已受理，結果尚未核實。請先在遊戲中核對，避免重複操作。|Commande acceptée. Vérifiez dans le jeu avant de réessayer.|명령 접수됨. 반복 전에 게임을 확인하세요.|Comando aceptado. Comprueba el juego antes de repetir.
+txUnknown|Result unknown. Check the game before repeating.|暂时无法确认结果。请先在游戏中核对，避免重复提交。|Результат неизвестен. Проверьте игру перед повтором.|結果は不明です。再実行前にゲームで確認してください。|暫時無法確認結果。請先在遊戲中核對，避免重複提交。|Résultat inconnu. Vérifiez le jeu avant de réessayer.|결과 불명. 다시 시도하기 전에 게임을 확인하세요.|Resultado desconocido. Verifica el juego antes de repetir.
+txPath|No terminal connection this tick.|此 tick 终端之间未连通。|Нет связи между терминалами.|この tick は接続できません。|此 tick 終端之間未連通。|Terminaux non connectés ce tick.|이번 틱에 터미널 연결 없음.|Sin conexión este tick.
+txBusy|Another request is in progress.|另一笔操作正在处理中。|Другая операция выполняется.|別の操作を処理中です。|另一筆操作正在處理中。|Opération en cours.|다른 작업 처리 중.|Operación en curso.
+txChanged|Details changed. Refresh and review again.|订单、终端或房间归属有变化，请刷新后重新核对。|Данные изменились. Обновите и проверьте.|情報が変わりました。更新して再確認してください。|訂單、終端或房間歸屬有變化，請重新整理後核對。|Les données ont changé. Actualisez et vérifiez.|내용이 바뀌었습니다. 새로고침 후 확인하세요.|Los datos cambiaron. Actualiza y revisa.
+txTerminal|Terminal unavailable or owner changed.|终端不可用或房间归属已变化。|Терминал недоступен или сменил владельца.|ターミナルが無効か所有者が変わりました。|終端不可用或房間歸屬已變更。|Terminal indisponible ou autre propriétaire.|터미널 사용 불가 또는 소유자 변경.|Terminal inactivo o con otro dueño.
+txSame|Choose a different destination.|接收房间不能是发出房间。|Выберите другую комнату.|別の部屋を選んでください。|接收房間不能是發出房間。|Choisissez une autre pièce.|다른 방을 선택하세요.|Elige otra sala.
+txFull|Insufficient terminal space.|接收终端可用容量不足。|Недостаточно места.|空き容量が不足しています。|接收終端空間不足。|Espace insuffisant.|터미널 공간 부족.|Espacio insuficiente.
+txCooling|Terminal is cooling down.|终端正在冷却。|Терминал остывает.|ターミナルのクールダウン中です。|終端正在冷卻。|Terminal en recharge.|터미널 대기 시간 중.|Terminal en enfriamiento.
+txStock|Quantity exceeds available units.|数量超过可用量。|Недостаточно ресурсов.|利用可能な数量を超えています。|數量超過可用量。|Quantité indisponible.|가용 수량 초과.|Cantidad no disponible.
+txEnergy|Insufficient energy including freight.|终端能量不足以支付本单及运费。|Не хватает энергии с учётом доставки.|送料を含むエネルギーが不足しています。|終端能量不足以支付本單及運費。|Énergie insuffisante avec le transport.|운송비 포함 에너지 부족.|Energía insuficiente con el envío.
+txCredits|Insufficient credits.|账户余额不足。|Недостаточно кредитов.|残高不足です。|帳戶餘額不足。|Solde insuffisant.|크레딧 부족.|Saldo insuficiente.
 conflicts|PvP rankings|PvP 排行榜|Рейтинг PvP|PvPランキング|PvP 排行榜|Classement PvP|PvP 순위|Clasificación PvP
 market|Financial statistics|财务统计|Финансы|財務統計|財務統計|Finances|재무 통계|Finanzas
 quotes|Market|市场|Рынок|マーケット|市場|Marché|시장|Mercado
@@ -11,14 +61,14 @@ movePct|Change|涨跌幅|Изменение|騰落率|漲跌幅|Variation|등락
 refPrice|Index price|参考价|Индекс|参考価格|參考價|Prix de référence|기준가|Precio de referencia
 buyers|Buy orders|买单数|Покупка|買い注文数|買單數|Ordres d’achat|매수 주문|Órdenes de compra
 sellers|Sell orders|卖单数|Продажа|売り注文数|賣單數|Ordres de vente|매도 주문|Órdenes de venta
-bid|Best bid|最高买价|Лучшая покупка|最高買値|最高買價|Meilleur achat|최고 매수가|Mejor compra
-ask|Best ask|最低卖价|Лучшая продажа|最低売値|最低賣價|Meilleure vente|최저 매도가|Mejor venta
+bid|Best bid|买一价|Лучшая покупка|最良買気配|最佳買價|Meilleur achat|최우선 매수호가|Mejor compra
+ask|Best ask|卖一价|Лучшая продажа|最良売気配|最佳賣價|Meilleure vente|최우선 매도호가|Mejor venta
 histHigh|High|区间高点|Максимум|高値|區間高點|Haut|고가|Máximo
 histLow|Low|区间低点|Минимум|安値|區間低點|Bas|저가|Mínimo
 tradeVol|Volume|成交量|Объём|出来高|成交量|Volume|거래량|Volumen
-demand|Bid size|求购量|Спрос|買い数量|求購量|Demande|매수 잔량|Demanda
-supply|Ask size|在售量|Предложение|売り数量|在售量|Offre|매도 잔량|Oferta
-orderbook|Order book|买卖盘口|Стакан|注文板|買賣盤口|Carnet d’ordres|호가창|Libro de órdenes
+demand|Total bid size|委买总量|Объём покупок|買い注文総量|委買總量|Volume à l’achat|총 매수 잔량|Volumen de compra
+supply|Total ask size|委卖总量|Объём продаж|売り注文総量|委賣總量|Volume à la vente|총 매도 잔량|Volumen de venta
+orderbook|Order book|盘口|Стакан|板情報|委託簿|Carnet d’ordres|호가창|Libro de órdenes
 historyWindow|Last 15 days · Daily average and volume|近 15 天 · 日均成交价与成交量|15 дней · Средняя цена и объём|直近15日 · 日次平均と出来高|近 15 天 · 日均成交價與成交量|15 derniers jours · Moyenne et volume quotidiens|최근 15일 · 일평균 가격 및 거래량|Últimos 15 días · Media diaria y volumen
 loadedBooks|Order books loaded|已读盘口|Стаканы загружены|取得済み注文板|已讀盤口|Carnets chargés|불러온 호가창|Libros cargados
 quoteGuide|Books and history load in the background. Prices and availability can change. The table compares daily averages over up to 15 trading days.|后台按额度逐步读取每种资源的盘口和历史。表格高低点取最近 15 个有成交记录的日均价，实际下单前请核对最新挂单。|Заявки и история загружаются в фоне. Таблица сравнивает средние цены за 15 торговых дней.|板と履歴を順次取得。表の高値・安値は直近15取引日の日次平均から算出。|後臺按額度逐步讀取每種資源的盤口和歷史。表格高低點取最近 15 個有成交記錄的日均價，實際下單前請核對最新掛單。|Les carnets et l’historique se chargent en arrière-plan. Les prix et les quantités peuvent changer. Les moyennes couvrent jusqu’à 15 jours de cotation.|호가와 내역을 백그라운드에서 불러옵니다. 가격과 수량은 변동될 수 있습니다. 표에는 최대 15거래일의 일평균 가격이 표시됩니다.|Los libros y el historial se cargan en segundo plano. Los precios y la disponibilidad pueden variar. Se comparan hasta 15 días de negociación.
@@ -230,7 +280,7 @@ method|Shard transactions only. Craft costs use seven-day weighted purchases or 
 licenses|Third-party notices|第三方许可|Сторонние лицензии|サードパーティーのライセンス|第三方許可|Licences tierces|타사 라이선스|Licencias de terceros
 notice|Unofficial companion for Screeps World|非官方 Screeps World 客户端|Неофициальный клиент Screeps World|非公式 Screeps World クライアント|非官方 Screeps World 客戶端|Compagnon non officiel de Screeps World|Screeps World 비공식 도우미|Aplicación no oficial de Screeps World
 chat|Messages|私信|Сообщения|メッセージ|私訊|Messages|메시지|Mensajes
-findPlayer|Exact player name|输入完整玩家名|Точное имя игрока|プレイヤー名を入力|輸入完整玩家名|Nom exact du joueur|정확한 플레이어 이름|Nombre exacto
+findPlayer|Search players|搜索玩家|Поиск игроков|プレイヤーを検索|搜尋玩家|Chercher un joueur|플레이어 검색|Buscar jugadores
 newChat|Start a conversation|发起会话|Начать диалог|会話を開始|發起會話|Nouvelle conversation|새 대화|Nueva conversación
 unread|Unread|未读|Не прочитано|未読|未讀|Non lu|읽지 않음|Sin leer
 firstMessage|Send the first message|发送第一条消息|Отправьте первое сообщение|最初のメッセージを送信|傳送第一條訊息|Envoyez le premier message|첫 메시지를 보내세요|Envía el primer mensaje
@@ -309,29 +359,57 @@ accessKeys|Access keys|访问密钥|Ключи доступа|アクセスキー
 expansionRank|Expansion rank|扩张排名|Ранг экспансии|拡張順位|擴張排名|Rang d’expansion|확장 순위|Puesto de expansión
 powerRank|Power rank|Power 排名|Ранг Power|Power 順位|Power 排名|Rang Power|Power 순위|Puesto de Power
 nextGcl|To next GCL|距下一 GCL|До следующего GCL|次の GCL まで|距下一 GCL|Prochain GCL|다음 GCL까지|Siguiente GCL
+debugMode|Debug mode|调试模式|Режим отладки|デバッグモード|偵錯模式|Mode débogage|디버그 모드|Modo de depuración
+debugHint|Show the demo account on the sign-in screen. Turning this off exits the demo.|在登录界面显示演示账号。关闭时将退出演示。|Показать демо на экране входа. Отключение завершит демо.|ログイン画面でデモを表示。オフにするとデモを終了します。|在登入畫面顯示示範帳號。關閉時會退出示範。|Afficher le compte démo à la connexion. Désactiver pour quitter la démo.|로그인 화면에 데모 계정을 표시합니다. 끄면 데모가 종료됩니다.|Muestra la demo al iniciar sesión. Desactivarlo cierra la demo.
 mcp|MCP server|MCP 服务器|Сервер MCP|MCP サーバー|MCP 伺服器|Serveur MCP|MCP 서버|Servidor MCP
 mcpOn|Sharing|共享中|Доступ открыт|共有中|共享中|Partage actif|공유 중|Compartiendo
 mcpOff|Off|已关闭|Выключено|オフ|已關閉|Désactivé|꺼짐|Desactivado
 mcpRemember|Sign in and enable Remember me to share snapshots.|请先登录并启用「记住登录状态」，再共享快照。|Войдите и включите запоминание входа.|ログイン状態の保存を有効にしてください。|請先登入並啟用「記住登入狀態」再分享快照。|Connectez-vous et activez la mémorisation du compte.|로그인 후 로그인 상태 유지를 켜세요.|Inicia sesión y activa Recordarme para compartir datos.
-mcpHint|Share this shard’s overview and API reference with local agents. Closing the app leaves the last snapshot available.|向本机智能体共享此分片的概览和 API 文档。应用退出后仍可读取最后一次同步的数据。|Локальным агентам доступны обзор шарда и API. После выхода из приложения остаётся последний снимок.|ローカルのエージェントにこのシャードの概要と API を共有。終了後は最後のデータを参照できます。|向本機代理程式分享此分片概覽與 API 文件。關閉應用程式後仍可讀取上次快照。|Partagez le résumé de ce shard et la documentation API avec les agents locaux. Le dernier instantané reste accessible après fermeture.|이 샤드 개요와 API 문서를 로컬 에이전트와 공유합니다. 앱 종료 후에도 마지막 데이터가 유지됩니다.|Comparte el resumen de este shard y la documentación con agentes locales. Los últimos datos siguen disponibles al cerrar la aplicación.
-mcpPrivacy|Read only. Disabling sharing or signing out clears the MCP copy and revokes its key.|只读。关闭共享或退出登录会清除 MCP 副本并撤销密钥。|Только чтение. Отключение или выход удаляет копию и отзывает ключ.|読み取り専用。共有の停止やログアウト時にコピーとキーを削除します。|唯讀。關閉分享或登出將清除 MCP 副本並撤銷金鑰。|Lecture seule. Désactiver ou se déconnecter supprime la copie et révoque la clé.|읽기 전용입니다. 공유를 끄거나 로그아웃하면 복사본과 키가 삭제됩니다.|Solo lectura. Al desactivar o cerrar sesión se borra la copia y se revoca la clave.
 mcpShard|Turn sharing off and on to share this shard instead.|共享的是其他分片。关闭后重新开启即可共享当前分片。|Отключите и включите доступ для текущего шарда.|共有を再度オンにすると現在のシャードへ切り替わります。|重新開啟分享可切換至目前的分片。|Réactivez le partage pour ce shard.|공유를 껐다 켜 현재 샤드로 전환하세요.|Vuelve a activar para compartir este shard.
 mcpTools|Available tools|可用工具|Инструменты|利用可能なツール|可用工具|Outils disponibles|사용 가능한 도구|Herramientas disponibles
+mcpHint|Share this shard’s overview, rankings and API reference. The latest snapshots remain available when the app closes.|向本机智能体共享当前分片的概览、排行榜和 API 文档。应用退出后仍可读取最近的快照。|Сводка, рейтинги и справочник доступны и после закрытия приложения.|概要、ランキング、API の最新のスナップショットは終了後も利用できます。|分享目前分片的概覽、排行榜及 API 文件。關閉應用程式後仍可讀取快照。|Partagez le bilan, les classements et la documentation. Les instantanés restent accessibles après fermeture.|개요, 순위 및 API 문서를 공유합니다. 앱을 닫아도 스냅샷은 유지됩니다.|Comparte el resumen, las clasificaciones y la API. Las capturas siguen disponibles al cerrar la aplicación.
+mcpPrivacy|Disabling sharing or signing out revokes access and clears MCP snapshots.|关闭共享或退出登录后将撤销访问权限并清除 MCP 快照。|Выход или отключение доступа удаляет снимки MCP.|ログアウトまたは共有停止でアクセス権と保存データを削除します。|停止分享或登出時會撤銷存取權並清除 MCP 快照。|La déconnexion ou l’arrêt du partage efface les instantanés MCP et révoque l’accès.|로그아웃하거나 공유를 끄면 MCP 스냅샷과 접근 권한이 삭제됩니다.|Al salir o desactivar el acceso se borran las capturas de MCP.
+mcpDesktop|Desktop tools|桌面工具|Инструменты приложения|デスクトップツール|桌面工具|Outils de bureau|데스크톱 도구|Herramientas de escritorio
+mcpLiveHint|While the app is open, local clients can read holdings, trades and private messages. Each transfer, order or message requires your approval here.|应用运行时允许本机客户端读取库存、账单和私信。转账、交易和发送私信均须在应用内逐笔确认。|Пока приложение открыто, клиенты могут читать запасы, сделки и личные сообщения. Отправка и сделки требуют подтверждения.|起動中は在庫、取引、私信の読み取りを許可します。送信と注文には毎回確認が必要です。|程式執行期間允許本機用戶端讀取庫存、帳單和私訊。轉帳、交易和傳送私訊都須逐筆確認。|Les clients locaux peuvent lire les stocks, transactions et messages privés lorsque l’application est ouverte. Chaque envoi ou ordre nécessite votre accord.|앱 실행 중 로컬 클라이언트에 재고, 거래 내역 및 쪽지 읽기를 허용합니다. 전송과 주문은 매번 승인이 필요합니다.|Con la aplicación abierta, los clientes locales pueden leer el inventario, las operaciones y los mensajes privados. Cada envío y orden requiere aprobación.
+mcpReady|Connected|已连接|Подключено|接続中|已連線|Connecté|연결됨|Conectado
+mcpOffline|Disconnected|未连接|Отключено|未接続|未連線|Déconnecté|연결 끊김|Desconectado
+mcpWrite|Requires approval|需要确认|Нужно подтверждение|確認が必要|需要確認|Approbation requise|승인 필요|Requiere aprobación
+mcpConfirm|A local agent requested this action. Review the details before confirming.|本机智能体请求执行此操作。请核对明细后再确认。|Запрос от локального агента. Проверьте данные перед подтверждением.|ローカルエージェントの要求です。内容をご確認ください。|本機代理程式提出此要求。請先核對明細。|Un agent local demande cette opération. Vérifiez avant de confirmer.|로컬 에이전트가 요청한 작업입니다. 승인 전에 확인하세요.|Un agente local ha solicitado esta acción. Revísala antes de confirmar.
+mcpReview|Review request|核对请求|Проверить|内容を確認|核對請求|Vérifier|요청 검토|Revisar
+searchTools|Search tools|搜索工具|Поиск инструментов|ツールを検索|搜尋工具|Rechercher un outil|도구 검색|Buscar herramientas
+rankTools|Rankings|排行榜|Рейтинги|ランキング|排行榜|Classements|순위|Clasificaciones
+room_history|Room trends|房间发展趋势|Динамика комнаты|ルームの推移|房間發展趨勢|Tendances par salle|방 추이|Tendencias de sala
+api_cpu|CPU cost|API 开销|Стоимость CPU|CPU コスト|API 開銷|Coût CPU|CPU 비용|Coste de CPU
+list_api|Filter API|筛选 API|Фильтр API|API 絞り込み|篩選 API|Filtrer les API|API 필터|Filtrar API
+room_rankings|Room rankings|房间数量榜|Рейтинг комнат|ルーム数順位|房間數量榜|Classement des salles|방 수 순위|Clasificación por salas
+player_rooms|Player territory|玩家房间分布|Территория игрока|領地|玩家房間分布|Territoire|플레이어 영토|Territorio
+pvp_rankings|PvP rankings|PvP 伤害榜|Рейтинг PvP|PvP ランキング|PvP 傷害榜|Classement PvP|PvP 순위|Clasificación PvP
+player_battles|Battle replays|玩家交战回放|Повторы боёв|戦闘リプレイ|玩家交戰回放|Revoir les combats|전투 다시 보기|Repeticiones
+refresh_data|Refresh data|同步数据|Обновить данные|データ更新|同步資料|Actualiser les données|데이터 동기화|Actualizar datos
+account_ranks|Season ranks|赛季排名|Рейтинг сезона|シーズン順位|賽季排名|Classement saisonnier|시즌 순위|Puestos de temporada
+room_activity|Activity ranking|玩家发展排行|Активность|活動順位|玩家發展排行|Classement par activité|활동 순위|Clasificación por actividad
+room_map|Room map|房间布局|Карта комнаты|ルームマップ|房間佈局|Plan de salle|방 지도|Mapa de sala
+search_players|Find players|搜索玩家|Найти игрока|プレイヤー検索|搜尋玩家|Chercher un joueur|플레이어 검색|Buscar jugadores
+terminals|Active terminals|可用终端|Терминалы|ターミナル一覧|可用終端|Terminaux actifs|활성 터미널|Terminales activos
+transport_cost|Freight estimate|运费估算|Стоимость доставки|輸送費の見積もり|運費估算|Estimation du transport|운송비 예상|Coste de envío
+market_quotes|Quotes|物资行情|Котировки|相場|物資行情|Cotations|시세|Cotizaciones
+order_book|Order book|买卖盘口|Стакан|板情報|委買委賣|Carnet d’ordres|호가창|Libro de órdenes
+market_chart|Studies|走势和技术指标|Индикаторы|テクニカル指標|走勢和技術指標|Indicateurs|기술적 지표|Indicadores
+sale_picks|Sale ideas|推荐出售的物资|Идеи для продажи|売却候補|建議出售物資|Ventes suggérées|판매 추천|Ventas sugeridas
+recipe|Input cost|加工成本|Себестоимость|加工費|加工成本|Coût de production|가공 비용|Coste de producción
+ledger|Transactions|交易流水|Операции|取引履歴|交易紀錄|Transactions|거래 내역|Transacciones
+finance_summary|Cash flow & profit|收支和利润|Доход и прибыль|収支と利益|收支和利潤|Trésorerie et profit|수지 및 이익|Flujo y beneficio
+inbox|Inbox|私信列表|Входящие|受信箱|私訊清單|Boîte de réception|받은 쪽지|Bandeja de entrada
+conversation|Conversation|读取私信|Диалог|会話|讀取私訊|Conversation|대화|Conversación
+trade|Buy or sell|买入或卖出|Купить или продать|売買|買入或賣出|Acheter ou vendre|매수 또는 매도|Comprar o vender
+place_order|Limit order|提交限价委托|Лимитная заявка|指値注文|送出限價委託|Ordre limité|지정가 주문|Orden limitada
+send_message|Send message|发送私信|Отправить сообщение|メッセージ送信|傳送私訊|Envoyer un message|쪽지 보내기|Enviar mensaje
 mcpSetup|Connect|接入配置|Подключение|接続|連線設定|Connexion|연결|Conexión
 mcpTry|Try it|试运行|Выполнить|実行|試用|Essayer|실행|Probar
 mcpClient|Client|客户端|Клиент|クライアント|用戶端|Client|클라이언트|Cliente
 mcpGeneric|Generic|通用|Другие|汎用|通用|Autre|일반|General
 mcpError|Operation failed. Check access and snapshot times.|操作未完成，请检查访问权限和快照时间。|Ошибка. Проверьте доступ и время снимка.|アクセス権と更新日時を確認してください。|操作失敗，請檢查權限及快照時間。|Vérifiez les droits et la date des données.|권한과 데이터 시간을 확인하세요.|Revisa el acceso y las fechas de los datos.
 mcpStdio|The client launches a local process on demand. No service or port required.|客户端按需启动本地进程，无需安装服务或开放端口。|Клиент сам запускает процесс без службы и порта.|クライアントが必要時に起動します。サービスやポートは不要です。|用戶端按需啟動本機程序，無需服務或連接埠。|Le client lance le processus à la demande, sans service ni port.|클라이언트가 필요할 때 실행합니다. 서비스나 포트가 필요 없습니다.|El cliente inicia el proceso bajo demanda sin servicio ni puerto.
-mcpHttp|Run the copied command in administrator PowerShell. Repeat installation after app updates.|在管理员 PowerShell 中运行复制的命令。应用升级后请重新运行安装命令。|Выполните команду в PowerShell администратора. Повторите после обновления.|管理者 PowerShell でコピーしたコマンドを実行。更新後は再インストールしてください。|在系統管理員 PowerShell 執行指令。更新後請重新安裝。|Exécutez la commande dans PowerShell administrateur. Répétez après mise à jour.|관리자 PowerShell에서 실행하세요. 업데이트 후 재설치하세요.|Ejecuta el comando en PowerShell como administrador. Repite al actualizar.
-mcpInstall|Copy install command|复制安装命令|Команда установки|インストール手順をコピー|複製安裝指令|Copier l’installation|설치 명령 복사|Copiar instalación
-mcpRemove|Copy removal command|复制卸载命令|Команда удаления|削除手順をコピー|複製移除指令|Copier la désinstallation|제거 명령 복사|Copiar desinstalación
-mcpKeyHint|Set SCREEPS_MCP_TOKEN in the client environment to the service key. Never use your game token.|将服务密钥设为客户端环境变量 SCREEPS_MCP_TOKEN。切勿使用游戏令牌。|Укажите ключ службы в SCREEPS_MCP_TOKEN. Не используйте игровой токен.|SCREEPS_MCP_TOKEN にサービスキーを設定。ゲームトークンは禁止です。|將服務金鑰設為 SCREEPS_MCP_TOKEN，請勿使用遊戲權杖。|Placez la clé du service dans SCREEPS_MCP_TOKEN. N’utilisez jamais le jeton du jeu.|SCREEPS_MCP_TOKEN에 서비스 키를 설정하세요. 게임 토큰을 사용하지 마세요.|Asigna la clave de servicio a SCREEPS_MCP_TOKEN. Nunca uses el token del juego.
-mcpKey|Copy service key|复制服务密钥|Копировать ключ|サービスキーをコピー|複製服務金鑰|Copier la clé|서비스 키 복사|Copiar clave
-running|Running|运行中|Работает|稼働中|執行中|En marche|실행 중|En ejecución
-stopped|Stopped|已停止|Остановлена|停止|已停止|Arrêté|중지됨|Detenido
-absent|Not installed|未安装|Не установлена|未導入|尚未安裝|Non installé|설치 안 됨|Sin instalar
-unknownService|Unknown|未知|Неизвестно|不明|未知|Inconnu|알 수 없음|Desconocido
 account_summary|Account and assets|账号与资产|Аккаунт и активы|アカウントと資産|帳號與資產|Compte et avoirs|계정 및 자산|Cuenta y activos
 list_rooms|Room overview|房间概览|Обзор комнат|ルーム概要|房間概覽|Aperçu des salles|방 개요|Resumen de salas
 get_room|Room details|房间详情|Сведения о комнате|ルーム詳細|房間詳情|Détail de la salle|방 정보|Detalle de sala
@@ -348,7 +426,6 @@ mcpCommand|Launch command|启动命令|Команда|起動コマンド|啟動�
 mcpArg|Argument|参数|Аргумент|引数|參數|Argument|인수|Argumento
 mcpName|Name|名称|Имя|名前|名稱|Nom|이름|Nombre
 mcpHarness|In Plugins → Connectors, add an MCP server. Enter each argument separately.|在「插件 → 连接器」中添加 MCP 服务器。本地命令的每个参数单独填一行。|Добавьте сервер в разделе плагинов и подключений. Аргументы вводите по одному.|プラグイン → コネクターで MCP サーバーを追加。引数は個別に入力します。|在「外掛程式 → 連接器」新增 MCP 伺服器，每個參數單獨填一行。|Dans Plugins → Connecteurs, ajoutez un serveur MCP. Saisissez chaque argument séparément.|플러그인 → 커넥터에서 MCP 서버를 추가하고 인수를 개별 입력하세요.|En Plugins → Conectores, añade un servidor MCP. Introduce cada argumento por separado.
-mcpBearer|Choose Bearer token and paste the service key without a prefix.|认证选「Bearer 令牌」，粘贴服务密钥，无需加前缀。|Выберите Bearer и вставьте ключ службы без префикса.|Bearer を選択し、サービスキーのみを貼り付けます。|驗證選 Bearer，直接貼上服務金鑰，不加前綴。|Choisissez Bearer et collez la clé du service sans préfixe.|Bearer 토큰을 선택하고 접두사 없이 서비스 키만 붙여넣으세요.|Elige Bearer y pega la clave de servicio sin prefijo.
 startup|Launch at Windows sign-in|开机自启|Запуск при входе в Windows|Windows ログイン時に起動|開機自動啟動|Lancer à l’ouverture de session Windows|Windows 로그인 시 실행|Iniciar al entrar en Windows
 startupError|Could not access Windows startup settings.|无法访问 Windows 启动设置。|Настройки автозапуска недоступны.|自動起動の設定にアクセスできません。|無法存取 Windows 啟動設定。|Paramètres de démarrage inaccessibles.|시작 설정에 접근할 수 없습니다.|No se pudo acceder al inicio automático.
 startMinimized|Start minimized|启动时最小化|Запускать свёрнутым|最小化して起動|啟動時最小化|Démarrer réduit|최소화하여 시작|Iniciar minimizado

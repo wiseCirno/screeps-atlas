@@ -2,10 +2,10 @@ import {memo,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} fro
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import breaks from 'remark-breaks'
-import {MessageSquareText,RefreshCw,Send,Search,Eye,PenLine,LoaderCircle} from 'lucide-react'
+import {MessageSquareText,RefreshCw,Send,Eye,PenLine,LoaderCircle} from 'lucide-react'
 import {Secondary} from './secondary.jsx'
 import {Button} from './ui/button'
-import {Input} from './ui/input'
+import {PlayerSearch} from './player-search.jsx'
 import {IconButton} from './controls.jsx'
 import {badgeIcon} from '../badge.js'
 import {request,desc,stored} from '../app.js'
@@ -120,7 +120,6 @@ function Thread({box,state}){
 export default function Chat({account,shard,onBack,paused}){
   const box=forAccount(account,shard)
   const state=useSyncExternalStore(box.subscribe,box.snapshot)
-  const [name,type]=useState('')
   const {busy,searching,sending,active,peers,inboxError,searchError}=state
   useEffect(()=>{
     if(paused)return
@@ -132,13 +131,8 @@ export default function Chat({account,shard,onBack,paused}){
   },[box,paused])
   const sidebar=(
       <div className="peers">
-        <form onSubmit={async e=>{e.preventDefault();if(await box.find(name))type('')}}>
-          <Input type="search" maxLength={64} value={name} disabled={searching||sending} placeholder={t('findPlayer')}
-            aria-label={t('findPlayer')} onChange={e=>type(e.target.value)}/>
-          <Button type="submit" size="icon-sm" variant="ghost" aria-label={t('newChat')} disabled={!name.trim()||searching||sending}>
-            {searching?<LoaderCircle className="animate-spin"/>:<Search/>}
-          </Button>
-        </form>
+        <PlayerSearch key={shard} account={account} shard={shard} known={peers.map(p=>p.name)}
+          label="newChat" busy={searching} disabled={sending||searching} onPick={box.find}/>
         {(searchError||inboxError)&&<p role="alert">{issue(searchError||inboxError)}</p>}
         <div className="peerList">
           {!peers.length&&<p>{busy?t('loading'):t('empty')}</p>}
@@ -157,7 +151,7 @@ export default function Chat({account,shard,onBack,paused}){
   return <Secondary kind="mailbox" sidebar={sidebar} onBack={onBack} paused={paused}>
     <div className="mailTitle"><h1>{t('chat')}</h1>
       <small>{t(account.demo?'demoChat':'mailSync')}</small>
-      <IconButton label={t('refresh')} icon={RefreshCw} cls={busy?'syncInbox':''} disabled={busy||sending} onClick={box.refresh}/>
+      <IconButton label={t('refresh')} icon={RefreshCw} cls={busy?'syncInbox':''} disabled={busy||sending} onClick={()=>box.refresh(true)}/>
     </div>
     {active?<Thread key={active.id} state={state} box={box}/>:
       <div className="chatEmpty"><MessageSquareText size={30}/>{t('newChat')}</div>}

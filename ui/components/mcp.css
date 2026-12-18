@@ -19,8 +19,22 @@
 .mcpSplit>section:first-child header{margin-bottom:14px}
 .mcpSetup{display:flex;flex-direction:column;gap:13px;align-items:flex-start}
 .mcpSetup header,.mcpPage pre{width:100%}
-.mcpSetup .choice{margin-left:0;max-width:100%;overflow-x:auto}
-.mcpSetup header .choice{margin-left:auto}
+.mcpSetup .choice{margin:0;max-width:100%;min-width:0;overflow:visible;padding-block:1px}
+.mcpSetup .segmented{max-width:100%;height:auto;flex-wrap:wrap;overflow:visible}
+.mcpSetup .segmented button{font-size:13px;padding-inline:9px}
+.mcpSetup header code{color:var(--muted)}
+.desktopAccess{display:flex;align-items:center;justify-content:space-between;gap:24px;background:var(--card);border-radius:12px;padding:16px 20px}
+.desktopAccess p{margin:4px 0 0}
+.mcpSplit h3{margin:20px 0 8px;color:var(--muted);font-size:13px;font-weight:500}
+.operation[data-write=true] summary span{color:var(--link);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.operation summary small{text-align:right}
+.operation form{align-items:flex-end}
+.operation label{display:grid;gap:4px;color:var(--muted);font-size:12px}
+.operation label:has(textarea){width:100%}
+.operation textarea{background:var(--chrome);padding:8px;border-radius:8px;color:var(--fg)}
+.operation .opContent{min-width:0}
+.operation summary b{overflow-wrap:anywhere;min-width:0}
+
 .mcpSetup small{overflow-wrap:anywhere}
 .mcpPage pre{padding:14px;border-radius:8px;overflow:auto;max-height:330px;background:var(--chrome);font:12px/1.7 var(--mono);user-select:text}
 .mcpPage small svg{display:inline;vertical-align:middle;color:var(--mint)}

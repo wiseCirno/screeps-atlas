@@ -95,3 +95,23 @@ test('offline demo sends and replies stay in its own session',async()=>{
   await other.refresh()
   assert.ok(!other.snapshot().peers.some(p=>p.name==='Example'))
 })
+
+test('reopening and polling unchanged mail avoids thread reads, explicit refresh bypasses both caches',async t=>{
+  let now=Date.now()
+  t.mock.method(Date,'now',()=>now)
+  const calls=[]
+  const data=structuredClone(inbox)
+  const box=mailbox(self,async(kind,arg)=>{calls.push([kind,arg]);return kind==='inbox'?data:thread})
+  await box.refresh()
+  await box.refresh()
+  assert.equal(calls.length,2)
+  now+=30000
+  await box.refresh()
+  assert.deepEqual(calls.slice(2),[['inbox',undefined]])
+  data.messages[0].message._id='2'
+  now+=30000
+  await box.refresh()
+  assert.deepEqual(calls.slice(3),[['inbox',undefined],['thread',ada.id]])
+  await box.refresh(true)
+  assert.deepEqual(calls.slice(5),[['inbox',true],['thread',ada.id]])
+})

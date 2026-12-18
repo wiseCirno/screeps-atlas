@@ -1,7 +1,7 @@
 import {PageBar} from './navigation-controls.jsx'
 import {badgeIcon} from '../badge.js'
 import {activityLabels,metrics,orderedOwners} from '../activity.js'
-import {desc,readActivity} from '../app.js'
+import {desc,readActivity,localActivity} from '../app.js'
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {Crosshair} from 'lucide-react'
 import {Card} from './ui/card'
@@ -56,44 +56,44 @@ function Distribution({data,current,pick,shard}){
   </Card>
 }
 
-function useActivity({snapshot,shard,account,paused,busy}){
-  const [state,update]=useState({}),[retry,request]=useState({})
+function useActivity({snapshot,shard,account,paused,busy},metric){
+  const [state,update]=useState({}),[retry,request]=useState({}),[all,expand]=useState(null)
   useEffect(()=>{
     if(account.demo||paused||busy||!snapshot.owners.length)return
-    let live=true,timer
+    let live=true
     async function load(){
-      const columns={}
-      for(const metric of metrics){
+      const columns=await localActivity(account,shard,snapshot,metrics)
+      if(!live)return
+      const wanted=all===snapshot?[metric,...metrics.filter(k=>k!==metric)]:[metric]
+      for(const key of wanted){
         if(!live)return
+        if(columns[key])continue
+        update({snapshot,columns:{...columns},pending:key})
         try{
-          columns[metric]=await readActivity(account,shard,snapshot,metric,retry.metric===metric&&retry.snapshot===snapshot)
-          if(live)update({snapshot,columns:{...columns}})
+          columns[key]=await readActivity(account,shard,snapshot,key,retry.metric===key&&retry.snapshot===snapshot)
         }catch(error){
-          if(!live)return
-          update({snapshot,columns,error:desc(error),failed:metric})
-          if(['limited','network','incomplete'].includes(String(error))){
-            timer=setTimeout(()=>request({metric,snapshot}),61000)
-          }
-          break
+          if(live)update({snapshot,columns,error:desc(error),failed:key})
+          return
         }
       }
+      if(live)update({snapshot,columns})
     }
     load()
-    return ()=>{live=false;clearTimeout(timer)}
-  },[snapshot,account,shard,paused,busy,retry])
+    return ()=>{live=false}
+  },[snapshot,account,shard,paused,busy,retry,metric,all])
   if(account.demo)return {columns:snapshot.activity}
-  if(state.snapshot!==snapshot)return {columns:{}}
-  return {...state,retry:()=>request({metric:state.failed,snapshot})}
+  const current=state.snapshot===snapshot?state:{columns:{},pending:metric}
+  return {...current,loadAll:()=>expand(snapshot),retry:()=>request({metric:state.failed,snapshot})}
 }
 
 const size=12
 export function Territories(props){
   const {snapshot,shard,account}=props
-  const {columns,error,retry}=useActivity(props)
   const players=snapshot.owners
   const mine=players.find(p=>p.self)
   const [search,query]=useState(''),[page,go]=useState(0),[selected,select]=useState(null)
   const [metric,showMetric]=useState('energyHarvested')
+  const {columns,error,retry,pending,loadAll}=useActivity(props,metric)
   const [order,setOrder]=useState({key:'homes',down:true})
   const sort=metrics.includes(order.key)&&!columns[order.key]?'homes':order.key
   const sorted=useMemo(()=>orderedOwners(players,columns,sort,order.down),[players,columns,sort,order.down])
@@ -125,11 +125,12 @@ export function Territories(props){
         {active&&<h2><Emblem badge={snapshot.badges?.[active.name]}/>{active.name}</h2>}
         <small>{t('lastDay')}</small>
         <div role="status">{error?<>{error} <Button variant="ghost" onClick={retry}>{t('retry')}</Button></>:
-          progress<metrics.length?t('loading')+'… '+progress+' / '+metrics.length:t('activityHint')}</div>
+          pending?t('loading')+'… '+t(activityLabels[pending]):
+          progress<metrics.length?<Button variant="ghost" size="xs" onClick={loadAll}>{t('loadMetrics')} · {progress}/{metrics.length}</Button>:t('activityHint')}</div>
       </div>
       <div className="activityGrid">{metrics.map(key=>
-        <button key={key} type="button" disabled={!columns[key]} aria-pressed={sort===key} onClick={()=>reorder(key)}>
-          <span>{t(activityLabels[key])}{arrow(key)}</span><strong>{num(columns[key]?.[active?.name])}</strong>
+        <button key={key} type="button" aria-busy={pending===key} aria-pressed={sort===key} onClick={()=>reorder(key)}>
+          <span>{t(activityLabels[key])}{arrow(key)}</span><strong>{pending===key?'…':num(columns[key]?.[active?.name])}</strong>
         </button>)}</div>
     </Card>}
     <div className="battleLayout">

@@ -14,7 +14,7 @@ import {sampleProfile,sampleRanks} from '../sample.js'
 import {myActivity} from '../data.js'
 import {RoomMap} from './room-viewer.jsx'
 import {Picker} from './controls.jsx'
-import {mountBoard,stored,desc} from '../app.js'
+import {mountBoard,roomTerrain,stored,desc} from '../app.js'
 import {t} from '../i18n.js'
 import {num,stamp} from '../common.js'
 import {mount as overview} from '../overview.js'
@@ -96,6 +96,17 @@ function useView(mount,{shard,snapshot,room},setDate,setSide,setPage){
 function Overview(props){
   const [mapRoom,setMapRoom]=useState(null)
   const api=useView(overview,props,setMapRoom)
+  const [tile,setTile]=useState(null)
+  const name=mapRoom?.name
+  useEffect(()=>{
+    if(!name||mapRoom.terrain||props.account.demo||props.paused)return
+    let live=true
+    const timer=setTimeout(()=>roomTerrain(props.account,props.shard,name)
+      .then(raw=>{if(live)setTile({name,raw})}).catch(()=>{}),100)
+    return ()=>{live=false;clearTimeout(timer)}
+  },[name,mapRoom?.terrain,props.account,props.shard,props.paused])
+  const visible=useMemo(()=>tile&&tile.name===name&&!mapRoom.terrain?
+    {...mapRoom,terrain:tile.raw}:mapRoom,[tile,mapRoom,name])
   const all=props.snapshot.rooms.length,homes=props.snapshot.rooms.filter(r=>r.home).length
   const filters={all:t('all')+' · '+all,home:t('homes')+' · '+homes,mine:t('mines')+' · '+(all-homes)}
   return <>
@@ -116,7 +127,7 @@ function Overview(props){
           <span id="previewName"/>
           <Button variant="ghost" aria-label={t('after')} onClick={()=>api.current.cycle(1)}><ChevronRight/></Button>
         </div></Titles>
-        <div id="mapwrap">{mapRoom&&<RoomMap room={mapRoom} shard={props.shard} cycle={n=>api.current.cycle(n)}/>} <dl id="roomStats"/></div>
+        <div id="mapwrap">{visible&&<RoomMap room={visible} shard={props.shard} cycle={n=>api.current.cycle(n)}/>} <dl id="roomStats"/></div>
         <div id="roomFoot"/>
       </Card>
     </div>
@@ -240,7 +251,7 @@ function Holdings({profile:p,ranks,finance}){
   </section>
 }
 
-export function Board({account,page,shard,showBadge,paused}){
+export function Board({account,page,shard,showBadge,paused,trade}){
   const controller=useRef(null)
   const [{snapshot,homes,busy,progress,error,profile,ranks},setStatus]=useState({busy:true})
   const [scope,select]=useState('all')
@@ -261,7 +272,7 @@ export function Board({account,page,shard,showBadge,paused}){
     ['all',t('allRooms')+' · '+rooms.length],
     ...rooms.map(r=>[r.name,r.name+(r.home?'':' · '+t('mines'))])
   ]):null
-  return <div className={'workspace '+page} data-rising={stored('rising')||'green'} data-refreshing={busy&&!!snapshot}>
+  return <div className={'workspace '+page} data-rising={stored('rising')||'green'} data-refreshing={!!busy}>
     <div className="intro"><h1>{t(page)}</h1>
       <div className="toolbar">
         <small className="activeShard">{shard}</small><span id="status" role="status">{busy?t('loading')+'… '+(progress||''):
@@ -276,10 +287,12 @@ export function Board({account,page,shard,showBadge,paused}){
       profile={account.demo?sampleProfile:profile||snapshot?.account||account.profile}
       ranks={account.demo?sampleRanks:ranks}/>}
     {error&&<div id="message" className="error" role="alert">{desc(error)}</div>}
-    {snapshot?.discoveryFailed&&<p id="roomWarning" role="status">{t('discoveryFailed')}</p>}
+    {(snapshot?.preview||snapshot?.discoveryFailed)&&<p id="roomWarning" role="status">
+      {t(snapshot.preview?'partialRooms':'discoveryFailed')}
+    </p>}
     <div id="content" aria-busy={busy}>
       {snapshot?(rooms?.length===0?<Card className="loading">{t('emptyShard')}</Card>:
-        <Page paused={paused} homes={homes} busy={busy} account={account} shard={shard} room={room} snapshot={snapshot}/>):busy?<Pending page={page}/>:null}
+        <Page trade={trade} paused={paused} homes={homes} busy={busy} account={account} shard={shard} room={room} snapshot={snapshot}/>):busy?<Pending page={page}/>:null}
     </div>
   </div>
 }

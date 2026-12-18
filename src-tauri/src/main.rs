@@ -7,14 +7,16 @@ mod mcp;
 mod docs;
 mod fonts;
 mod updates;
+mod trading;
+mod traffic;
 mod vault;
 use reqwest::{redirect::Policy, Client};
 use serde_json::{json, Value};
-use std::{collections::HashMap, time::Duration};
+use std::time::Duration;
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Mutex;
-use tokio::time::{sleep_until, Instant};
+use tokio::time::Instant;
 use vault::Secret;
 
 type Reply = Result<Value, String>;
@@ -26,6 +28,7 @@ struct Session {
     profile: Value,
     verified: bool,
     remember: bool,
+    inbox: Option<(Instant, Value)>,
 }
 
 fn save_account(target: &str, token: &str, profile: &Value) -> Result<(), String> {
@@ -39,8 +42,10 @@ struct Gateway {
     #[cfg(test)]
     profile_stub: Option<fn(&str) -> Reply>,
     session: Mutex<Session>,
-    next: Mutex<Instant>,
-    cooldowns: Mutex<HashMap<String, Instant>>,
+    trades: trading::Desk,
+    gate: traffic::Gate,
+    verify: Mutex<()>,
+    polling: Mutex<()>,
 }
 
 impl Gateway {
@@ -56,20 +61,23 @@ impl Gateway {
                 .build()
                 .expect("HTTP client"),
             session: Mutex::new(Session::default()),
-            next: Mutex::new(Instant::now()),
-            cooldowns: Mutex::new(HashMap::new()),
+            trades: trading::Desk::default(),
+            gate: traffic::Gate::new(),
+            verify: Mutex::new(()),
+            polling: Mutex::new(()),
         }
     }
 
     async fn request(&self, token: &str, path: &str, payload: Option<Value>) -> Reply {
-        self.request_scoped(token, path, payload, None).await
+        self.request_scoped(token, path, payload, None, false).await
     }
     async fn request_scoped(
         &self,
         token: &str,
         path: &str,
         payload: Option<Value>,
-        sending: Option<u64>,
+        owner: Option<u64>,
+        urgent: bool,
     ) -> Reply {
         #[cfg(test)]
         if let Some(stub) = self.profile_stub {
@@ -77,29 +85,36 @@ impl Gateway {
             return stub(token);
         }
         let endpoint = path.split('?').next().unwrap_or(path);
-        if self
-            .cooldowns
-            .lock()
-            .await
-            .get(endpoint)
-            .is_some_and(|t| *t > Instant::now())
-        {
-            return Err("limited".into());
+        let attempt = || self.attempt(token, path, endpoint, payload.as_ref(), owner);
+        let mut result = attempt().await;
+        if let Err(error) = &result {
+            if traffic::may_retry(endpoint, payload.is_some(), urgent, error) {
+                let mut byte = [0u8];
+                let _ = getrandom::fill(&mut byte);
+                tokio::time::sleep(Duration::from_millis(900 + 3*u64::from(byte[0]))).await;
+                result = attempt().await;
+            }
         }
-        {
-            let mut next = self.next.lock().await;
-            sleep_until(*next).await;
-            *next = Instant::now() + Duration::from_millis(760);
-        }
-        // An explicit send can have waited behind a map request. Recheck the account.
-        if let Some(id) = sending {
+        result.map_err(|error| if error == "transient" { "unavailable".into() } else { error })
+    }
+
+    async fn attempt(
+        &self,
+        token: &str,
+        path: &str,
+        endpoint: &str,
+        payload: Option<&Value>,
+        owner: Option<u64>,
+    ) -> Reply {
+        let _slot = self.gate.enter(endpoint).await?;
+        if let Some(id) = owner {
             if self.session.lock().await.id != id {
                 return Err("denied".into());
             }
         }
         let url = format!("https://screeps.com/api/{path}");
         let req = match payload {
-            Some(body) => self.client.post(url).json(&body),
+            Some(body) => self.client.post(url).json(body),
             None => self.client.get(url),
         };
         let res = req
@@ -115,18 +130,8 @@ impl Gateway {
             .unwrap_or_default()
             .as_secs();
         if res.status().as_u16() == 429 || balance == Some(0) {
-            let seconds = res
-                .headers()
-                .get("retry-after")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|s| s.parse::<u64>().ok())
-                .unwrap_or(60)
-                .max(reset.unwrap_or(0).saturating_sub(now))
-                .clamp(1, 86400);
-            self.cooldowns.lock().await.insert(
-                endpoint.into(),
-                Instant::now() + Duration::from_secs(seconds),
-            );
+            let seconds = traffic::cooldown(number("retry-after"), reset, now);
+            self.gate.block(endpoint, seconds).await;
             if res.status().as_u16() == 429 {
                 return Err("limited".into());
             }
@@ -134,6 +139,7 @@ impl Gateway {
         if !res.status().is_success() {
             return Err(match res.status().as_u16() {
                 401 | 403 => "denied",
+                502..=504 => "transient",
                 _ => "unavailable",
             }
             .into());
@@ -228,11 +234,14 @@ fn message_body(peer: &str, text: &str) -> Reply {
     Ok(json!({"respondent":peer,"text":text}))
 }
 
+fn shard_name(shard: &str) -> bool {
+    shard.strip_prefix("shard")
+        .is_some_and(|s| (1..=3).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit()))
+}
+
 // Never accept an arbitrary endpoint, HTTP method, or request body from the view.
 fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>), String> {
-    if !shard
-        .strip_prefix("shard")
-        .is_some_and(|s| (1..=3).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit()))
+    if !shard_name(shard)
     {
         return Err("invalid".into());
     }
@@ -248,6 +257,7 @@ fn route(kind: &str, shard: &str, arg: &Value) -> Result<(String, Option<Value>)
             url.query_pairs_mut().append_pair("username", text);
             format!("user/find?{}", url.query().unwrap())
         }
+        "playerRooms" if player_id(text) => format!("user/rooms?id={text}"),
         "shards" => "game/shards/info".into(),
         "world" => format!("game/world-size?shard={shard}"),
         "time" => format!("game/time?shard={shard}"),
@@ -327,6 +337,7 @@ async fn sign_in(api: &Gateway, token: Secret, remember: bool, restoring: bool) 
         remember,
         profile: profile.clone(),
         verified: true,
+        inbox: None,
     };
     Ok(json!({"session":session.id,"profile":profile,"remember":remember}))
 }
@@ -359,6 +370,7 @@ async fn resume(api: &Gateway) -> Reply {
                     token,
                     profile: profile.clone(),
                     verified: false,
+                    inbox: None,
                     remember: true,
                 };
                 return Ok(json!({"session":session.id,"profile":profile,"remember":true}));
@@ -447,6 +459,25 @@ fn activity_totals(data: &Value, arg: &Value) -> Reply {
     ))
 }
 
+// Only the dashboard and terminal picker use this projection. The trading
+// gateway always checks the full authoritative object before submission.
+fn room_view(mut result: Value) -> Reply {
+    let rows = result["objects"].as_array_mut().ok_or("incomplete")?;
+    for row in rows.iter_mut() {
+        let object = row.as_object_mut().ok_or("incomplete")?;
+        let inventory = matches!(object.get("type").and_then(Value::as_str),
+            Some("storage" | "terminal" | "lab" | "powerSpawn"));
+        object.retain(|key, _| match key.as_str() {
+            "type" | "user" | "x" | "y" | "level" | "reservation" | "progress" |
+            "structureType" | "mineralType" | "hits" | "energy" | "energyCapacity" => true,
+            "store" | "storeCapacity" | "off" | "cooldownTime" => inventory,
+            _ => false,
+        });
+    }
+    result.as_object_mut().unwrap().retain(|key, _| key == "objects");
+    Ok(result)
+}
+
 #[tauri::command]
 async fn read(
     session: u64,
@@ -456,8 +487,13 @@ async fn read(
     api: State<'_, Gateway>,
 ) -> Reply {
     let (path, body) = route(&kind, &shard, &arg)?;
+    if kind == "inbox" {
+        return inbox(&api, session, arg == true).await;
+    }
     let response = session_request(&api, session, &path, body, false).await?;
-    if kind == "activity" {
+    if kind == "objects" {
+        room_view(response)
+    } else if kind == "activity" {
         activity_totals(&response, &arg)
     } else {
         Ok(response)
@@ -467,7 +503,36 @@ async fn read(
 #[tauri::command]
 async fn send_message(api: State<'_, Gateway>, session: u64, peer: String, text: String) -> Reply {
     let body = message_body(&peer, &text)?;
-    session_request(&api, session, "user/messages/send", Some(body), true).await
+    let sent = session_request(&api, session, "user/messages/send", Some(body), true).await?;
+    let mut current = api.session.lock().await;
+    if session == current.id {
+        current.inbox = None;
+    }
+    Ok(sent)
+}
+
+// The tray and the chat page poll the same inbox. Only retain a short-lived
+// result inside this login. Manual refresh can always request a new index.
+async fn inbox(api: &Gateway, session: u64, force: bool) -> Reply {
+    let _poll = api.polling.lock().await;
+    {
+        let current = api.session.lock().await;
+        if session != current.id || current.token.is_empty() {
+            return Err("denied".into());
+        }
+        if let Some((at, data)) = &current.inbox {
+            if !force && at.elapsed() < Duration::from_secs(20) {
+                return Ok(data.clone());
+            }
+        }
+    }
+    let data = session_request(api, session, "user/messages/index", None, false).await?;
+    let mut current = api.session.lock().await;
+    if session != current.id {
+        return Err("denied".into());
+    }
+    current.inbox = Some((Instant::now(), data.clone()));
+    Ok(data)
 }
 
 async fn session_request(
@@ -478,13 +543,17 @@ async fn session_request(
     sending: bool,
 ) -> Reply {
     let token = {
+        let _verify = api.verify.lock().await;
         let mut current = api.session.lock().await;
         if session != current.id || current.token.is_empty() {
             return Err("denied".into());
         }
         if !current.verified {
-            let fresh = api.request(&current.token, "auth/me", None).await?;
-            if fresh["id"] != current.profile["id"] {
+            let token = current.token.clone();
+            drop(current);
+            let fresh = api.request_scoped(&token, "auth/me", None, Some(session), false).await?;
+            current = api.session.lock().await;
+            if current.id != session || fresh["id"] != current.profile["id"] {
                 return Err("denied".into());
             }
             current.verified = true;
@@ -502,7 +571,7 @@ async fn session_request(
         current.token.clone()
     };
     let result = api
-        .request_scoped(&token, path, body, sending.then_some(session))
+        .request_scoped(&token, path, body, Some(session), sending)
         .await?;
     if api.session.lock().await.id != session {
         return Err("denied".into());
@@ -572,6 +641,7 @@ fn main() {
             startup::startup,
             startup::show_minimized,
             mcp::mcp_control,
+            mcp::mcp_listen,
             fonts::installed_fonts,
             login,
             restore,
@@ -579,6 +649,8 @@ fn main() {
             logout,
             read,
             send_message,
+            trading::trade_preview,
+            trading::trade_submit,
             updates::check_update,
             docs::api_reference,
             desktop::desktop_options,
@@ -593,6 +665,22 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn compact_room_payload_preserves_stock_and_removes_histories() {
+        let data = room_view(json!({"users":{"private":"unused"},"objects":[
+            {"type":"terminal","store":{"energy":200},"storeCapacity":300000,"cooldownTime":45,"actionLog":[]},
+            {"type":"creep","user":"demo","body":[],"name":"demo","store":{"energy":100}},
+            {"type":"controller","reservation":{"user":"demo"},"level":6}
+        ]})).unwrap();
+        assert!(data.get("users").is_none());
+        let rows = &data["objects"];
+        assert_eq!(rows[0]["store"]["energy"],200);
+        assert_eq!(rows[0]["cooldownTime"],45);
+        assert_eq!(rows[1],json!({"type":"creep","user":"demo"}));
+        assert_eq!(rows[2]["reservation"]["user"],"demo");
+        assert!(room_view(json!({})).is_err());
+    }
+
     #[test]
     fn profile_and_ranks() {
         let p = public_profile(

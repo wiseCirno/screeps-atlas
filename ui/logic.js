@@ -181,11 +181,12 @@ function coords(room){
   if(!m)return null
   return [m[1]==='W'?-1-Number(m[2]):Number(m[2]),m[3]==='N'?-1-Number(m[4]):Number(m[4])]
 }
-function freight(row,width){
+function freight(row){
   if(row.pays===false||!row.amount)return 0
   const a=coords(row.home),b=coords(row.other)
-  if(!a||!b||!width||!row.pays)return null
-  const range=Math.max(...a.map((x,i)=>Math.abs(x-b[i])).map(d=>Math.min(d,width-d)))
+  if(!a||!b||!row.pays)return null
+  // Terminal traffic uses linear distance, even at opposite world edges.
+  const range=Math.max(...a.map((x,i)=>Math.abs(x-b[i])))
   return range>=0?Math.ceil(row.amount*(1-Math.exp(-range/30))):null
 }
 function expand(type,amount,out={}){
@@ -218,7 +219,7 @@ function localDay(t) {
   return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10)
 }
 const shippingCost=(fee,energy)=>fee===0?0:fee!=null&&energy!=null?fee*energy:null
-export function purchaseBasis(db,r,shipping=shippingCost(freight(r,db.w),historical(db,'energy',r.at))){
+export function purchaseBasis(db,r,shipping=shippingCost(freight(r),historical(db,'energy',r.at))){
   return {type:r.type,at:r.at,amount:r.amount,cost:shipping==null?null:-r.change+shipping}
 }
 function statement(db,shard,now=Date.now(),retention=0){
@@ -236,7 +237,7 @@ function statement(db,shard,now=Date.now(),retention=0){
   for(const r of all.sort((a,b)=>a.at-b.at)){
     const day=localDay(r.at)
     const side=r.kind==='market.buy'?'buy':r.kind==='market.sell'?'sell':'other'
-    const fee=side==='other'?0:freight(r,db.w)
+    const fee=side==='other'?0:freight(r)
     const energy=historical(db,'energy',r.at)
     const shipping=shippingCost(fee,energy)
     if(side==='buy'&&r.amount>0)addPurchase(purchaseBasis(db,r,shipping))

@@ -1,4 +1,4 @@
-use crate::{session_request, Gateway};
+use crate::Gateway;
 use serde_json::Value;
 use std::{collections::HashMap, sync::Mutex, time::Duration};
 use tauri::{
@@ -262,8 +262,7 @@ pub fn desktop_options(
             let mut inbox = Inbox::default();
             while desktop.0.lock().unwrap().generation == seq {
                 let api = app.state::<Gateway>();
-                let response =
-                    session_request(&api, session, "user/messages/index", None, false).await;
+                let response = crate::inbox(&api, session, false).await;
                 let preview = {
                     let watch = desktop.0.lock().unwrap();
                     if watch.generation != seq {

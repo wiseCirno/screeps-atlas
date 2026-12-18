@@ -58,7 +58,7 @@ export function opportunities(rows,homes,width){
         if(!home.stock)continue
         const stock=home.stock[type]||0
         const amount=Math.min(o.amount,1000,stock||1000)
-        const fee=freight({home:home.name,other:o.room,pays:true,amount},width)
+        const fee=freight({home:home.name,other:o.room,pays:true,amount})
         if(fee==null)continue
         const margin=(o.price-basis)*amount-fee*energy
         if(margin<=0)continue

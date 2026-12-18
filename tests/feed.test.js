@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createFeed,mergeDetail,nextTask,nextAllowance,retainQuotes,minute} from '../ui/market-feed.js'
+import {createBookCache,createFeed,mergeDetail,nextTask,nextAllowance,retainQuotes,minute} from '../ui/market-feed.js'
 import {priceSeries,studies,overlays,lowerStudies,ema} from '../ui/indicators.js'
 import {badgeIcon} from '../ui/badge.js'
 import {recipes} from '../ui/logic.js'
@@ -19,7 +19,7 @@ test('83 books and histories load without page changes after a quota reset and r
       const window=Math.floor(now/hour)
       const k=kind+window
       count[k]=(count[k]||0)+1
-      assert.ok(count[k]<=57)
+      assert.ok(count[k]<=(kind==='orderbook'?48:57))
       if(scans===0)assert.equal(type,'res82')
       scans++
       return {list:[],stats:[],quota:{remaining:60-count[k],reset:(window+1)*3600}}
@@ -50,6 +50,7 @@ test('83 books and histories load without page changes after a quota reset and r
 test('server budget, cancellation, missing books and refresh timestamps are respected',async()=>{
   const now=9*hour,reset=(now+10000)/1000
   assert.equal(nextAllowance({remaining:1,reset},now,true),reset*1000+2000)
+  assert.equal(nextAllowance({remaining:12,reset},now,true,'orderbook'),reset*1000+2000)
   const data={at:now,rows:[{type:'A',historyAt:now,bookAt:now-60},{type:'B',historyAt:now}]}
   assert.equal(nextTask(data,{ttl:hour,now}).type,'B')
   data.rows[1].bookAt=now
@@ -111,4 +112,69 @@ test('automatic workspace chooses an owned room and ignores empty shards',async(
   const names=['shard0','shard1','shard2']
   assert.equal(firstOwnedShard(names,{shards:{shard0:{rooms:[]},shard1:{rooms:['E2S2']},shard2:{rooms:['W2N1']}}}),'shard1')
   assert.equal(firstOwnedShard(names,{}),'shard0')
+})
+
+test('manual desk reuses recent books and pending reads, isolated by account and shard',async()=>{
+  let calls=0,now=0,error
+  const {fetchBook,forgetBook}=createBookCache(async()=>{
+    calls++
+    if(error)throw error
+    return {list:[calls]}
+  },()=>now)
+  const account={}
+  const read=(force=false)=>fetchBook(account,'shard1','energy',force)
+  const [one,two]=await Promise.all([read(),read()])
+  assert.equal(one,two)
+  assert.equal(await read(),one)
+  await fetchBook({},'shard1','energy')
+  await fetchBook(account,'shard2','energy')
+  assert.equal(calls,3)
+  error='limited'
+  assert.deepEqual(await read(true),{...one,warning:error})
+  error='denied'
+  await assert.rejects(read(true),e=>e===error)
+  now=61*minute
+  error='network'
+  await assert.rejects(read(),e=>e===error)
+  error=null
+  await read()
+  forgetBook(account,'shard1','energy')
+  error='limited'
+  await assert.rejects(read(),e=>e===error)
+})
+test('trading temporarily holds background reads without overriding manual pause',()=>{
+  let timer=null
+  const feed=createFeed({schedule:fn=>(timer=fn),unschedule:()=>{timer=null}})
+  feed.prioritize(['energy'])
+  assert.ok(timer)
+  feed.hold(true)
+  feed.prioritize(['power'])
+  assert.equal(timer,null)
+  feed.hold(false)
+  assert.ok(timer)
+  feed.pause(true)
+  feed.hold(true)
+  feed.hold(false)
+  assert.equal(timer,null)
+})
+
+test('MCP quotes and recommendations can reuse a newer trading desk book without another read',async()=>{
+  let now=1234
+  const account={profile:{id:'me'}},index={rows:[{type:'energy',reference:7}]}
+  const cache=createBookCache(async()=>({list:[
+    {_id:'private-id',type:'buy',price:10,amount:120,roomName:'E2S1'},
+    {type:'buy',price:12,amount:10,user:'me'},
+    {type:'buy',price:15,amount:10,active:false},
+    {type:'sell',price:11,amount:100,roomName:'W3N1'}
+  ]}),()=>now)
+  await cache.fetchBook(account,'shard2','energy')
+  const latest=()=>cache.latestQuotes(account,'shard2',index)
+  assert.equal(latest().rows[0].bid,10)
+  assert.equal(latest().rows[0].samples.length,1)
+  assert.equal(index.rows[0].bookAt,undefined)
+  assert.ok(!JSON.stringify(latest()).includes('private-id'))
+  assert.equal(cache.latestQuotes(account,'shard3',index).rows[0].bid,undefined)
+  assert.equal(cache.latestQuotes({},'shard2',index).rows[0].bid,undefined)
+  now+=hour
+  assert.equal(latest().rows[0].bid,undefined)
 })

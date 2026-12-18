@@ -68,7 +68,7 @@ fn scoped_snapshot_rejects_mismatches_and_revokes_live_clients() {
         130
     );
     enable(dir, &json!("another"), "shard1").unwrap();
-    assert_ne!(access(dir)["key"], auth["key"]);
+    assert_ne!(access(dir)["generation"], auth["generation"]);
     assert_eq!(
         call(dir, &auth, "account_summary", json!({}))["error"]["code"],
         -32001
@@ -79,7 +79,7 @@ fn scoped_snapshot_rejects_mismatches_and_revokes_live_clients() {
 }
 
 #[test]
-fn tools_are_read_only_and_docs_have_ranked_bounded_results() {
+fn offline_tools_are_read_only_and_docs_have_ranked_bounded_results() {
     let fixture = Fixture::new();
     let dir = &fixture.0;
     let auth = access(dir);
@@ -87,6 +87,7 @@ fn tools_are_read_only_and_docs_have_ranked_bounded_results() {
         .as_array()
         .unwrap()
         .iter()
+        .filter(|s| s["_meta"]["source"] != "desktop")
         .all(|s| s["annotations"]["readOnlyHint"] == true));
     let mut docs: Vec<_> = (0..20)
         .map(|i| json!({"id":format!("Creep.{i}"),"text":"See Game.market"}))
@@ -124,4 +125,111 @@ fn tools_are_read_only_and_docs_have_ranked_bounded_results() {
         call(dir, &Value::Null, "get_api", json!({"id":"Game.market"}))["error"]["code"],
         -32001
     );
+}
+
+#[test]
+fn ranks_and_cost_tiers_are_scoped_and_searchable() {
+    let fixture = Fixture::new();
+    let dir = &fixture.0;
+    let auth = access(dir);
+    publish(dir,&auth,"docs",&json!({"at":1,"items":[{"id":"Creep.move","cpuLevel":"action"},{"id":"PathFinder.search","cpuLevel":"high","cpu":"High"}]})).unwrap();
+    assert_eq!(
+        result(&call(
+            dir,
+            &auth,
+            "api_cpu",
+            json!({"id":"PathFinder.search()"})
+        ))["entry"]["cpuLevel"],
+        "high"
+    );
+    assert_eq!(
+        result(&call(dir, &auth, "list_api", json!({"cpu":"action"})))["total"],
+        1
+    );
+    publish(dir,&auth,"rankings",&json!({"account":{"id":"synthetic"},"at":2,"tick":101,"shard":"shard2",
+        "rooms":[{"player":"Demo","room":"W1N1","level":8}],"players":[{"name":"Demo","rank":2,"damage":800,"pvpRank":1}],
+        "battles":[{"room":"E0S1","damage":800,"last":100,"player":"Demo"},{"room":"E0S1","damage":1000,"last":100}]
+    })).unwrap();
+    assert_eq!(
+        result(&call(dir, &auth, "pvp_rankings", json!({})))["rows"][0]["rank"],
+        1
+    );
+    assert_eq!(
+        result(&call(dir, &auth, "room_rankings", json!({})))["rows"][0]["rank"],
+        2
+    );
+    assert_eq!(
+        result(&call(
+            dir,
+            &auth,
+            "player_battles",
+            json!({"player":"demo"})
+        ))["rows"][0]["damage"],
+        800
+    );
+    assert_eq!(
+        result(&call(dir, &auth, "pvp_rankings", json!({"by":"room"})))["rows"][0]["damage"],
+        1000
+    );
+    assert_eq!(
+        result(&call(dir, &auth, "player_rooms", json!({"player":"Demo"})))["total"],
+        1
+    );
+    for args in [
+        json!({"by":"bad"}),
+        json!({"limit":101}),
+        json!({"limit":0}),
+        json!({"offset":0.5}),
+    ] {
+        assert_eq!(
+            call(dir, &auth, "pvp_rankings", args)["result"]["isError"],
+            true
+        );
+    }
+    assert_eq!(
+        call(
+            dir,
+            &auth,
+            "transfer",
+            json!({"home":"W0S0","destination":"W1N1","resource":"energy","amount":10})
+        )["result"]["isError"],
+        true
+    );
+}
+
+#[test]
+fn stdio_desktop_pipe_validates_and_accepts_a_single_bound_answer() {
+    let fixture = Fixture::new();
+    let dir = fixture.0.clone();
+    let mut auth = access(&dir);
+    auth["live"] = json!(true);
+    write(&dir, "access", &auth).unwrap();
+    let channel = tauri::ipc::Channel::new(move |msg| {
+        if let tauri::ipc::InvokeResponseBody::Json(s) = msg {
+            let req: Value = serde_json::from_str(&s).unwrap();
+            assert_eq!(req["params"]["name"], "order_book");
+            let data = json!({"id":req["id"],"result":{"asks":[1,2]}});
+            assert!(bridge::answer(json!({"id":"wrong"}), false).is_err());
+            assert!(bridge::answer(data.clone(), true).is_ok());
+            assert!(bridge::answer(data.clone(), false).is_ok());
+            assert!(bridge::answer(data, false).is_err());
+        } else {
+            panic!("unexpected response")
+        }
+        Ok(())
+    });
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            bridge::listen(dir.clone(), auth.clone(), channel).unwrap();
+            let response = tokio::task::spawn_blocking(move || {
+                call(&dir, &auth, "order_book", json!({"resource":"energy"}))
+            })
+            .await
+            .unwrap();
+            bridge::stop();
+            assert_eq!(result(&response)["asks"], json!([1, 2]));
+        });
 }

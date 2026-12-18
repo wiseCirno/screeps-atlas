@@ -108,7 +108,7 @@ function NotificationTest({options}){
 
 const groups=[
   {key:'account',icon:CircleUserRound,fields:['remember','getToken','signout']},
-  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray']},
+  {key:'general',icon:Settings2,fields:['language','marketColor','workspace','shard','startup','startMinimized','tray','debugMode','preview']},
   {key:'appearance',icon:Sun,fields:['mode','palette','font','size','motion','accent','bg','fg','personalize']},
   {key:'notifications',icon:Bell,fields:['notify','sendKey','chat','showSender','showPreview','testNotification']},
   {key:'localHistory',icon:Database,fields:['cacheTime','ledgerRetention','quoteRetention','cache']},
@@ -116,7 +116,7 @@ const groups=[
 ]
 function PreferencesNav({active,select,account,badge}){
   const [query,setQuery]=useState('')
-  const hits=filterSettings(groups,query,t)
+  const hits=filterSettings(account?groups:groups.filter(g=>!['account','localHistory'].includes(g.key)),query,t)
   const choose=key=>{select(key);setQuery('')}
   return <>
     <label className="prefSearch">
@@ -169,11 +169,11 @@ function Startup({options,changeOption}){
 
 export function Settings({updates,initial,onBack,theme,values,change,badge,options,changeOption,trayError,account,shards,setShard,shard,lang,setLang,onLogout,remembered,setRemembered,connecting}){
   const [active,select]=useState(initial)
-  const [workspace,choose]=useState(stored('workspace.'+account.profile.id)||'auto')
+  const [workspace,choose]=useState(()=>account&&stored('workspace.'+account.profile.id)||'auto')
   const [sendKey,setKey]=useState(stored('sendKey')==='enter'?'enter':'ctrl')
   const [rising,setRising]=useState(stored('rising')||'green')
-  const [minutes,setMinutes]=useState(()=>retention(account))
-  const [history,changeHistory]=useState(()=>historyOptions(JSON.parse(stored(account.profile.id+'.'+shard)||'{}')))
+  const [minutes,setMinutes]=useState(()=>account?retention(account):60)
+  const [history,changeHistory]=useState(()=>historyOptions(account?JSON.parse(stored(account.profile.id+'.'+shard)||'{}'):{}))
   const durations=Object.fromEntries(retentionDays.map(days=>[days,days===0?t('snapshotOnly'):days===-1?t('forever'):
     new Intl.NumberFormat(lang,{style:'unit',unit:'day',unitDisplay:'long'}).format(days)]))
   const [busy,setBusy]=useState(false),[msg,message]=useState('')
@@ -204,14 +204,17 @@ export function Settings({updates,initial,onBack,theme,values,change,badge,optio
           <h2>{t('settings')}</h2>
           <Row name={t('language')}><Picker name={t('language')} value={lang} items={languages} onChange={setLang}/></Row>
           <Row name={t('marketColor')}><Picker name={t('marketColor')} value={rising} items={{green:<Trend redUp={false}/>,red:<Trend redUp/>}} onChange={value=>{setRising(value);save('rising',value)}}/></Row>
-          <Row name={t('workspace')} hint={t('defaultShard')}>
+          {account&&<Row name={t('workspace')} hint={t('defaultShard')}>
             <Picker name={t('shard')} value={shards.includes(workspace)?workspace:'auto'}
               items={{auto:t('autoShard')+' · '+account.first,...Object.fromEntries(shards.map(k=>[k,k]))}}
               onChange={s=>{choose(s);setShard(s)}}/>
-          </Row>
+          </Row>}
           <Startup options={options} changeOption={changeOption}/>
           <Row name={t('tray')} hint={t('trayHint')}>
             <Switch checked={options.tray} aria-label={t('tray')} onCheckedChange={v=>changeOption('tray',v)}/>
+          </Row>
+          <Row name={t('debugMode')} hint={t('debugHint')}>
+            <Switch checked={options.debug} aria-label={t('debugMode')} onCheckedChange={v=>changeOption('debug',v)}/>
           </Row>
           {trayError&&<p className="error" role="alert">{t('trayError')}</p>}
         </>}

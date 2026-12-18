@@ -47,7 +47,7 @@ export class Snapshots{
       try{
         const data=await fetch(s)
         if(!current())throw 'cancelled'
-        s.data=data;s.retry=0
+        s.data=data;s.preview=null;s.retry=0
         if(persist)await this.store(key,'put',data).catch(()=>{s.error='cacheError'})
         return data
       }catch(err){

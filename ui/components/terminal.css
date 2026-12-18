@@ -1,0 +1,63 @@
+.txPage{container-type:inline-size;font-size:14px}
+.txLayout{display:grid;grid-template-columns:minmax(384px,1fr) minmax(294px,1fr);gap:18px;align-items:start}
+.txLayout .txCompose{display:flex;flex-direction:column;gap:14px}
+.txPage .txLine,.txMeters,.txRoute,.txReceipt{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.txPage .txLine,.txMeters{flex-wrap:wrap}
+.txPage .txLine>b,.txCompose label>b,.txFields b{font-size:13px;font-weight:570}
+.txPage :is(p,.txMeters),.txDialog p{font-size:13px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+.txPage .txCompose [role=alert],.txBook [role=alert]{color:var(--error)}
+.txPage .picker,.txPage [data-slot=input]{width:100%;background:var(--bg);min-height:38px;border:none}
+.txPage .picker:hover{background:var(--hover)}
+.txMeters{font-variant-numeric:tabular-nums}
+.txMeters b{color:var(--fg);font-family:var(--mono)}
+.txFields{display:grid;grid-template-columns:minmax(168px,1.3fr) minmax(90px,1fr);gap:12px}
+.txFields>div,.txCompose label{display:grid;gap:7px;min-width:0}
+.txPage .txAction{margin-top:5px;height:39px;background:var(--accent);color:var(--on-accent)}
+.txPage .txAction:hover:enabled{background:color-mix(in srgb,var(--accent) 90%,var(--fg))}
+.txAside{min-width:0}
+.txAside .title{margin-bottom:14px;flex-wrap:wrap}
+.txAside .title small{margin-left:auto}
+.txStock progress{display:block;width:100%;height:5px;margin:14px 0 6px;border-radius:3px;overflow:hidden}
+.txStock progress::-webkit-progress-bar{background:var(--line)}
+.txStock progress::-webkit-progress-value{background:var(--accent)}
+.txRows{display:grid;max-height:310px;overflow-y:auto;overscroll-behavior:contain;gap:2px;margin:10px -8px 0;padding-right:4px}
+.txRows button{border-radius:8px;padding:8px;font:13px var(--mono);width:100%}
+.txRows button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 17%,transparent);color:var(--link)}
+.txDepth{display:grid;grid-template-columns:1fr 1.2fr 1fr .85fr;text-align:right;gap:7px;align-items:center;overflow-wrap:anywhere}
+.txDepth>:first-child{text-align:left}
+.txPage button.txDepth{white-space:normal}
+.txBook div.txDepth{font-size:12px;color:var(--muted);margin-right:8px}
+.txReceipt{border-radius:10px;background:var(--card);justify-content:flex-start;margin-bottom:16px;padding:14px 20px}
+.txReceipt svg,.txRoute svg{color:var(--link)}
+.txReceipt p,.txSummary dd{user-select:text}
+.txDialog{background:var(--card);max-height:90vh;overflow:auto;border:none;font-size:14px}
+.txRoute{background:var(--bg);justify-content:center;flex-wrap:wrap;padding:16px 12px;border-radius:9px;font-weight:620}
+.txSummary{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin:0}
+.txSummary dt{color:var(--muted)}
+.txSummary dd{font:13px var(--mono);text-align:right;overflow-wrap:anywhere}
+@container(max-width:710px){.txLayout{grid-template-columns:minmax(0,1fr);gap:0}}
+@container(max-width:430px){.txFields{grid-template-columns:1fr}}
+
+.tradeDesk .secondaryMain{overflow-y:auto;display:block}
+.tradeDesk .txLayout{grid-template-columns:minmax(300px,.95fr) minmax(340px,1.05fr);gap:18px}
+.txMenu{display:flex;flex-direction:column;gap:4px;padding:8px 12px;overflow:auto}
+.txMenu h2{font-size:13px;font-weight:550;margin:9px 10px;color:var(--muted)}
+.txMenu button{width:100%;height:auto;min-height:39px;justify-content:flex-start;gap:10px;padding:8px 12px;white-space:normal}
+.txMenu button[aria-current]{background:var(--hover);font-weight:600}
+.txMenu button[aria-current] svg{color:var(--link)}
+.txTop{display:grid;gap:13px;margin:16px 10px;font-size:14px}
+.txTop div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.txTop b{font:600 12px var(--mono);color:var(--fg)}
+.txPriceBook .txDepth{grid-template-columns:1fr 1.2fr 1fr}
+.txBook .txDepth{padding-inline-start:12px}
+.txRange{display:flex;position:relative;align-items:center;touch-action:none;user-select:none;height:24px;cursor:pointer;margin-inline:7px}
+.txRange>span:first-child{height:5px;flex:1;position:relative;border-radius:5px;background:var(--edge)}
+.txRange>span:first-child>span{position:absolute;height:100%;background:var(--accent);border-radius:inherit}
+.txRange [role=slider]{display:block;width:15px;height:15px;border-radius:50%;background:var(--accent);box-shadow:0 1px 3px #0003;transition:transform .14s}
+.txRange [role=slider]:is(:hover,:focus-visible){transform:scale(1.22)}
+.txRange[data-disabled]{opacity:.45;cursor:default}
+.txSteps{display:flex;align-items:center;flex-wrap:wrap;gap:2px;color:var(--muted);font-size:12px}
+.txSteps span{margin-left:auto}
+.txSteps b{color:var(--fg);font-family:var(--mono)}
+.txSteps button[data-slot=button]{padding-inline:7px;font-size:12px}
+@container(max-width:660px){.tradeDesk .txLayout{grid-template-columns:minmax(0,1fr);gap:0}}

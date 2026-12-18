@@ -9,7 +9,7 @@ import {lazy,startTransition,Suspense,memo,useReducer,useCallback,useEffect,useL
 import {createRoot} from 'react-dom/client'
 import {LayoutDashboard,Radar,ChartCandlestick,MapPinned,ArrowLeftRight,Sun,Moon,Monitor,PanelLeft,Globe2,
   Download,Minus,Square,X,Eye,EyeOff,ArrowUpRight,ArrowRight,LoaderCircle,
-  BookOpen,Server,MessageSquareText,ChevronRight,KeyRound,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
+  BookOpen,Server,PackageOpen,MessageSquareText,ChevronRight,KeyRound,Settings2,Orbit,ShieldCheck,AlertCircle} from 'lucide-react'
 import {Button} from './components/ui/button'
 import {Checkbox} from './components/ui/checkbox'
 import {Label} from './components/ui/label'
@@ -30,8 +30,10 @@ const system=matchMedia('(prefers-color-scheme: dark)')
 const shardsDefault=['shard0','shard1','shard2','shard3']
 const Chat=lazy(()=>import('./components/chat.jsx'))
 const Reference=lazy(()=>import('./components/reference.jsx'))
+const McpBridge=lazy(()=>import('./components/mcp-bridge.jsx'))
 const Mcp=lazy(()=>import('./components/mcp.jsx'))
-const routes={mcp:Server,overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned,chat:MessageSquareText,docs:BookOpen}
+const Terminal=lazy(()=>import('./components/terminal.jsx'))
+const routes={terminal:PackageOpen,mcp:Server,overview:LayoutDashboard,quotes:ChartCandlestick,market:ArrowLeftRight,conflicts:Radar,territories:MapPinned,chat:MessageSquareText,docs:BookOpen}
 const modeIcon={system:Monitor,light:Sun,dark:Moon}
 const motion='animate-in fade-in slide-in-from-bottom-1 duration-200'
 const preset=()=>{
@@ -98,7 +100,7 @@ const Field=memo(function Field(){
     <span className="legendArt">W0 N0　/　E0 S0</span>
   </div>
 })
-function Connect({begin,wait,error,previous,onRestore,onForget}){
+function Connect({begin,wait,error,previous,onRestore,onForget,debug,onSettings}){
   const field=useRef(null)
   const [show,toggle]=useState(false)
   const [remember,setRemember]=useState(stored('remember')!=='off')
@@ -126,7 +128,8 @@ function Connect({begin,wait,error,previous,onRestore,onForget}){
       {error&&<div className="authError" role="alert">{previous&&t('restoreFailed')} {desc(error)}</div>}
       {previous&&!wait&&<div className="retry"><Button type="button" variant="outline" onClick={onRestore}>{t('retry')}</Button><Button type="button" variant="ghost" onClick={onForget}>{t('forget')}</Button></div>}
       <Button type="submit" className="cta" disabled={wait}>{wait?<><LoaderCircle className="animate-spin"/>{t(wait==='restore'?'restoring':'loading')}</>:<>{t('connect')}<ArrowRight/></>}</Button>
-      <Button type="button" className="sample" variant="ghost" disabled={wait} onClick={()=>begin({demo:true})}>{t('preview')}<ChevronRight/></Button>
+      <Button type="button" className="loginSettings" variant="ghost" disabled={wait} onClick={onSettings}><Settings2/>{t('settings')}</Button>
+      {debug&&<Button type="button" className="sample" variant="ghost" disabled={wait} onClick={()=>begin({demo:true})}>{t('preview')}<ChevronRight/></Button>}
     </form><span className="notice"><ShieldCheck size={14}/> {t('notice')} · v{__VERSION__}</span></div>
   </div>
 }
@@ -149,20 +152,20 @@ function PowerToys(){
   const [user,setUser]=useState(null),[remembered,updateRemember]=useState(false)
   const [badge,showBadge]=useState(null)
   const [shards,setShards]=useState(shardsDefault),[shard,setShard]=useState('shard0')
-  const [{page,tool,settings},dispatch]=useReducer(navigate,initialView)
+  const [{page,tool,settings,asset},dispatch]=useReducer(navigate,initialView)
   const [returning,setReturning]=useState(false)
   const updates=useUpdates(!!desktop)
   function go(to){
     // Keep the current page visible until a lazy tool (including its CSS) is ready.
     const apply=()=>{setReturning(to==='back');dispatch(to)}
-    if(to==='chat'||to==='docs'||to==='mcp')startTransition(apply)
+    if(to==='chat'||to==='docs'||to==='mcp'||to==='terminal'||to?.asset)startTransition(apply)
     else apply()
   }
   const secondary=!!(tool||settings)
   const [small,minimize]=useState(stored('small')==='1')
   const [busy,waiting]=useState(desktop?'restore':false),[error,fail]=useState(''),[previous,retry]=useState(false)
   const [failedURL,linkError]=useState('')
-  const [options,setOptions]=useState(()=>({startMinimized:stored('startMinimized')==='on',tray:stored('tray')==='on',notify:stored('notify')!=='off',showSender:stored('showSender')==='on',showPreview:stored('showPreview')==='on'}))
+  const [options,setOptions]=useState(()=>({debug:stored('debug')==='on',startMinimized:stored('startMinimized')==='on',tray:stored('tray')==='on',notify:stored('notify')!=='off',showSender:stored('showSender')==='on',showPreview:stored('showPreview')==='on'}))
   const [trayError,setTrayError]=useState(false)
   useEffect(()=>{
     if(!user?.session||!remembered)return
@@ -173,6 +176,7 @@ function PowerToys(){
   function changeOption(key,value){
     save(key,value?'on':'off')
     setOptions(o=>({...o,[key]:value}))
+    if(key==='debug'&&!value&&user?.demo)forget()
   }
   const surface=useRef(null)
   useLayoutEffect(()=>{if(surface.current)surface.current.scrollTop=0},[user,page,shard])
@@ -205,7 +209,8 @@ function PowerToys(){
     function pointer(){delete document.documentElement.dataset.keyboard}
     function onShortcut(e){
       if(e.key==='Tab'||e.key.startsWith('Arrow'))document.documentElement.dataset.keyboard='true'
-      if(!user||!e.ctrlKey||e.altKey||e.metaKey)return
+      if(!user&&e.key==='Escape'&&settings){go('back');return}
+      if(!e.ctrlKey||e.altKey||e.metaKey||!user&&(busy||e.key!==','))return
       if(document.querySelector('[role="dialog"][aria-modal=true], [role="menu"], [role="listbox"]'))return
       const next=shortcut(e.key)
       if(next){e.preventDefault();go(next)}
@@ -216,8 +221,9 @@ function PowerToys(){
       window.removeEventListener('keydown',onShortcut)
       window.removeEventListener('pointerdown',pointer,true)
     }
-  },[user])
+  },[user,settings,busy])
   async function begin({demo,token,remember,restore=false}){
+    if(demo&&!options.debug)return
     fail('');waiting(restore?'restore':'login')
     try{
       const account=demo?{demo:true,profile:{name:'Sandbox',id:'sample',badge:{type:5,param:12,color1:'#303b46',color2:'#a3ecd9',color3:'#ca7554'}}}:restore?
@@ -249,24 +255,28 @@ function PowerToys(){
     <ExternalLinkGuard onFailure={onFailure}/>
     <Frame release={updates.release} lang={lang} setLang={langChanged} theme={theme} setTheme={changeTheme} account={user} collapse={small} toggle={secondary?null:toggle} disabled={!!busy}/>
     {failedURL&&<div className="linkError" role="alert"><AlertCircle size={16}/><span>{t('browser')}<br/><code>{failedURL}</code></span><IconButton icon={X} label={t('close')} onClick={()=>linkError('')}/></div>}
-    {!user?<Connect begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/>:
+    {user?.session&&remembered&&<Suspense fallback={null}><McpBridge key={user.session+shard} user={user} shard={shard}/></Suspense>}
     <Suspense fallback={null}><div className="deck" data-return={returning||undefined}>
+      {!user?<div className="loginShell" inert={!!settings}><Connect debug={options.debug} onSettings={()=>go('settings')} begin={begin} wait={busy} error={error} previous={previous} onRestore={()=>begin({restore:true})} onForget={()=>forget().catch(err=>fail(String(err)))}/></div>:
       <div className="shell dashboard" inert={secondary}>
         <Side user={user} badge={badge} page={page} go={go} small={small} onLogout={forget}/>
         <main ref={surface} className="surface" data-ui-scroll-container="">
           <div key={page+shard} className={'canvas '+motion}>
-            {page==='mcp'?<Mcp user={user} shard={shard} remembered={remembered}/>:<Board showBadge={showBadge} key={lang} account={user} page={page} shard={shard} paused={secondary}/>}
+            {page==='terminal'?<Terminal key={user.session+shard} account={user} shard={shard}/>:
+              page==='mcp'?<Mcp user={user} shard={shard} remembered={remembered}/>:
+              <Board trade={asset=>go({asset})} showBadge={showBadge} key={lang} account={user} page={page} shard={shard} paused={secondary}/>}
           </div>
         </main>
-      </div>
-      {tool&&(tool==='docs'?<Reference paused={!!settings} onBack={()=>go('back')}/>:
+      </div>}
+      {tool&&(tool==='trade'?<Terminal key={user.session+shard} account={user} shard={shard} asset={asset} paused={!!settings} onBack={()=>go('back')}/>:
+          tool==='docs'?<Reference paused={!!settings} onBack={()=>go('back')}/>:
           <Chat account={user} shard={shard} paused={!!settings} onBack={()=>go('back')}/>)}
       {settings&&<Settings key={shard+settings} initial={settings} onBack={()=>go('back')} badge={badge}
         theme={theme} values={values} change={changeTheme} options={options} changeOption={changeOption}
         trayError={trayError} account={user} shards={shards} setShard={change} shard={shard}
         lang={lang} setLang={langChanged} onLogout={forget} remembered={remembered}
         updates={updates} setRemembered={setRemember} connecting={!!busy}/>}
-    </div></Suspense>}
+    </div></Suspense>
   </>
 }
 const root=createRoot(document.getElementById('root'))

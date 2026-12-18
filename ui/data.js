@@ -1,50 +1,57 @@
+import {eachLimit} from './reads.js'
 import {cutoff} from './archive.js'
-import {terrainFor} from './room-grid.js'
 import {series,combine,roomSnapshot,coordinates,battleRows,rank,normalize,statement,expand,recipes} from './logic.js'
 const bin=10800000
 
-export async function overview(call,terrain={},map=id=>scanMap(call,id),progress=()=>{}){
-  const profile=await call('me')
+export async function overview(call,terrain={},map=id=>scanMap(call,id),progress=()=>{},preview=()=>{}){
+  const [profile,index]=await Promise.all([call('me'),call('overview')])
   const account={...profile,badge:profile.badge??null}
-  const overview=await call('overview')
-  const homes=overview.shards?.[call.shard]?.rooms||[]
-  const rooms=[],skipped=[]
-  let remote=[],discoveryFailed=false
-  // user/overview lists owned controllers only. Map ownership is a hint,
-  // and roomSnapshot still verifies the current controller for every candidate.
-  if(homes.length){
-    try{
-      const scan=await map(account.id)
-      remote=scan.reservations
-      discoveryFailed=!scan.ownersAvailable
-    }catch(error){
-      if(error==='cancelled')throw error
-      discoveryFailed=true
-    }
+  const homes=[...new Set(index.shards?.[call.shard]?.rooms||[])]
+  const results=[],skipped=[]
+  let discoveryFailed=false,completed=0,total=homes.length,failure,closed=false
+  const snapshot=tick=>{
+    const rooms=results.filter(Boolean)
+    return {at:Date.now(),tick,account,rooms,history:rooms.length?combine(rooms):[],
+      skipped:[...skipped],discoveryFailed}
   }
-  const candidates=new Set([...homes,...remote])
-  progress(0,candidates.size)
-  for(const name of candidates){
-    const home=homes.includes(name)
-    try{
-      const {objects}=await call('objects',name)
-      const live=roomSnapshot(objects,account.id,home)
-      const history=series((await call('history',name)).stats)
-      if(!terrain[name]){
-        const result=await call('terrain',name).catch(()=>null)
-        const raw=terrainFor(result?.terrain,name)
-        if(raw)terrain[name]=raw
+  async function collect(names,home,offset){
+    await eachLimit(names,3,async(name,i)=>{
+      try{
+        const {objects}=await call('objects',name)
+        const live=roomSnapshot(objects,account.id,home)
+        const history=series((await call('history',name)).stats)
+        results[offset+i]={name,home,history,...live,terrain:terrain[name]}
+      }catch(e){
+        if(e==='cancelled'||e==='limited'||e==='denied'&&home)throw e
+        if(home)failure??=e
+        skipped.push(name)
       }
-      rooms.push({name,home,history,...live,terrain:terrain[name]})
-    }catch(e){
-      if(home||e==='limited'||e==='cancelled')throw e
-      skipped.push(name)
-    }
-    progress(rooms.length+skipped.length,candidates.size)
+      if(closed)return
+      progress(++completed,total)
+      if(completed===1||completed%4===0||completed===total)preview(snapshot())
+    },()=>!closed)
   }
-  const history=rooms.length?combine(rooms):[]
-  const {time:tick}=await call('time')
-  return {at:Date.now(),tick,account,rooms,history,skipped,discoveryFailed}
+  // A large shard scan must not block the first owned rooms.
+  progress(0,total)
+  try{
+    const [,remote]=await Promise.all([
+      collect(homes,true,0),
+      homes.length?Promise.resolve().then(()=>map(account.id)).then(scan=>{
+        discoveryFailed=!scan.ownersAvailable
+        return [...new Set(scan.reservations)].filter(name=>!homes.includes(name))
+      },error=>{
+        if(error==='cancelled')throw error
+        discoveryFailed=true
+        return []
+      }):[]
+    ])
+    total+=remote.length
+    if(remote.length)progress(completed,total)
+    await collect(remote,false,homes.length)
+    if(failure)throw failure
+    const {time:tick}=await call('time')
+    return snapshot(tick)
+  }finally{closed=true}
 }
 
 // Read ownership and PvP from the same map batches. Keep only compact results.
@@ -146,7 +153,7 @@ export async function battles(call,progress,map=()=>scanMap(call,null,progress))
 }
 
 // Pages are account-wide. Price history, freight and the report are shard-specific.
-export async function market(call,db,progress,priceTTL=3600000,ledgerDays=0){
+export async function market(call,db,progress,priceTTL=3600000,ledgerDays=0,quotes=[]){
   const shard=call.shard
   // A sale on the first report day can depend on purchases from the preceding week.
   const since=cutoff(ledgerDays===-1?-1:(ledgerDays||30)+7,Date.now())
@@ -177,9 +184,15 @@ export async function market(call,db,progress,priceTTL=3600000,ledgerDays=0){
       for(const input of Object.keys(expand(r.type,1)))needs.add(input)
     }
   }
+  // Copy only the inputs needed for cost estimates into the ledger archive.
+  for(const row of quotes){
+    if(!needs.has(row.type)||!row.history?.length||!(row.historyAt>(db.prices[row.type]?.at||0)))continue
+    const recent=Object.fromEntries(row.history.filter(p=>p.price>0&&p.volume>0).map(p=>[p.date,p.price]))
+    if(Object.keys(recent).length)db.prices[row.type]={at:row.historyAt,days:{...db.prices[row.type]?.days,...recent}}
+  }
   let missing=false
   for(const type of needs){
-    if(Date.now()-(db.prices[type]?.at||0)<priceTTL)continue
+    if(db.prices[type]?.at&&Date.now()-db.prices[type].at<priceTTL)continue
     try{
       const {stats}=await call('price',type)
       const days=db.prices[type]?.days||{}

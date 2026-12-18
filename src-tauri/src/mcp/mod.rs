@@ -1,5 +1,6 @@
+mod bridge;
 mod protocol;
-mod server;
+mod rankings;
 use crate::{Gateway, Reply};
 use serde_json::{json, Value};
 use std::{
@@ -26,8 +27,9 @@ fn read(dir: &Path, kind: &str) -> Value {
 }
 fn access(dir: &Path) -> Value {
     let data = read(dir, "access");
-    if data["key"].as_str().is_some_and(|v| v.len() == 64)
-        && data["generation"].is_string()
+    if data["generation"]
+        .as_str()
+        .is_some_and(|v| v.len() == 32 && v.bytes().all(|b| b.is_ascii_hexdigit()))
         && data["owner"].is_string()
     {
         data
@@ -52,7 +54,7 @@ fn write(dir: &Path, kind: &str, value: &Value) -> Result<(), String> {
     Ok(())
 }
 fn clear(dir: &Path) -> Result<(), String> {
-    for name in ["access", "overview", "docs", "status"] {
+    for name in ["access", "overview", "docs", "status", "link", "rankings"] {
         if let Err(e) = fs::remove_file(dir.join(format!("{name}.json"))) {
             if e.kind() != std::io::ErrorKind::NotFound {
                 return Err(FAIL.into());
@@ -63,26 +65,28 @@ fn clear(dir: &Path) -> Result<(), String> {
 }
 #[cfg(not(test))]
 pub fn revoke() -> Result<(), String> {
+    bridge::stop();
     clear(&directory()?)
 }
 #[cfg(not(test))]
 pub fn check_owner(id: &Value, remember: bool) -> Result<(), String> {
     let dir = directory()?;
     if dir.exists() && (!remember || access(&dir)["owner"] != *id) {
+        bridge::stop();
         clear(&dir)?
     }
     Ok(())
 }
 
 fn enable(dir: &Path, id: &Value, shard: &str) -> Result<(), String> {
-    let mut random = [0u8; 48];
+    let mut random = [0u8; 16];
     getrandom::fill(&mut random).map_err(|_| FAIL)?;
     let hex: String = random.iter().map(|n| format!("{n:02x}")).collect();
     clear(dir)?;
     write(
         dir,
         "access",
-        &json!({"generation":&hex[..32],"key":&hex[32..],"owner":id,"shard":shard}),
+        &json!({"generation":hex,"live":false,"owner":id,"shard":shard}),
     )
 }
 
@@ -103,18 +107,51 @@ fn publish(dir: &Path, auth: &Value, kind: &str, data: &Value) -> Result<(), Str
     if status["generation"] != auth["generation"] {
         status = json!({"generation":auth["generation"]})
     }
-    if kind == "overview"
+    if matches!(kind, "overview" | "rankings")
         && (data["account"]["id"] != auth["owner"] || data["shard"] != auth["shard"])
     {
         return Err("denied".into());
     }
     // A manual sync may share an in-flight fetch with the overview or API reader.
-    if status[kind].as_u64().is_some_and(|old| old >= at)
+    if status[kind]
+        .as_u64()
+        .is_some_and(|old| old > at || old == at && status["formats"][kind] == 2)
         && dir.join(format!("{kind}.json")).is_file()
     {
         return Ok(());
     }
-    if kind == "overview" {
+    if kind == "rankings" {
+        snapshot["shard"] = auth["shard"].clone();
+        snapshot["tick"] = json!(data["tick"].as_u64());
+        for field in ["players", "battles", "rooms"] {
+            let rows = data[field].as_array().ok_or("invalid")?;
+            snapshot[field] = Value::Array(
+                rows.iter()
+                    .map(|r| {
+                        project(
+                            r,
+                            &[
+                                "rank",
+                                "name",
+                                "self",
+                                "room",
+                                "rooms",
+                                "reserved",
+                                "damage",
+                                "last",
+                                "topRoom",
+                                "share",
+                                "player",
+                                "level",
+                                "pvpRank",
+                                "combatRooms",
+                            ],
+                        )
+                    })
+                    .collect(),
+            );
+        }
+    } else if kind == "overview" {
         snapshot["account"] = project(
             &data["account"],
             &[
@@ -156,6 +193,30 @@ fn publish(dir: &Path, auth: &Value, kind: &str, data: &Value) -> Result<(), Str
                             "powerSpawns",
                         ],
                     );
+                    if let Some(history) = room["history"].as_array() {
+                        value["history"] = Value::Array(
+                            history
+                                .iter()
+                                .take(8)
+                                .map(|h| {
+                                    project(
+                                        h,
+                                        &[
+                                            "end",
+                                            "energyControl",
+                                            "energyHarvested",
+                                            "energyConstruction",
+                                            "energyCreeps",
+                                            "creepsProduced",
+                                            "creepsLost",
+                                            "powerProcessed",
+                                            "pvpDamage",
+                                        ],
+                                    )
+                                })
+                                .collect(),
+                        );
+                    }
                     if let Some(stock) = room["stock"].as_object() {
                         value["stock"] = json!({});
                         for (key, n) in stock.iter().filter(|(_, v)| v.is_u64()) {
@@ -177,25 +238,51 @@ fn publish(dir: &Path, auth: &Value, kind: &str, data: &Value) -> Result<(), Str
             .ok_or("invalid")?;
         snapshot["items"] = Value::Array(
             docs.iter()
-                .map(|d| project(d, &["id", "args", "type", "cpu", "deprecated", "text"]))
+                .map(|d| {
+                    project(
+                        d,
+                        &[
+                            "id",
+                            "args",
+                            "type",
+                            "cpu",
+                            "cpuLevel",
+                            "deprecated",
+                            "text",
+                        ],
+                    )
+                })
                 .collect(),
         );
         status["entries"] = json!(docs.len());
     }
     status[kind] = json!(at);
+    status["formats"][kind] = json!(2);
     write(dir, kind, &snapshot)?;
     write(dir, "status", &status)
 }
 
-fn script(dir: &Path, exe: &Path, action: &str) -> String {
-    let quote = |p: &Path| p.to_string_lossy().replace('\'', "''");
-    format!(
-        "& {{\n{}\n}} -Action {} -Source '{}' -Data '{}'",
-        include_str!("../../../scripts/mcp-service.ps1"),
-        action,
-        quote(exe),
-        quote(dir)
-    )
+#[tauri::command]
+pub async fn mcp_listen(
+    api: State<'_, Gateway>,
+    session: u64,
+    shard: String,
+    channel: tauri::ipc::Channel<Value>,
+) -> Reply {
+    let state = api.session.lock().await;
+    let dir = directory()?;
+    let auth = access(&dir);
+    if state.id != session
+        || !state.remember
+        || state.token.is_empty()
+        || auth["owner"] != state.profile["id"]
+        || auth["live"] != true
+        || auth["shard"] != shard
+    {
+        return Err("denied".into());
+    }
+    bridge::listen(dir, auth, channel)?;
+    Ok(json!(true))
 }
 
 #[tauri::command]
@@ -213,6 +300,9 @@ pub async fn mcp_control(
     let dir = directory()?;
     let exe = std::env::current_exe().map_err(|_| FAIL)?;
     let owner = &state.profile["id"];
+    if !crate::shard_name(&shard) {
+        return Err("invalid".into());
+    }
     let mut auth = access(&dir);
     let enabled = !auth.is_null() && auth["owner"] == *owner;
     match action.as_str() {
@@ -221,35 +311,56 @@ pub async fn mcp_control(
             auth = access(&dir);
         }
         "disable" => {
+            bridge::stop();
             clear(&dir)?;
             auth = Value::Null;
         }
-        "preview" if enabled => {
-            return protocol::respond(
-                &dir,
-                json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":data}),
-                &auth,
-            )
-            .ok_or("invalid".into())
+        "preview" if enabled && auth["shard"] == shard => {
+            drop(state);
+            return tauri::async_runtime::spawn_blocking(move || {
+                protocol::respond(
+                    &dir,
+                    json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":data}),
+                    &auth,
+                )
+                .ok_or("invalid".into())
+            })
+            .await
+            .map_err(|_| FAIL)?;
         }
-        "key" if enabled => return Ok(auth["key"].clone()),
-        "install" if enabled => return Ok(json!(script(&dir, &exe, "Install"))),
-        "remove" => return Ok(json!(script(&dir, &exe, "Remove"))),
-        "overview" | "docs" if enabled => {
+        "live" if enabled && auth["shard"] == shard => {
+            let on = data.and_then(|v| v.as_bool()).ok_or("invalid")?;
+            bridge::stop();
+            auth["live"] = json!(on);
+            auth.as_object_mut().unwrap().remove("key");
+            write(&dir, "access", &auth)?;
+        }
+        "disconnect" if enabled => {
+            bridge::stop();
+        }
+        "answer" | "verify" if enabled && auth["shard"] == shard && auth["live"] == true => {
+            return bridge::answer(data.ok_or("invalid")?, action == "verify");
+        }
+        "overview" | "docs" | "rankings" if enabled => {
             publish(&dir, &auth, &action, data.as_ref().ok_or("invalid")?)?;
             return Ok(Value::Bool(true));
         }
         "status" => {}
-        "overview" | "docs" => return Ok(Value::Bool(false)),
+        "overview" | "docs" | "rankings" => return Ok(Value::Bool(false)),
         _ => return Err("denied".into()),
     }
-    let mut result = json!({"enabled":false,"path":exe,"directory":dir,"service":server::status(),"url":server::URL});
+    let mut result = json!({"enabled":false,"path":exe,"directory":dir});
     if !auth.is_null() && auth["owner"] == *owner {
+        result["live"] = json!(auth["live"] == true);
+        result["connected"] = json!(bridge::connected(&auth));
         result["enabled"] = json!(true);
         result["shard"] = auth["shard"].clone();
         let status = read(&dir, "status");
         if status["generation"] == auth["generation"] {
-            result["snapshot"] = project(&status, &["overview", "docs", "roomCount", "entries"]);
+            result["snapshot"] = project(
+                &status,
+                &["overview", "docs", "rankings", "roomCount", "entries"],
+            );
         }
     }
     Ok(result)
@@ -261,29 +372,18 @@ pub fn command_line() -> bool {
         return false;
     };
     let mode = mode.to_string_lossy();
-    if !matches!(
-        mode.as_ref(),
-        "--mcp-stdio" | "--mcp-http" | "--mcp-service"
-    ) {
-        return false;
+    if mode != "--mcp-stdio" {
+        return mode.starts_with("--mcp-");
     }
-    let dir = if args.next().is_some_and(|k| k == "--data") {
-        args.next().map(PathBuf::from).filter(|p| p.is_absolute())
-    } else if mode == "--mcp-service" {
-        None
-    } else {
-        directory().ok()
+    let dir = match args.next() {
+        None => directory().ok(),
+        Some(flag) if flag == "--data" => {
+            args.next().map(PathBuf::from).filter(|p| p.is_absolute())
+        }
+        _ => None,
     };
     if let Some(dir) = dir {
-        match mode.as_ref() {
-            "--mcp-stdio" => {
-                let _ = protocol::stdio(&dir);
-            }
-            "--mcp-http" => {
-                let _ = server::run(dir, None);
-            }
-            _ => server::dispatch(dir),
-        }
+        let _ = protocol::stdio(&dir);
     }
     true
 }

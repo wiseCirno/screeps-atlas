@@ -30,6 +30,8 @@ export function conversations({messages,users},self){
 
 export function mailbox(self,read,post){
   const listeners=new Set(),drafts=new Map(),cache=new Map(),loading=new Set(),seen=new Map()
+  let polled=0
+  const loaded=new Map()
   let state={peers:[],active:null,rows:[],busy:false,searching:false,sending:false,loading:false},
       revision=0
   const update=patch=>{
@@ -50,6 +52,7 @@ export function mailbox(self,read,post){
       const history=normalizeThread((await read('thread',id)).messages)
       if(before!==revision)return
       cache.set(id,history)
+      loaded.set(id,Date.now())
       if(state.active?.id===id){
         seen.set(id,history.at(-1)?.id)
         update({rows:history,threadError:null})
@@ -64,22 +67,26 @@ export function mailbox(self,read,post){
     if(state.sending)return
     const rows=cache.get(peer.id)||[]
     update({active:peer,rows,threadError:null,sendError:null,searchError:null})
+    if(cache.has(peer.id)&&seen.get(peer.id)===peer.last?.id&&Date.now()-loaded.get(peer.id)<30000)return
     return load(peer)
   }
-  async function refresh(){
-    if(state.busy||state.sending)return
+  async function refresh(force=false){
+    if(state.busy||state.sending||!force&&Date.now()-polled<20000)return
     const before=revision
     update({busy:true,inboxError:null})
-    const current=state.active&&load(state.active)
     try{
-      const peers=conversations(await read('inbox'),self)
+      const peers=conversations(await (force?read('inbox',true):read('inbox')),self)
+      polled=Date.now()
       if(revision!==before)return
       const active=state.active
-      if(active&&!peers.some(p=>p.id===active.id))peers.unshift(active)
+      const latest=active&&peers.find(p=>p.id===active.id)
+      if(active&&!latest)peers.unshift(active)
       update({peers})
       if(!active&&peers.length)await select(peers[0])
+      else if(active&&(force||state.threadError||latest?.last&&latest.last.id!==seen.get(active.id)||
+        Date.now()-(loaded.get(active.id)||0)>=300000))await load(active)
     }catch(e){update({inboxError:String(e)})}
-    finally{await current;update({busy:false})}
+    finally{update({busy:false})}
   }
   async function find(name){
     if(!name.trim()||state.searching||state.sending)return
