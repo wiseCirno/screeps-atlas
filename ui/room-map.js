@@ -1,4 +1,4 @@
-import {ground,roadsFor} from './room-grid.js'
+import {roadsFor} from './room-grid.js'
 
 // Paths are expressed in room units. Round only boundary corners, never the
 // underlying cells. Clockwise edges keep holes and detached islands separate.
@@ -84,7 +84,8 @@ function terrainLayer(c,terrain,scale,buildings){
   if(!terrain)return
   c.fillStyle='#ffffff40'
   for(let i=1;i<49;i++)for(const [x,y,a] of [[i,0,-1],[49,i,0],[i,49,1],[0,i,2]]){
-    if(ground(terrain,x,y)==='rock')continue
+    // A temporary border wall blocks an otherwise walkable exit.
+    if(rocks.has(y*50+x))continue
     c.save();c.translate(x+.5,y+.5);c.rotate(a*Math.PI/2)
     c.beginPath();c.moveTo(.37,0);c.lineTo(-.1,-.28);c.lineTo(-.1,.28);c.fill();c.restore()
   }
@@ -117,11 +118,11 @@ function building(c,type,r,energy,compound){
       for(let i=0;i<3;i++)ring(c,.75,i*tau/3,i*tau/3+1.4,'#80ac8c',.14)
       break
     case 'controller':
-      polygon(c,8,1.07,'#101010','#090909',.07,tau/16)
-      disk(c,.88,'#141414',green,.11)
-      disk(c,.69,'#030303')
-      for(let i=0;i<r.level;i++)ring(c,.78,i*tau/8+.035,(i+1)*tau/8-.035,'#aaa',.11)
-      if(r.goal)ring(c,.64,-tau/4,tau*(r.progress/r.goal-.25),white,.08)
+      // Leave a dark gap between the ownership, RCL and progress rings
+      // so the strokes don't overlap when downsampled to the thumbnail.
+      disk(c,.88,'#080808',green,.1)
+      for(let i=0;i<r.level;i++)ring(c,.71,i*tau/8+.065,(i+1)*tau/8-.065,'#bbb',.12)
+      if(r.goal&&r.progress>0)ring(c,.55,-tau/4,tau*(Math.min(1,r.progress/r.goal)-.25),white,.08)
       disk(c,.35,'#353535')
       break
     case 'extension':
@@ -205,6 +206,8 @@ export function renderRoom(canvas,room){
   // Keep minerals visible under extractors, independent of API object order.
   for(const [kind,x,y,energy,compound] of room.buildings){
     if(kind==='road'||kind==='rampart'||kind==='extractor')continue
+    // Sector boundaries form an uninterrupted wall, without player brick marks.
+    if(kind==='constructedWall'&&(x===0||y===0||x===49||y===49))continue
     c.save();c.translate(x+.5,y+.5);building(c,kind,room,energy,compound);c.restore()
   }
   for(const [k,x,y] of room.buildings)if(k==='extractor'){

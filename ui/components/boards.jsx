@@ -135,7 +135,7 @@ function Conflicts(props){
     <Personal badge={props.snapshot.badges?.[props.account.profile.name]||props.account.profile.badge} name={props.account.profile.name} stats={[
       ['damageRank',personal.rank?'#'+num(personal.rank):'—'],['myDamage',num(personal.damage)],['involved',personal.involved.length]
     ]}>
-      <Segment title="conflicts" cls="switch" options={{room:'byRoom',player:'byPlayer'}} value={view} change={setView}/>
+      <Segment title="conflicts" cls="switch" options={{player:'byPlayer',room:'byRoom'}} value={view} change={setView}/>
     </Personal>
     <div hidden={view!=='room'}><RoomDamage {...props}/></div>
     {view==='player'&&<PlayerDamage players={personal.players} snapshot={props.snapshot} shard={props.shard}/>}

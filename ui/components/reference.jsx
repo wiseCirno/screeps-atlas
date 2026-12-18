@@ -14,6 +14,19 @@ function ApiName({name,method=false}){
   )}{method&&<span className="dot">()</span>}</span>
 }
 
+function MemberName({item,children}){
+  return item.deprecated?<><s className="obsolete">{children}</s><span className="sr-only">{t('deprecated')}</span></>:children
+}
+
+const costLabels={minimal:'cpuMinimal',low:'cpuLow',medium:'cpuMedium',high:'cpuHigh',action:'cpuAction'}
+function CpuCost({cpu,caption=false}){
+  if(!cpu?.level)return null
+  const label=t(costLabels[cpu.level])
+  return <span className="costMark" data-cost={cpu.level} role={caption?undefined:'img'} aria-label={caption?undefined:label}>
+    {caption&&label}
+  </span>
+}
+
 function Members({group,render}){
   return ['properties','methods'].map(kind=>{
     const entries=group.members.filter(item=>item.method===(kind==='methods'))
@@ -37,15 +50,19 @@ function Article({entry,items,jump}){
       {entry.deprecated&&<em>{t('deprecated')}</em>}
       <a href={source+'#'+entry.id} rel="noreferrer" target="_blank">{t('officialDocs')}<ArrowUpRight size={14}/></a>
     </div>
-    <h2><ApiName name={entry.root?entry.label:entry.id}/></h2>
+    <div className="docHeading">
+      <h2><MemberName item={entry}><ApiName name={entry.root?entry.label:entry.id}/></MemberName></h2>
+      <CpuCost cpu={entry.cpu} caption/>
+    </div>
     {entry.args&&<div className="signature">{entry.args.split('\n').map((args,i)=><div key={i}>
       <b><ApiName name={entry.label}/></b>{args}</div>)}</div>}
     {entry.type&&<code className="docType">{entry.type}</code>}
-    {entry.cpu&&<p className="docCpu">{entry.cpu}</p>}
+    {entry.cpu?.description&&<p className="docCpu">{entry.cpu.description}</p>}
     <div className="docBody" ref={body}/>
     {entry.root&&<Members group={entry.group} render={item=>
       <button key={item.id} onClick={()=>jump(item.id)}>
-        <ApiName name={item.label} method={item.method}/>
+        <MemberName item={item}><ApiName name={item.label} method={item.method}/></MemberName>
+        <CpuCost cpu={item.cpu}/>
       </button>}/>}
   </article>
 }
@@ -95,7 +112,9 @@ export default function Reference({paused,onBack}){
     const Icon=item.root?Box:item.method?Braces:Hash
     return <button key={item.id} className={item.root?'docGroup':'docItem'}
       aria-current={entry.id===item.id?'page':undefined} onClick={()=>jump(item.id)}>
-      <Icon size={14}/><span>{item.root?item.label:filtering?item.id:item.label.split('.').at(-1)}</span>
+      <Icon size={14}/>
+      <MemberName item={item}><span>{item.root?item.label:filtering?item.id:item.label.split('.').at(-1)}</span></MemberName>
+      <CpuCost cpu={item.cpu}/>
     </button>
   }
   function groupRow(group){

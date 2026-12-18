@@ -335,6 +335,11 @@ officialDocs|Official docs|官方原文|Оригинал|公式資料|官方原�
 object|Object|对象|Объект|オブジェクト|物件|Objet|객체|Objeto
 methodName|Method|方法|Метод|メソッド|方法|Méthode|메서드|Método
 property|Property|属性|Свойство|プロパティ|屬性|Propriété|속성|Propiedad
+cpuMinimal|Negligible CPU|CPU 开销极小|Незначительная нагрузка на CPU|CPU 負荷 ごく小|CPU 開銷極小|CPU négligeable|CPU 부담 미미|CPU insignificante
+cpuLow|Low CPU|CPU 开销低|Низкая нагрузка на CPU|CPU 負荷 低|CPU 開銷低|CPU faible|CPU 부담 낮음|CPU bajo
+cpuMedium|Medium CPU|CPU 开销中等|Средняя нагрузка на CPU|CPU 負荷 中|CPU 開銷中等|CPU modéré|CPU 부담 보통|CPU medio
+cpuHigh|High CPU|CPU 开销高|Высокая нагрузка на CPU|CPU 負荷 高|CPU 開銷高|CPU élevé|CPU 부담 높음|CPU alto
+cpuAction|+0.2 CPU on OK|成功时 +0.2 CPU|+0,2 CPU при OK|成功時 +0.2 CPU|成功時 +0.2 CPU|+0,2 CPU si OK|성공 시 +0.2 CPU|+0,2 CPU si OK
 deprecated|Deprecated|已弃用|Устарело|非推奨|已淘汰|Obsolète|사용 중단|Obsoleto
 copyCode|Copy code|复制代码|Копировать код|コードをコピー|複製程式碼|Copier le code|코드 복사|Copiar código
 copied|Copied|已复制|Скопировано|コピー済み|已複製|Copié|복사됨|Copiado

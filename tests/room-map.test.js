@@ -90,3 +90,45 @@ test('preview and expanded room draw every supported building on the same square
     }
   }finally{delete globalThis.Path2D}
 })
+
+test('sealed exits on all four sides suppress arrows and brick marks until the walls disappear',()=>{
+  const walls=[[0,12],[49,14],[16,0],[18,49]]
+  const cells=Array(2500).fill('0')
+  cells[13*50]='1'
+  const room={terrain:cells.join(''),buildings:walls.map(([x,y])=>['constructedWall',x,y])}
+  const translations=[]
+  const ctx=new Proxy({},{get:(_,key)=>(...args)=>{if(key==='translate')translations.push(args)}})
+  const canvas={width:500,getContext:()=>ctx}
+  globalThis.Path2D=class{moveTo(){} arcTo(){} lineTo(){} closePath(){}}
+  try{
+    renderRoom(canvas,room)
+    const count=(x,y)=>translations.filter(([i,j])=>i===x+.5&&j===y+.5).length
+    for(const [x,y] of walls)assert.equal(count(x,y),0)
+    assert.equal(count(49,15),1)
+    assert.equal(count(0,13),0)
+    translations.length=0
+    renderRoom(canvas,{...room,buildings:[]})
+    for(const [x,y] of walls)assert.equal(count(x,y),1)
+    assert.equal(count(0,13),0)
+  }finally{delete globalThis.Path2D}
+})
+
+test('controller preview uses separate circular bands with no polygon outline',()=>{
+  const bands=[]
+  let radius,lines=0
+  const ctx=new Proxy({},{get:(obj,key)=>(...args)=>{
+    if(key==='arc')radius=args[2]
+    if(key==='lineTo')lines++
+    if(key==='stroke'&&!args.length)bands.push([radius,obj.lineWidth])
+  }})
+  globalThis.Path2D=class{}
+  try{
+    renderRoom({width:500,getContext:()=>ctx},{buildings:[['controller',9,12]],level:3,progress:10,goal:100})
+    assert.equal(lines,0)
+    const rings=bands.filter(([r])=>r)
+    assert.equal(rings.length,5)
+    const [outer,level,,,progress]=rings
+    const separated=([r,w],[inner,width])=>r-w/2>inner+width/2
+    assert.ok(separated(outer,level)&&separated(level,progress))
+  }finally{delete globalThis.Path2D}
+})

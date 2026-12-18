@@ -126,7 +126,7 @@ tbody tr{cursor:pointer}
 .battleLayout{grid-template-columns:minmax(0,2.15fr) minmax(310px,1fr);align-items:start}
 .battleLayout>*{min-width:0}
 .board .title{flex-wrap:wrap}
-.board .title input{width:min(35%,225px);background:var(--bg)}
+.board .title input{width:min(35%,225px)}
 #matches{color:var(--muted)}
 .board th:nth-child(-n+3),.board td:nth-child(-n+3){text-align:left}
 .board th:first-child{width:70px}

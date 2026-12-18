@@ -5,6 +5,16 @@ export const source='https://docs.screeps.com/api/'
 const key='official.api.v1'
 const anchor=/^[A-Za-z0-9_.-]+$/
 
+// The upstream A class is a surcharge on successful actions, not a cost tier.
+const cpuLevels={'0':'minimal','1':'low','2':'medium','3':'high',A:'action'}
+export function cpuCost(node){
+  if(!node)return
+  const code=Object.keys(cpuLevels).find(k=>node.classList.contains('api-property__cpu--'+k))
+  const description=node.title?.trim()
+  if(code)return {level:cpuLevels[code],description}
+  if(description&&description!=='undefined')return {description}
+}
+
 // Parse in a disconnected, inert template. No upstream HTML is mounted in the WebView.
 export function indexReference(html){
   const tpl=document.createElement('template')
@@ -32,7 +42,7 @@ export function indexReference(html){
     const args=Array.from(attr('args')?.childNodes||[],n=>n.nodeName==='BR'?'\n':n.textContent).join('').trim()
     const entry={id,root,group,blocks,args,method:head.classList.contains('api-property--method'),
       label:root?group.label:attr('name')?.textContent.trim()||id,
-      type:attr('type')?.textContent.trim(),cpu:attr('cpu')?.title,
+      type:attr('type')?.textContent.trim(),cpu:cpuCost(attr('cpu')),
       deprecated:head.classList.contains('api-property--deprecated'),
       body:blocks.map(b=>b.textContent).join(' ').toLowerCase()}
     if(!root)group.members.push(entry)

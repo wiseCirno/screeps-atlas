@@ -47,6 +47,8 @@ With a touchscreen, drag the title bar to move a window. Drag an edge or corner 
 
 Open **API reference** with Ctrl+7. Press Ctrl+K, type a name such as `Creep.moveTo`, then press Enter. The left pane lists objects and matching members. Follow cross-references in the reading pane, read highlighted examples, copy the original code, go back or open the exact section on [Screeps Docs](https://docs.screeps.com/api/). The reference keeps the original English content. It downloads from the official site on first use, including in demo mode, without a token. PowerToys caches it locally and refreshes on opening after 24 hours or when requested. Offline reads use the last successful copy. The reader excludes scripts, embedded media and off-site links. Select an object to expand or collapse it. Properties and methods are listed separately. Colors mark each level of a name such as `Game.market.getOrderById()`.
 
+A strikethrough marks deprecated members. CPU dots follow the official reference. Gray means negligible cost, green low, amber medium and red high. Purple marks actions that cost an extra 0.2 CPU when they return OK. Entries without a rating have no dot.
+
 The first sync displays skeletons for each dashboard. Background refreshes keep the previous snapshot visible with a thin progress animation on the cards. Turn off interface animations in Appearance or use reduced motion in your OS.
 
 The desktop shell adapts the [tauri-ui](https://github.com/agmmnn/tauri-ui) external link guard and uses the shadcn/ui registry components, Radix primitives and tw-animate-css. See [third-party notices](../THIRD_PARTY_NOTICES.txt).

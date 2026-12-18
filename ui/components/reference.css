@@ -23,7 +23,16 @@
 .docPath{flex-wrap:wrap;gap:5px}
 .docPath a{margin-left:auto;gap:4px}
 .docPath a,.docBody button,.docType,.signature b{color:var(--link)}
-.docArticle h2{font:600 clamp(21px,2vw,28px)/1.4 var(--mono);margin:14px 0}
+.docHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:14px 0}
+.docHeading h2{min-width:0;font:600 clamp(21px,2vw,28px)/1.4 var(--mono)}
+.docs .obsolete{min-width:0;text-decoration:line-through .09em;text-decoration-skip-ink:none}
+.docs .costMark{display:inline-flex;align-items:center;gap:7px;flex:none;margin-left:auto;font:500 12px var(--typeface);color:var(--muted);white-space:nowrap}
+.costMark::before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:var(--cost);forced-color-adjust:none}
+.costMark[data-cost=minimal]{--cost:color-mix(in srgb,var(--fg) 46%,var(--bg))}
+.costMark[data-cost=low]{--cost:var(--mint)}
+.costMark[data-cost=medium]{--cost:light-dark(#bd7804,#f4bc56)}
+.costMark[data-cost=high]{--cost:light-dark(#cb343d,#ff7676)}
+.costMark[data-cost=action]{--cost:var(--violet)}
 .docCpu{margin:10px 0}
 .docBody h3,.docBody h4{font-size:16px;font-weight:600;margin:24px 0 8px}
 .docBody p,.docBody ul,.docBody ol,.docTable,.codeExample,.signature{margin:15px 0}
@@ -58,8 +67,9 @@
 .docChildren .memberSection h3{font-size:12px;color:var(--muted);padding:10px 10px 4px 26px}
 .docArticle .memberSection h3{font-weight:600;font-size:15px;margin:24px 0 8px}
 .docArticle .docGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,36ch),1fr));gap:5px 13px;font:13px var(--mono)}
-.docArticle .docGrid button{padding:9px 10px;border-radius:7px;text-align:left;background:var(--chrome);transition:background-color .12s}
+.docArticle .docGrid button{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;text-align:left;background:var(--chrome);transition:background-color .12s}
 .docArticle .docGrid button:hover{background:var(--hover)}
+.docGrid .apiName{min-width:0}
 .apiName .level0{color:var(--blue)}
 .apiName .level1{color:var(--violet)}
 .apiName .level2{color:var(--mint)}
